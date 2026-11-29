@@ -3,10 +3,21 @@ import { TOWNS } from '../data/pueblos.js';
 import { ALCALDES } from '../data/alcaldes.js';
 import { PAIRS } from '../data/desastres.js';
 import { OFICIOS_INICIALES } from '../data/gente.js';
-import { TEMPORADA, SEMILLA_RETO, PREVISION, desanimados, COMBO_DESDE, COMBO_P, COMBO_P_ULTIMO,
+import { TEMPORADA, SEMILLA_RETO, PREVISION, MEMORIA_BONUS, ENFRIAMIENTO_DESASTRE, desanimados, COMBO_DESDE, COMBO_P, COMBO_P_ULTIMO,
   INGENIERA_PIEDRA_INI, AGRICULTOR_COMIDA_INI, TESORERO_DINERO_INI, TESORERO_MORAL_INI } from '../data/balance.js';
 import { RS, RI, rnd, pick, shuffle, wpick, mulberry32, hashStr, azarLibre, azarConSemilla } from './azar.js';
 import { G, setG, town, aytoDown, obsLevel, obsOk, intensity, newWorker, computeGeo, cleanAlloc, freeWorkers } from './estado.js';
+
+// Desastres que ya han golpeado al pueblo esta temporada (memoria del pueblo, T-17).
+export function desastresVistos() {
+  const s = new Set();
+  if (G && G.stats && Array.isArray(G.stats.hist)) G.stats.hist.forEach(h => (h.types || []).forEach(k => s.add(k)));
+  return s;
+}
+export function tieneMemoria(types) {
+  const vistos = desastresVistos();
+  return Array.isArray(types) && types.some(k => vistos.has(k));
+}
 
 // Pueblo y alcalde del reto de una fecha (sin tocar el azar de la partida en curso).
 export function retoDelDia(fecha) {
@@ -41,48 +52,74 @@ export function newGame(opts) {
   if (alc === 'agricultor') G.res.comida += AGRICULTOR_COMIDA_INI;
   if (alc === 'tesorero') G.res.dinero += TESORERO_DINERO_INI;
   OFICIOS_INICIALES.forEach(of => newWorker(of));
-  // calendario de desastres (igual para todos en el reto diario)
+  // Calendario de desastres (igual para todos en el reto diario):
+  // pesos del pueblo con enfriamiento (T-17) y nunca el mismo desastre dos veces seguidas.
   const pool = TOWNS[townKey].pool, pairs = PAIRS.filter(p => pool[p[0]] && pool[p[1]]);
+  const veces = {};
   G.schedule = [];
   for (let i = 0; i < TEMPORADA; i++) {
     const comboP = i >= COMBO_DESDE ? (i === TEMPORADA - 1 ? COMBO_P_ULTIMO : COMBO_P) : 0;
+    const prev = i >= 1 ? G.schedule[i - 1].types : [];
     let types;
-    if (pairs.length && RS() < comboP) types = pick(pairs).slice();
-    else {
-      let k, guard = 0;
-      do { k = wpick(pool); guard++; } while (guard < 10 && i >= 2 && G.schedule[i-1].types[0] === k && G.schedule[i-2].types[0] === k);
-      types = [k];
+    if (pairs.length && RS() < comboP) {
+      const prevKey = prev.length === 2 ? prev.slice().sort().join('+') : '';
+      const candPairs = pairs.length > 1 && prevKey ? pairs.filter(p => p.slice().sort().join('+') !== prevKey) : pairs;
+      types = pick(candPairs.length ? candPairs : pairs).slice();
+    } else {
+      const poolEff = {};
+      for (const k in pool) {
+        if (prev.includes(k) && Object.keys(pool).length > prev.length) continue;
+        poolEff[k] = pool[k] * Math.pow(ENFRIAMIENTO_DESASTRE, veces[k] || 0);
+      }
+      types = [wpick(Object.keys(poolEff).length ? poolEff : pool)];
     }
+    types.forEach(k => { veces[k] = (veces[k] || 0) + 1; });
     G.schedule.push({types, I:intensity(i)});
   }
-  // El señuelo y los tres números de la previsión de cada desastre también se sortean al empezar:
-  // así lo que construya el jugador nunca cambia el azar del reto diario (T-12 §B.6).
+  // El señuelo, los números de la previsión, el fallo y las variantes de texto se sortean al empezar:
+  // así lo que construya el jugador nunca cambia el azar del reto diario (T-12 §B.6, T-17).
   const tipos = Object.keys(pool);
   G.schedule.forEach(s => {
     let decoy;
     if (s.types.length === 2 && RS() < 0.5) decoy = [pick(s.types)];
     else { let d, guard = 0; do { d = [pick(tipos)]; guard++; } while (guard < 20 && d[0] === s.types[0] && s.types.length === 1); decoy = d; }
-    s.decoy = decoy; s.u = [RS(), RS(), RS()];
+    s.decoy = decoy;
+    s.u = [RS(), RS(), RS()];
+    s.uFallo = RS();
+    s.uTexto = [RS(), RS()];
   });
   newForecast();
 }
 
-// El % del desastre real en el turno actual: con los rangos del nivel de precisión de ahora y de ese
-// turno (los turnos perdidos son los primeros). Nunca baja respecto al turno anterior.
+// La confianza del parte (pFav) y la probabilidad mostrada al desastre real (pReal) en el turno actual.
+// Previsión honesta (T-17): el parte acierta cuando uFallo < pFav/100; si falla, apunta al señuelo y
+// al llegar el impacto cae la opción minoritaria. Sondeo fuerza acierto al 100 %.
 export function afinarPrevision() {
   const f = G.fc, tr = Math.min(3, G.turn + (3 - G.maxTurns)), lvl = obsLevel();
   const [lo, hi] = PREVISION[lvl][tr - 1];
-  const v = Math.round(lo + f.u[tr - 1] * (hi - lo));
-  f.pReal = Math.max(f.pReal || 0, v); f.lvl = lvl; f.tramo = tr;
+  const base = Math.round(lo + f.u[tr - 1] * (hi - lo));
+  const mem = tieneMemoria(f.real);
+  const conf = Math.min(98, base + (mem ? MEMORIA_BONUS : 0));
+  f.pFav = G.sondeoHecho ? 100 : Math.max(f.pFav || 50, conf);
+  f.acierta = !!G.sondeoHecho || f.uFallo < f.pFav / 100;
+  f.pReal = f.acierta ? f.pFav : (100 - f.pFav);
+  f.lvl = lvl; f.tramo = tr;
   f.fuentes = {obs: obsOk(), radar: G.perks.radar > 0, alc: G.alc === 'meteorologa'};
   f.hist.push(f.pReal);
+  if (!f.histFav) f.histFav = [];
+  f.histFav.push(f.pFav);
 }
 
 // La previsión del próximo desastre: el real y un señuelo, con la probabilidad que da el observatorio.
 export function newForecast() {
   const s = G.schedule[G.idx];
   G.maxTurns = Math.max(1, (aytoDown() ? 2 : 3) - G.lostTurn); G.lostTurn = 0;
-  G.fc = {real:s.types, decoy:s.decoy, u:s.u, pReal:0, hist:[], I:s.I, lvl:obsLevel()};
+  G.fc = {
+    real: s.types, decoy: s.decoy, u: s.u,
+    uFallo: s.uFallo != null ? s.uFallo : 0,
+    uTexto: s.uTexto || [0, 0],
+    pFav: 0, pReal: 0, acierta: true, hist: [], histFav: [], I: s.I, lvl: obsLevel()
+  };
   G.turn = 1; G.sondeoHecho = false;
   afinarPrevision(); G.busy = []; G.sel = null; G.msg = ''; G.lastAgri = false;
   // la moral baja quita brazos (con el azar de los impactos, para no tocar el del calendario)

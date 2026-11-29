@@ -5,17 +5,17 @@ import { ALCALDES } from '../../data/alcaldes.js';
 import { DIS } from '../../data/desastres.js';
 import { OFICIOS, JOBS } from '../../data/gente.js';
 import { BUILD, BG, ICON } from '../../data/casillas.js';
-import { TEMPORADA, VECINOS_MINIMOS, MEDALLA_PLATA, MEDALLA_ORO,
+import { TEMPORADA, VECINOS_MINIMOS, MEDALLA_PLATA, MEDALLA_ORO, MEMORIA_BONUS,
   AGRICULTOR_GRANJA_BONUS, AGRICULTOR_TALAR_MENOS, GRANJA_REFORZADA_COMIDA,
   TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR } from '../../data/balance.js';
 import { cap, esc, ao, pl, todayKey } from '../util.js';
-import { t } from '../i18n.js';
-import { G, T, townName, ofName, aytoDown, granjasOk, granjasReforzadasOk, availableWorkers, freeWorkers, W } from '../estado.js';
+import { t, existe } from '../i18n.js';
+import { G, T, townName, ofName, aytoDown, obsOk, granjasOk, granjasReforzadasOk, availableWorkers, freeWorkers, W } from '../estado.js';
 import { familias, costeRefugio, plazasUsadas, plazasRefugio, refugioOk, idxRefugio } from '../casas.js';
 import { ACTIONS, costLabel, costLabelObra, planObra, construccion, nombreConstruccion } from '../acciones.js';
 import { production } from '../turnos.js';
 import { riskMap, tileRisks, tileState } from '../riesgo.js';
-import { retoDelDia } from '../partida.js';
+import { retoDelDia, desastresVistos } from '../partida.js';
 import { PROG, unlockedTown, unlockedAlc, unlockedTema } from '../progreso.js';
 import { TEMAS } from '../../data/temas.js';
 import { AJUSTES, temaVisible } from './temas.js';
@@ -29,7 +29,12 @@ export const UI = {screen:'menu', howto:false, town:'villarrio', alc:'ingeniera'
 const u = (k, v) => t('ui.' + k, v);
 const nombreAlc = (a) => t('alcaldes.' + a.id + '.nombre');
 const tituloAlc = (a) => t('alcaldes.' + a.id + '.titulo');
-const optName = (types) => types.map(k => t('desastres.' + k + '.aviso')).join(' + ');
+const avisoTipo = (k, uT) => {
+  if (uT == null) return t('desastres.' + k + '.aviso');
+  const idx = Math.floor(uT * 4) % 4;
+  return existe('desastres.' + k + '.avisos.' + idx) ? t('desastres.' + k + '.avisos.' + idx) : t('desastres.' + k + '.aviso');
+};
+const optName = (types, uT) => types.map(k => avisoTipo(k, uT)).join(' + ');
 const nombreDesastres = (types) => types.map(k => t('desastres.' + k + '.nombre')).join(' + ');
 
 function ranking() {
@@ -85,7 +90,10 @@ function mapHTML(mode) {
   return h + '</div>';
 }
 
-function forecastOptions() { const f = G.fc; return [[f.real, f.pReal, f.hist[0], true], [f.decoy, 100 - f.pReal, 100 - f.hist[0], false]].sort((a, b) => b[1] - a[1]); }
+function forecastOptions() {
+  const f = G.fc, uT = f.uTexto || [0, 0];
+  return [[f.real, f.pReal, f.hist[0], true, uT[0]], [f.decoy, 100 - f.pReal, 100 - f.hist[0], false, uT[1]]].sort((a, b) => b[1] - a[1]);
+}
 // «55 % → 70 %» si la previsión ya se ha afinado desde el primer turno.
 const pctAfinado = (p, p0) => (p0 != null && p0 !== p ? p0 + '% → ' : '') + p + '%';
 // Precisión con sus fuentes (T-12 §B.6): «Precisión media · Observatorio ✓ · Radar ✗ · Meteoróloga ✗».
@@ -93,8 +101,24 @@ function precisionHTML() {
   const f = G.fc, fu = f.fuentes || {}, ok = (b) => b ? '✓' : '✗';
   return u('parte.precisionFuentes', {precision: u('parte.nivel.' + f.lvl), obs: ok(fu.obs), radar: ok(fu.radar), alc: ok(fu.alc)});
 }
+function comentarioParte() {
+  const f = G.fc, conf = f.pFav ?? Math.max(f.pReal, 100 - f.pReal);
+  if (G.sondeoHecho || conf >= 100) return u('parte.comentario.sondeo');
+  if (!obsOk() && f.lvl === 1) return u('parte.comentario.sinObs');
+  if (conf < 65) return u('parte.comentario.duda');
+  if (conf < 80) return u('parte.comentario.media');
+  if (conf < 92) return u('parte.comentario.alta');
+  return u('parte.comentario.segura');
+}
 function forecastBars() {
-  return forecastOptions().map(([k, p, p0]) => '<div style="display:flex;flex-direction:column;gap:4px"><div class="row" style="font-size:14px"><span>' + optName(k) + (k.length > 1 ? ' <span class="chip" style="background:#7A5A9E;font-size:10px;padding:2px 7px">' + u('combinado') + '</span>' : '') + '</span><b>' + pctAfinado(p, p0) + '</b></div><div class="bar"><div style="width:' + p + '%;background:' + DIS[k[0]].color + '"></div></div></div>').join('');
+  const vistos = desastresVistos();
+  return forecastOptions().map(([k, p, p0, , uT]) => {
+    const conocido = k.some(x => vistos.has(x));
+    return '<div style="display:flex;flex-direction:column;gap:4px"><div class="row" style="font-size:14px"><span>' + optName(k, uT)
+      + (k.length > 1 ? ' <span class="chip" style="background:#7A5A9E;font-size:10px;padding:2px 7px">' + u('combinado') + '</span>' : '')
+      + (conocido ? ' <span class="chip" style="background:#55636E;font-size:10px;padding:2px 7px">' + u('parte.conocido') + '</span>' : '')
+      + '</span><b>' + pctAfinado(p, p0) + '</b></div><div class="bar"><div style="width:' + p + '%;background:' + DIS[k[0]].color + '"></div></div></div>';
+  }).join('');
 }
 
 function warnings() {
@@ -259,7 +283,7 @@ function recursos(proj) {
   return '<div class="resmini">' + cells.map(c => '<div><span class="k">' + f_('res.' + c[0]) + '</span><span class="v">' + c[1] + '</span></div>').join('') + '</div>';
 }
 function lineaPrevision() {
-  return '<div class="prevline"><span class="muted">' + u('prep.prevision') + '</span> ' + forecastOptions().map(([k, p]) => optName(k) + ' <b>' + p + '%</b>').join(' · ') + '</div>';
+  return '<div class="prevline"><span class="muted">' + u('prep.prevision') + '</span> ' + forecastOptions().map(([k, p, , , uT]) => optName(k, uT) + ' <b>' + p + '%</b>').join(' · ') + '</div>';
 }
 function zonaMapa(mode) {
   const riesgo = mode === 'impact' ? '' : '<div class="mz-heat">' + heatBtn() + '</div>';
@@ -302,11 +326,13 @@ function producirHTML() {
   return h + '</div><div class="muted" style="font-size:11.5px">' + f_('ayudaProducir') + '</div>';
 }
 function parteHTML() {
-  const f = G.fc;
+  const f = G.fc, conf = f.pFav ?? Math.max(f.pReal, 100 - f.pReal), vistos = [...desastresVistos()];
   let h = '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="row"><div class="label">' + u('parte.titulo') + '</div><div class="chip" style="background:#C2531F">' + u('parte.llegaEn', {n: G.maxTurns, s: pl(G.maxTurns)}) + '</div></div>';
   h += '<h2 style="font-size:19px">' + u('parte.aviso.' + f.I) + '</h2>' + forecastBars();
+  h += '<div style="font-size:13px;line-height:1.45">' + comentarioParte() + '</div>';
   h += '<div class="muted" style="font-size:12.5px;line-height:1.45">' + u('parte.intensidad', {puntos: '●'.repeat(f.I) + '○'.repeat(3 - f.I), precision: u('parte.precision.' + f.lvl)}) + '</div>';
-  h += '<div style="font-size:12.5px;line-height:1.45">' + precisionHTML() + '<br><span class="muted">' + (G.phase === 'prep' ? (G.turn < G.maxTurns && f.pReal < 100 ? cap(u('prep.seAfina')) + '.' : '') : u('parte.seAfina')) + '</span></div>';
+  h += '<div style="font-size:12.5px;line-height:1.45">' + precisionHTML() + '<br><span class="muted">' + (G.phase === 'prep' ? (G.turn < G.maxTurns && conf < 100 ? cap(u('prep.seAfina')) + '.' : '') : u('parte.seAfina')) + '</span></div>';
+  if (vistos.length) h += '<div style="font-size:12.5px;line-height:1.45">' + u('parte.memoria', {lista: vistos.map(k => t('desastres.' + k + '.nombre')).join(', '), bonus: MEMORIA_BONUS}) + '</div>';
   if (G.alc === 'meteorologa' && G.schedule[G.idx + 1]) h += '<div style="font-size:12.5px;line-height:1.45">' + u('parte.intuye', {nombre: nombreAlc(ALCALDES.find(a => a.id === 'meteorologa')), que: optName(G.schedule[G.idx + 1].types)}) + '</div>';
   return h + '</div>' + warnings() + heatLegend();
 }
@@ -327,7 +353,8 @@ function panelFase() {
   if (G.phase === 'forecast') return {scroll: 'forecast', body: (fichaAbierta() ? infoHTML() : '') + parteHTML(), foot: '<button class="btn" data-go="prep">' + u('parte.empezar') + '</button>'};
   if (G.phase === 'impact') {
     const types = G.fc.real, done = G.impact.shown >= G.impact.events.length;
-    let b = '<div class="banner mini" style="background:' + DIS[types[0]].color + '"><div class="label" style="color:rgba(255,255,255,.85)">' + u('impacto.titulo', {n: G.idx + 1}) + '</div><b style="font-size:16px">' + u('impacto.nombre', {lista: nombreDesastres(types)}) + '</b> <span style="opacity:.9;font-size:12px">' + u('impacto.previsto', {p: G.fc.pReal}) + '</span></div>';
+    const prevTxt = u(G.fc.pReal < 50 ? 'impacto.sorpresa' : 'impacto.previsto', {p: G.fc.pReal});
+    let b = '<div class="banner mini" style="background:' + DIS[types[0]].color + '"><div class="label" style="color:rgba(255,255,255,.85)">' + u('impacto.titulo', {n: G.idx + 1}) + '</div><b style="font-size:16px">' + u('impacto.nombre', {lista: nombreDesastres(types)}) + '</b> <span style="opacity:.9;font-size:12px">' + prevTxt + '</span></div>';
     if (!done) b += '<div class="row speed-bar"><span class="muted" style="font-size:12px">' + u('impacto.ritmo') + '</span><div class="speed-btns">'
       + '<button class="spd' + (UI.velImpacto === 1 ? ' on' : '') + '" data-speed="1">' + u('impacto.vel1') + '</button>'
       + '<button class="spd' + (UI.velImpacto === 2 ? ' on' : '') + '" data-speed="2">' + u('impacto.vel2') + '</button>'

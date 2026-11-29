@@ -319,10 +319,10 @@ test('el mapa de riesgo coincide con el desastre detrás de ruinas y solares', (
 });
 
 // ---------- 7. previsión ----------
-test('previsión: nunca baja de un turno a otro; con 2 turnos se ven los turnos 2 y 3', () => {
+test('previsión: la confianza nunca baja de un turno a otro; con 2 turnos se ven los turnos 2 y 3', () => {
   for (let s = 1; s <= 40; s++) {
     newGame({town: 'villarrio', alc: 'ingeniera', semilla: s}); G.phase = 'prep';
-    while (G.phase === 'prep') { const h = G.fc.hist.slice(); endTurn(); if (G.phase === 'prep') assert.ok(G.fc.pReal >= h[h.length - 1]); }
+    while (G.phase === 'prep') { const h = G.fc.histFav.slice(); endTurn(); if (G.phase === 'prep') assert.ok(G.fc.pFav >= h[h.length - 1]); }
     assert.equal(G.fc.hist.length, 3);
   }
   newGame({town: 'villarrio', alc: 'ingeniera', semilla: 3}); G.lostTurn = 1; newForecast();

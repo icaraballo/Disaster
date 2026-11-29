@@ -76,8 +76,13 @@ export const ACTIONS = {
   granjaReforzada:{cuad:1, alc:'agricultor', cost:()=>({...GRANJA_REFORZADA_COSTE}), valid:(x)=>G.alc==='agricultor' && x.t==='G' && !x.dmg && !x.reforzada,
     apply:(x)=>{ x.reforzada=true; }},
   sondeo:{cuad:0, alc:'meteorologa', cost:()=>({dinero: obsOk() ? SONDEO_DINERO_OBS : SONDEO_DINERO}),
-    valid:(x)=>G.alc==='meteorologa' && (x.t==='O' || x.t==='A') && !G.sondeoHecho && !!G.fc && G.fc.pReal < 100,
-    apply:()=>{ G.sondeoHecho=true; G.fc.pReal=100; if (G.fc.hist.length) G.fc.hist[G.fc.hist.length - 1] = 100; }},
+    valid:(x)=>G.alc==='meteorologa' && (x.t==='O' || x.t==='A') && !G.sondeoHecho && !!G.fc && (G.fc.pFav ?? G.fc.pReal) < 100,
+    apply:()=>{
+      G.sondeoHecho = true;
+      G.fc.pFav = 100; G.fc.acierta = true; G.fc.pReal = 100;
+      if (G.fc.hist.length) G.fc.hist[G.fc.hist.length - 1] = 100;
+      if (G.fc.histFav && G.fc.histFav.length) G.fc.histFav[G.fc.histFav.length - 1] = 100;
+    }},
   subcontrata:{cuad:0, alc:'tesorero', casa:true, cost:(x)=>({dinero: costeSubcontrata(x)}),
     valid:(x)=>G.alc==='tesorero' && (x.dmg || x.t===RUINAS || x.t===SOLAR),
     apply:(x, i)=>{ if (x.dmg) x.dmg=false; else if (x.t===RUINAS) repararRuinas(i); else if (x.t===SOLAR) reconstruir(i); }},

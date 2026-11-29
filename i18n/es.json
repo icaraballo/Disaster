@@ -40,14 +40,14 @@
   },
 
   "desastres": {
-    "riada": {"nombre": "Riada", "aviso": "Lluvias intensas"},
-    "incendio": {"nombre": "Incendio forestal", "aviso": "Calor y viento seco"},
-    "tormenta": {"nombre": "Tormenta eléctrica", "aviso": "Tormenta eléctrica"},
-    "sequia": {"nombre": "Sequía", "aviso": "Semanas sin llover"},
-    "ola": {"nombre": "Ola de calor", "aviso": "Temperaturas extremas"},
-    "plaga": {"nombre": "Plaga", "aviso": "Plaga en los cultivos"},
-    "temporal": {"nombre": "Temporal marítimo", "aviso": "Temporal en el mar"},
-    "alud": {"nombre": "Alud", "aviso": "Nevadas fuertes"}
+    "riada": {"nombre": "Riada", "aviso": "Lluvias intensas", "avisos": ["Lluvias intensas", "Frente de lluvias", "Crece el caudal", "Tormenta en la cabecera"]},
+    "incendio": {"nombre": "Incendio forestal", "aviso": "Calor y viento seco", "avisos": ["Calor y viento seco", "Monte muy seco", "Viento cálido de sur", "Riesgo alto de fuego"]},
+    "tormenta": {"nombre": "Tormenta eléctrica", "aviso": "Tormenta eléctrica", "avisos": ["Tormenta eléctrica", "Nubarrones cargados", "Aparato eléctrico", "Frente de tormenta"]},
+    "sequia": {"nombre": "Sequía", "aviso": "Semanas sin llover", "avisos": ["Semanas sin llover", "Tierra agrietada", "Cielos despejados y secos", "Sin lluvia a la vista"]},
+    "ola": {"nombre": "Ola de calor", "aviso": "Temperaturas extremas", "avisos": ["Temperaturas extremas", "Masa de aire tórrido", "Calor asfixiante", "Boina de calor"]},
+    "plaga": {"nombre": "Plaga", "aviso": "Plaga en los cultivos", "avisos": ["Plaga en los cultivos", "Enjambres en el valle", "Brotes en las huertas", "Cosechas amenazadas"]},
+    "temporal": {"nombre": "Temporal marítimo", "aviso": "Temporal en el mar", "avisos": ["Temporal en el mar", "Mar gruesa y viento", "Galerna en la costa", "Oleaje fuerte"]},
+    "alud": {"nombre": "Alud", "aviso": "Nevadas fuertes", "avisos": ["Nevadas fuertes", "Nieve inestable arriba", "Ventisca en las cumbres", "Sobrecarga en los neveros"]}
   },
 
   "alcaldes": {
@@ -462,6 +462,16 @@
       "aviso": {"1": "Se acerca algo", "2": "Se acerca algo serio", "3": "Se acerca algo muy fuerte"},
       "intensidad": "Intensidad {puntos} · Precisión {precision}.",
       "precision": {"1": "baja: puede fallar bastante", "2": "media", "3": "alta"},
+      "comentario": {
+        "sondeo": "Sondeo confirmado: no hay margen de error.",
+        "sinObs": "Sin observatorio vamos casi a ojo; el parte puede dar un vuelco.",
+        "duda": "El meteorólogo no lo tiene nada claro; los dos escenarios siguen muy abiertos.",
+        "media": "Todo apunta a la primera opción, pero la alternativa no se puede descartar.",
+        "alta": "Las señales coinciden bastante, aunque todavía cabe una sorpresa.",
+        "segura": "Casi seguro: prepárate para esto."
+      },
+      "memoria": "<b>Memoria del pueblo:</b> ya conoces las señales de {lista} (+{bonus}% si vuelven).",
+      "conocido": "ya golpeó",
       "intuye": "<b>{nombre} intuye lo que vendrá después:</b> {que}.",
       "precisionFuentes": "<b>Precisión {precision}</b> · Observatorio {obs} · Radar {radar} · Meteoróloga {alc}",
       "nivel": {"1": "baja", "2": "media", "3": "alta"},
@@ -506,6 +516,7 @@
       "titulo": "Desastre {n} · Impacto",
       "nombre": "¡{lista}!",
       "previsto": "La previsión daba un {p}% a esto.",
+      "sorpresa": "¡Sorpresa! El parte solo daba un {p}% a esto.",
       "ritmo": "Velocidad del impacto",
       "vel1": "×1",
       "vel2": "×2",

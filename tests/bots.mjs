@@ -75,7 +75,7 @@ export function listo(seed, opc = {}) {
     const juntoAgua = (i) => nb4(i).some(j => T(j).t === 'R' || T(j).t === 'M');
 
     // 0. Meteoróloga: confirma el desastre al 100 % con un sondeo (0 personas) antes de gastar materiales en señuelos.
-    if (propio('meteorologa') && !G.sondeoHecho && G.fc.pReal < 86 && G.res.dinero >= (obsOk() ? 12 : 28)) {
+    if (propio('meteorologa') && !G.sondeoHecho && (G.fc.pFav ?? G.fc.pReal) < 86 && G.res.dinero >= (obsOk() ? 12 : 28)) {
       const sede = G.tiles.findIndex(x => x.t === 'O') >= 0 ? G.tiles.findIndex(x => x.t === 'O') : G.tiles.findIndex(x => x.t === 'A');
       if (sede >= 0) construir('sondeo', sede);
     }
@@ -120,8 +120,8 @@ export function listo(seed, opc = {}) {
       if (todos.length) construir('refugio', todos[Math.floor(R() * todos.length)]);
     }
 
-    // 2b. Observatorio.
-    if (!opc.sinObservatorio && G.res.madera >= 4 && G.res.dinero >= (propio('meteorologa') ? 34 : 45) && libres() >= 2) {
+    // 2b. Observatorio (con previsión honesta compensa construirlo pronto para reducir sorpresas).
+    if (!opc.sinObservatorio && G.res.madera >= 3 && G.res.dinero >= (propio('meteorologa') ? 26 : 32) && libres() >= 2) {
       const prados = G.tiles.map((x, i) => i).filter(i => T(i).t === 'P');
       if (prados.length) construir('observatorio', prados[Math.floor(R() * prados.length)]);
     }

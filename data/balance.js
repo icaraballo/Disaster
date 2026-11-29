@@ -22,13 +22,16 @@ export const MORAL_FAMILIA_SE_VA = 6;    // además de los vecinos, cuando una f
 // El refugio (21-11): plazas (familias) y comida por desastre allí: 1, 2, 3… por familia.
 export const REFUGIO_PLAZAS = 3;
 export const MORAL_REFUGIO_LLENO = 4;    // decir que no a una familia que pide entrar
-// La previsión se afina en cada turno (T-12 §B.6): rango del % que se da al desastre real, por nivel
-// de precisión (1-3, obsLevel) y por turno de la preparación (1-3). Con menos turnos se pierden los primeros.
+// La previsión se afina en cada turno (T-12 §B.6; previsión honesta en T-17): rango de la confianza
+// del parte (pFav, siempre >= 50 %), por nivel de precisión (1-3, obsLevel) y por turno (1-3).
+// Con menos turnos se pierden los primeros. El % mostrado es la probabilidad real de acierto.
 export const PREVISION = {
-  1: [[40, 60], [50, 70], [60, 80]],
-  2: [[55, 75], [65, 85], [75, 90]],
-  3: [[70, 85], [80, 95], [88, 98]]
+  1: [[54, 67], [62, 75], [68, 82]],
+  2: [[65, 78], [74, 86], [80, 92]],
+  3: [[76, 88], [84, 94], [90, 98]]
 };
+export const MEMORIA_BONUS = 8;           // +8 % de fiabilidad si el desastre ya ha golpeado esta temporada
+export const ENFRIAMIENTO_DESASTRE = 0.5; // factor sobre el peso de un tipo cada vez que sale en la temporada
 
 // Medallas (T-12 §B.7), al acabar la temporada. No cambian la puntuación ni el ranking.
 export const MEDALLAS = ['bronce', 'plata', 'oro'];
