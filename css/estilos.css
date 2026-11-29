@@ -238,7 +238,7 @@ body[data-tema="mesa"]{
   --bg:#BDE7F7;--bg-img:radial-gradient(ellipse 90% 60% at 50% 35%,#D2F0FA 0%,#9AD6F0 60%,#6DBBE2 100%);
   --ink:#4A2D12;--card:#FFF5DF;--muted:#7A5A3A;--line:#5E3A1A;--soft:#F6DFAE;--soft2:#E9CF9B;--soft3:#C9A77A;
   --pri:#5DBB4A;--on-pri:#fff;--ok:#2F8A24;--bad:#C23A22;
-  --f-t:'Lilita One',Nunito,sans-serif;--f-b:Nunito,system-ui,sans-serif;--f-tab:var(--f-t);--ls-t:.01em;
+  --f-t:'Lilita One',Nunito,sans-serif;--f-b:Nunito,system-ui,sans-serif;--f-tab:var(--f-b);--ls-t:.01em;
   --r:16px;--r-btn:18px;--sh:0 0 0 2.5px #5E3A1A,0 4px 0 2px #5E3A1A;--sh-btn:0 0 0 3px #2F6B24,0 6px 0 3px #2F6B24;
   --tab-on:#FFD23F;--tab-on-fg:#5E3A1A
 }
@@ -246,7 +246,9 @@ body[data-tema="mesa"] .btn{font-size:20px;text-shadow:0 2px 0 rgba(0,0,0,.2);ma
 body[data-tema="mesa"] .btn.ghost{background:#B07A45;color:#FFF6E3;border:none}
 body[data-tema="mesa"] .btn:active:not(:disabled),body[data-tema="mesa"] .tab:active{transform:translateY(4px);box-shadow:0 0 0 2.5px #5E3A1A}
 body[data-tema="mesa"] .tabs{background:transparent;gap:6px;padding:0 2px 6px}
-body[data-tema="mesa"] .tab{background:#B07A45;color:#FFF6E3;box-shadow:0 0 0 2.5px #5E3A1A,0 4px 0 2px #5E3A1A;font-size:15px}
+body[data-tema="mesa"] .tab{background:#B07A45;color:#FFF6E3;box-shadow:0 0 0 2.5px #5E3A1A,0 4px 0 2px #5E3A1A;font-size:15px;font-weight:800}
+/* La letra gorda sólo en títulos grandes y botones; lo pequeño, en la de texto para que se lea (T-16). */
+body[data-tema="mesa"] .act .n,body[data-tema="mesa"] .job .n,body[data-tema="mesa"] .pick-card .n,body[data-tema="mesa"] .ev-opt .n{font-family:var(--f-b);font-weight:800;font-size:14px}
 body[data-tema="mesa"] .tab.on{background:#FFD23F;color:#5E3A1A;box-shadow:0 0 0 2.5px #5E3A1A,0 4px 0 2px #A8741A}
 
 body[data-tema="protocolo"]{
@@ -261,18 +263,26 @@ body[data-tema="protocolo"] .btn{font-size:14px}
 body[data-tema="protocolo"] .tab.on{box-shadow:inset 0 2px 0 #FF7A1A}
 body[data-tema="protocolo"] .mapzone{background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:22px 22px}
 
+/* Cuaderno de campo: libreta escolar. Hoja blanca con renglones azules y margen rojo, tinta de bolígrafo,
+   marcador amarillo en lo elegido y celo encima del mapa, como un dibujo pegado. */
 body[data-tema="cuaderno"]{
-  --bg:#F7F1E3;--bg-img:repeating-linear-gradient(transparent 0 27px,rgba(92,138,180,.16) 27px 28px);
-  --ink:#2E4A6B;--card:#FFFDF5;--muted:#5E5A50;--line:#2E4A6B;--soft:#EFE7D3;--soft2:#E9E0CA;--soft3:#D9CFB6;
-  --pri:#2E4A6B;--on-pri:#FFFDF5;--ok:#3C7A4A;--bad:#B0413E;
+  --bg:#FDFBF4;--bg-img:linear-gradient(90deg,transparent 0 22px,rgba(217,83,79,.55) 22px 23.5px,transparent 23.5px),repeating-linear-gradient(transparent 0 25px,rgba(70,110,190,.28) 25px 26px);
+  --ink:#1F3F8F;--card:#FFFFFF;--muted:#4E5A78;--line:#1F3F8F;--soft:#F2F0E8;--soft2:#EFEDE4;--soft3:#DAD6C8;
+  --pri:#1F3F8F;--on-pri:#FFFFFF;--ok:#2E7A3E;--bad:#C9302C;--warn-bg:#FFF2A8;--warn-fg:#4A3A00;
   --f-t:Kalam,cursive;--f-b:'Crimson Pro',Georgia,serif;--f-tab:var(--f-t);--ls-t:0;
-  --r:14px 10px 16px 12px / 10px 16px 12px 14px;--r-btn:18px 12px 20px 14px / 12px 20px 14px 18px;
-  --sh:0 0 0 1.5px #2E4A6B,3px 3px 0 1.5px rgba(46,74,107,.18);--sh-btn:3px 4px 0 rgba(46,74,107,.3)
+  --r:3px;--r-btn:4px;
+  --sh:0 0 0 1px rgba(31,63,143,.55),2px 3px 0 rgba(31,63,143,.12);--sh-btn:2px 3px 0 rgba(31,63,143,.35);
+  --tab-on:#FFF07A;--tab-on-fg:#1F3F8F
 }
-body[data-tema="cuaderno"] .act,body[data-tema="cuaderno"] .job,body[data-tema="cuaderno"] .pick-card,body[data-tema="cuaderno"] .ev-opt{border-radius:14px 10px 16px 12px / 10px 16px 12px 14px}
-body[data-tema="cuaderno"] .act.sel{background:#FCE9A8;color:#2E4A6B}
-body[data-tema="cuaderno"] .btn{font-size:19px}
+body[data-tema="cuaderno"] .act.sel{background:#FFF07A;color:#1F3F8F}
+body[data-tema="cuaderno"] .btn{font-size:20px;font-weight:700}
 body[data-tema="cuaderno"] #app{font-size:105%}
+body[data-tema="cuaderno"] .tabs{background:transparent;gap:4px;border-radius:0}
+body[data-tema="cuaderno"] .tab{font-size:16px;font-weight:700}
+body[data-tema="cuaderno"] .tab.on{box-shadow:none;transform:rotate(-1deg)}
+body[data-tema="cuaderno"] h1,body[data-tema="cuaderno"] h2{text-decoration:underline wavy rgba(217,83,79,.7);text-underline-offset:5px;text-decoration-thickness:1.5px}
+body[data-tema="cuaderno"] .mapzone{overflow:visible;border-radius:3px;box-shadow:0 0 0 1px rgba(31,63,143,.35),3px 4px 0 rgba(31,63,143,.1)}
+body[data-tema="cuaderno"] .mapzone::before{content:"";position:absolute;z-index:3;top:-3px;left:50%;width:84px;height:15px;margin-left:-42px;background:rgba(255,236,140,.75);transform:rotate(-3deg);box-shadow:0 1px 2px rgba(0,0,0,.12);pointer-events:none}
 
 body[data-tema="carta"]{
   --bg:#E4D3AC;--bg-img:radial-gradient(ellipse 85% 75% at 50% 45%,#F2E7CC 0%,#E4D3AC 68%,#C9B184 100%);
@@ -286,41 +296,52 @@ body[data-tema="carta"] .tabs{background:transparent;border-bottom:1px solid #8A
 body[data-tema="carta"] .tab.on{box-shadow:inset 0 -3px 0 #9E2B1E}
 body[data-tema="carta"] .mapzone{box-shadow:inset 0 0 0 1px #6B4E2E}
 
-body[data-tema="caserio"]{
-  --bg:#F4F0E6;--ink:#2A1F18;--card:#FFFFFF;--muted:#5C5047;--line:#2A1F18;--soft:#ECE4D6;--soft2:#DDE8E0;--soft3:#CFC6B6;
-  --pri:#A63A2A;--on-pri:#fff;--ok:#2F7A3A;--bad:#A63A2A;
-  --f-t:'Alegreya Sans SC',sans-serif;--f-b:'Alegreya Sans',system-ui,sans-serif;--f-tab:var(--f-t);--ls-t:.02em;
-  --r:6px;--r-btn:8px;--sh:0 0 0 2px #2A1F18,0 3px 0 2px #2A1F18;--sh-btn:0 0 0 2px #2A1F18,0 4px 0 2px #2A1F18;
-  --tab-on:#2F5D3A;--tab-on-fg:#fff
-}
-body[data-tema="caserio"] .hd{background:#2F5D3A;color:#fff;margin:-8px -10px 0;padding:8px 10px;border-bottom:5px solid #A63A2A}
-body[data-tema="caserio"] .hd .muted{color:#CFE3C8}
-body[data-tema="caserio"] .hd .menubtn{color:var(--ink)}
-body[data-tema="caserio"] h1,body[data-tema="caserio"] h2,body[data-tema="caserio"] .btn{font-weight:800}
-
+/* Boletín: periódico viejo. Papel amarillento con manchas suaves, tinta negra y rojo apagado sólo en lo urgente. */
 body[data-tema="boletin"]{
-  --bg:#F2EFE8;--ink:#111111;--card:#F8F6F1;--muted:#555555;--line:#111111;--soft:#E6E2D8;--soft2:#E9E5DC;--soft3:#CFCAC0;
-  --pri:#C8102E;--on-pri:#fff;--ok:#111111;--bad:#C8102E;--warn-bg:#F5DADF;--warn-fg:#5A0615;--good-bg:#E6E2D8;--good-fg:#111111;
+  --bg:#EADFC2;--bg-img:radial-gradient(ellipse 120% 80% at 50% 40%,#F1E8D0 0%,#EADFC2 60%,#D9C9A2 100%);
+  --ink:#1C1914;--card:#F3EBD6;--muted:#5A5243;--line:#1C1914;--soft:#E2D6B8;--soft2:#E3D7B8;--soft3:#CDBE98;
+  --pri:#1C1914;--on-pri:#F3EBD6;--ok:#3E5A2A;--bad:#A3271C;--warn-bg:#EBCDB8;--warn-fg:#5A1A10;--good-bg:#DCD8B8;--good-fg:#2A3318;
   --f-t:'Playfair Display',Georgia,serif;--f-b:'Source Serif 4',Georgia,serif;--f-tab:Oswald,'Arial Narrow',sans-serif;--ls-t:-.01em;
-  --r:0;--r-btn:0;--sh:0 -2px 0 #111;--sh-btn:none;--tt-btn:uppercase;--ls-btn:.12em;--tt-tab:uppercase;--ls-tab:.1em;
-  --tab-on:#111;--tab-on-fg:#F2EFE8
+  --r:0;--r-btn:0;--sh:0 -2px 0 #1C1914;--sh-btn:inset 0 0 0 1px #F3EBD6,0 0 0 2px #1C1914;--tt-btn:uppercase;--ls-btn:.12em;--tt-tab:uppercase;--ls-tab:.1em;
+  --tab-on:#1C1914;--tab-on-fg:#F3EBD6
 }
 body[data-tema="boletin"] .btn{font-family:Oswald,'Arial Narrow',sans-serif}
-body[data-tema="boletin"] .tabs{background:transparent;border-top:1px solid #111;border-bottom:1px solid #111;border-radius:0}
-body[data-tema="boletin"] .person .av{filter:grayscale(1) contrast(1.1)}
+body[data-tema="boletin"] .tabs{background:transparent;border-top:3px double #1C1914;border-bottom:1px solid #1C1914;border-radius:0}
+body[data-tema="boletin"] .hd{border-bottom:3px double #1C1914;padding-bottom:6px}
+body[data-tema="boletin"] .mapzone{box-shadow:0 0 0 1px #1C1914;border-radius:0}
+body[data-tema="boletin"] .person .av{filter:sepia(.6) contrast(1.05)}
+
+/* Última hora: edición de emergencia. Papel blanco, cabecera y botones en rojo fuerte, titulares de portada. */
+body[data-tema="ultimahora"]{
+  --bg:#FAFAF7;--bg-img:none;--ink:#111111;--card:#FFFFFF;--muted:#55555A;--line:#111111;--soft:#F0F0EC;--soft2:#F1F1EE;--soft3:#D8D8D2;
+  --pri:#D0021B;--on-pri:#fff;--ok:#1E6B34;--bad:#D0021B;--warn-bg:#FDE3E6;--warn-fg:#6B000E;--good-bg:#E3F0E6;--good-fg:#14421F;
+  --f-t:Anton,Impact,'Arial Narrow',sans-serif;--f-b:Archivo,system-ui,sans-serif;--f-tab:Archivo,system-ui,sans-serif;--ls-t:.01em;
+  --r:2px;--r-btn:2px;--sh:0 0 0 1px #111;--sh-btn:none;--tt-btn:uppercase;--ls-btn:.06em;--tt-tab:uppercase;--ls-tab:.06em;
+  --tab-on:#111;--tab-on-fg:#fff
+}
+body[data-tema="ultimahora"] .hd{background:#D0021B;color:#fff;margin:-8px -10px 0;padding:8px 10px;border-bottom:4px solid #111}
+body[data-tema="ultimahora"] .hd .muted{color:#FFD6DB}
+body[data-tema="ultimahora"] .hd .menubtn{color:var(--ink)}
+body[data-tema="ultimahora"] .btn{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:20px}
+body[data-tema="ultimahora"] .tabs{background:transparent;border-bottom:3px solid #111;border-radius:0}
+body[data-tema="ultimahora"] .tab{font-weight:800}
+body[data-tema="ultimahora"] .act .n,body[data-tema="ultimahora"] .job .n,body[data-tema="ultimahora"] .pick-card .n,body[data-tema="ultimahora"] .ev-opt .n{font-family:var(--f-b);font-weight:800}
+body[data-tema="ultimahora"] .mapzone{box-shadow:0 0 0 2px #111}
 
 body[data-tema="comic"]{
   --bg:#FFE45C;--bg-img:radial-gradient(rgba(230,57,70,.22) 1.4px,transparent 1.7px);
   --ink:#111111;--card:#FFFFFF;--muted:#333333;--line:#111111;--soft:#FFF3B0;--soft2:#8ED6F5;--soft3:#FFD23F;
   --pri:#E63946;--on-pri:#fff;--ok:#1F7A33;--bad:#E63946;
-  --f-t:Bangers,Impact,sans-serif;--f-b:'Comic Neue',system-ui,sans-serif;--f-tab:var(--f-t);--ls-t:.04em;
+  --f-t:Bangers,Impact,sans-serif;--f-b:'Comic Neue',system-ui,sans-serif;--f-tab:var(--f-b);--ls-t:.04em;
   --r:4px;--r-btn:6px;--sh:0 0 0 2.5px #111,4px 4px 0 2.5px #111;--sh-btn:0 0 0 3px #111,5px 5px 0 3px #111;--ls-btn:.05em;--ls-tab:.04em;
   --tab-on:#E63946;--tab-on-fg:#fff
 }
 body[data-tema="comic"]{background-size:10px 10px}
 body[data-tema="comic"] .btn{font-size:24px;font-weight:400}
 body[data-tema="comic"] .tabs{background:transparent;gap:6px;padding:0 4px 6px}
-body[data-tema="comic"] .tab{background:#fff;font-size:18px;box-shadow:0 0 0 2.5px #111,3px 3px 0 2.5px #111}
+body[data-tema="comic"] .tab{background:#fff;font-size:15px;font-weight:700;box-shadow:0 0 0 2.5px #111,3px 3px 0 2.5px #111}
+/* Bangers sólo en títulos grandes y botones; lo pequeño, en Comic Neue negrita para que se lea (T-16). */
+body[data-tema="comic"] .act .n,body[data-tema="comic"] .job .n,body[data-tema="comic"] .pick-card .n,body[data-tema="comic"] .ev-opt .n{font-family:var(--f-b);font-weight:700;font-size:14px;letter-spacing:0}
 body[data-tema="comic"] .tab.on{background:#E63946;color:#fff;transform:rotate(-2deg)}
 body[data-tema="comic"] .mapzone{box-shadow:0 0 0 3px #111,4px 4px 0 3px #111;margin:3px 7px 7px 3px}
 
@@ -337,6 +358,13 @@ body[data-tema="nordico"] .btn{font-size:13px}
 body[data-tema="nordico"] .tabs{background:transparent;border-bottom:1px solid #DCE2E6;border-radius:0}
 body[data-tema="nordico"] .tab{font-size:11px}
 body[data-tema="nordico"] .tab.on{box-shadow:inset 0 -2px 0 #1E2A33}
+
+/* Vista previa de un tema (T-16): la captura de la partida encima de todo; un toque la cierra */
+.vista-tema{position:fixed;inset:0;z-index:50;border:none;margin:0;cursor:pointer;background:rgba(10,12,16,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom));color:#fff;font:600 15px/1.3 system-ui,sans-serif;text-transform:none;letter-spacing:0;animation:vt-entra .18s ease-out}
+.vista-tema img{max-width:100%;max-height:calc(100% - 70px);width:auto;height:auto;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.55)}
+.vista-tema .vt-pie{font-weight:400;font-size:13px;opacity:.8}
+@keyframes vt-entra{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.vista-tema{animation:none}}
 
 /* Muestra de tres colores en el menú de Aspecto */
 .pick-card .sw.sw-tema{display:grid;align-items:stretch;justify-content:stretch;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.12)}

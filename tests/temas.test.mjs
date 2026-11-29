@@ -43,12 +43,10 @@ test('los temas están completos: textos, estilos, muestra y colores del 3D vál
     assert.equal(m.muestra.length, 3);
     m.muestra.forEach(c => assert.match(c, /^#[0-9A-Fa-f]{6}$/));
     assert.ok(m.fuentes && m.fuentes.startsWith('family='), `${m.id} sin fuentes`);
+    // T-16: el tema sólo puede cambiar el fondo detrás del tablero, nunca el tablero ni la luz
     const e = m.escena;
-    for (const k of Object.keys(e.suelo || {})) assert.ok(k in COLOR_SUELO, `${m.id}: casilla ${k} desconocida`);
-    for (const k of Object.keys(e.agua || {})) assert.ok(k in COLOR_AGUA, `${m.id}: agua ${k} desconocida`);
-    for (const k of Object.keys(e.paleta || {})) assert.ok(k in PALETA, `${m.id}: pieza ${k} desconocida`);
-    if (e.paleta) for (const k of ['hojas', 'tejados']) if (e.paleta[k]) assert.equal(e.paleta[k].length, PALETA[k].length);
-    if (e.prep) for (const k of ['fondo', 'niebla', 'sol', 'amb']) assert.ok(k in e.prep, `${m.id}: al ambiente le falta ${k}`);
+    assert.deepEqual(Object.keys(e).filter(k => k !== 'fondo'), [], `${m.id}: el tema toca el tablero (${Object.keys(e)})`);
+    if (e.fondo != null) assert.ok(Number.isInteger(e.fondo) && e.fondo >= 0 && e.fondo <= 0xFFFFFF, `${m.id}: fondo no válido`);
   }
 });
 
@@ -94,14 +92,20 @@ test('«Desbloquear todo» (modo prueba) abre todos los temas; uno bloqueado no 
   AJUSTES.tema = TEMA_POR_DEFECTO; setProg(defaultProg());
 });
 
-test('aplicar un tema cambia los colores del 3D y volver al de siempre los deja como estaban', () => {
-  const antes = JSON.stringify({s: COLOR_SUELO, a: COLOR_AGUA, p: PALETA, prep: AMBIENTE.prep});
-  aplicarEscena('boletin');
-  assert.equal(PALETA.tierra, TEMAS.find(m => m.id === 'boletin').escena.paleta.tierra);
-  assert.notEqual(JSON.stringify({s: COLOR_SUELO, a: COLOR_AGUA, p: PALETA, prep: AMBIENTE.prep}), antes);
-  aplicarEscena('nordico'); aplicarEscena(TEMA_POR_DEFECTO);
-  assert.equal(JSON.stringify({s: COLOR_SUELO, a: COLOR_AGUA, p: PALETA, prep: AMBIENTE.prep}), antes);
-  assert.ok(AMBIENTE.riada.fondo !== AMBIENTE.prep.fondo, 'los ambientes de los desastres no los toca el tema');
+test('aplicar un tema sólo cambia el fondo: el tablero, la luz y los desastres se ven igual (T-16)', () => {
+  const tablero = () => JSON.stringify({s: COLOR_SUELO, a: COLOR_AGUA, p: PALETA});
+  const luz = () => JSON.stringify([AMBIENTE.prep.sol, AMBIENTE.prep.amb, AMBIENTE.prep.solPos, AMBIENTE.prep.expo]);
+  const desastres = () => JSON.stringify(Object.entries(AMBIENTE).filter(([k]) => k !== 'prep'));
+  const t0 = tablero(), l0 = luz(), d0 = desastres(), prep0 = JSON.stringify(AMBIENTE.prep);
+  for (const m of TEMAS) {
+    aplicarEscena(m.id);
+    assert.equal(tablero(), t0, `${m.id} cambia el tablero`);
+    assert.equal(luz(), l0, `${m.id} cambia la luz del tablero`);
+    assert.equal(desastres(), d0, `${m.id} cambia un desastre`);
+    if (m.escena.fondo != null) assert.equal(AMBIENTE.prep.fondo, m.escena.fondo);
+  }
+  aplicarEscena(TEMA_POR_DEFECTO);
+  assert.equal(JSON.stringify(AMBIENTE.prep), prep0, 'volver al de siempre lo deja como estaba');
 });
 
 test('pantallas: menú con «Aspecto», la lista de temas y el panel en sus tres alturas', () => {
@@ -114,6 +118,14 @@ test('pantallas: menú con «Aspecto», la lista de temas y el panel en sus tres
   PROG.test = true; h = dibuja('aspecto con todo');
   assert.equal((h.match(/data-tema="/g) || []).length, TEMAS.length);
   PROG.test = false;
+  // vista previa (T-16): cada tema tiene su captura y, bloqueado o no, se puede ver
+  for (const m of TEMAS) {
+    assert.ok(fs.existsSync(path.join(RAIZ, 'img', 'temas', m.id + '.jpg')), `falta la vista previa img/temas/${m.id}.jpg`);
+    UI.vistaTema = m.id; h = dibuja('vista ' + m.id);
+    assert.ok(h.includes('src="img/temas/' + m.id + '.jpg"') && h.includes('data-cerrarvista="1"'), `no se ve la vista previa de ${m.id}`);
+    if (!m.principal) assert.ok(h.includes('data-vista="' + m.id + '"'), `${m.id} bloqueado no deja ver su vista previa`);
+  }
+  UI.vistaTema = null; assert.ok(!dibuja('sin vista').includes('vista-tema'));
   newGame({town: 'villarrio', alc: 'ingeniera', semilla: 4}); G.phase = 'prep'; UI.screen = 'game';
   for (const alt of ['plegado', 'normal', 'grande']) {
     AJUSTES.panel = alt; h = dibuja('panel ' + alt);

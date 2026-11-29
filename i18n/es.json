@@ -329,8 +329,8 @@
     "protocolo": {"nombre": "Protocolo", "desc": "Protección civil: letra técnica, naranja de emergencia y rejilla en el mapa.", "desbloqueo": "gana una temporada con la ingeniera (Begoña)"},
     "cuaderno": {"nombre": "Cuaderno de campo", "desc": "Papel rayado, tinta azul y letra a mano.", "desbloqueo": "gana una temporada con el agricultor (Patxi)"},
     "carta": {"nombre": "Cartografía antigua", "desc": "Pergamino sepia, letra de imprenta antigua y tinta roja.", "desbloqueo": "gana una temporada con la meteoróloga (Garazi)"},
-    "caserio": {"nombre": "Caserío", "desc": "Verde de prado, rojo almagre y madera oscura.", "desbloqueo": "gana una temporada con el tesorero (Txomin)"},
-    "boletin": {"nombre": "Boletín de emergencia", "desc": "Como un periódico: blanco y negro, y en rojo sólo lo importante.", "desbloqueo": "gana una temporada con la enfermera (Arantxa)"},
+    "boletin": {"nombre": "Boletín", "desc": "Periódico viejo: papel amarillento, tinta negra y rojo sólo para lo urgente.", "desbloqueo": "gana una temporada con la enfermera (Arantxa)"},
+    "ultimahora": {"nombre": "Última hora", "desc": "Edición de emergencia: papel blanco y titulares en rojo, como una portada urgente.", "desbloqueo": "gana una temporada con el tesorero (Txomin)"},
     "comic": {"nombre": "Cómic", "desc": "Contornos gruesos, sombras duras y fondo de puntos.", "desbloqueo": "gana una temporada en Errekalde"},
     "nordico": {"nombre": "Invierno nórdico", "desc": "Minimalista: blanco frío, letra fina y mucho aire.", "desbloqueo": "gana un reto diario con medalla de oro"}
   },
@@ -540,7 +540,8 @@
       "boton": "Aspecto", "botonSub": "Tema: {tema} · {n} de {total} temas", "titulo": "Aspecto",
       "intro": "El tema sólo cambia cómo se ve el juego: las reglas y los números son los mismos. Los que faltan se consiguen jugando.",
       "principales": "Temas", "desbloqueables": "Para desbloquear", "oscuro": "oscuro",
-      "nocheAuto": "Usar «Noche» cuando el móvil esté en modo oscuro", "listo": "Listo"
+      "nocheAuto": "Usar «Noche» cuando el móvil esté en modo oscuro", "listo": "Listo",
+      "vista": "Así se ve «{tema}» jugando", "vistaCerrar": "Toca para cerrar"
     },
     "panel": {"plegado": "plegado", "normal": "normal", "grande": "grande", "aria": "Panel {altura}. Tocar para dejarlo {siguiente}."},
     "medallas": {

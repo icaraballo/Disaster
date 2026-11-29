@@ -24,7 +24,7 @@ import { CAPS } from '../ranking.js';
 import { lineChart, barChart } from './graficos.js';
 
 // Estado de la pantalla (no es de la partida): qué pantalla, reglas desplegadas, elección en «Nueva temporada».
-export const UI = {screen:'menu', howto:false, town:'villarrio', alc:'ingeniera', persona:null, mapa3d:false, velImpacto:1, tab:'obras'};
+export const UI = {screen:'menu', howto:false, town:'villarrio', alc:'ingeniera', persona:null, mapa3d:false, velImpacto:1, tab:'obras', vistaTema:null};
 
 const u = (k, v) => t('ui.' + k, v);
 const nombreAlc = (a) => t('alcaldes.' + a.id + '.nombre');
@@ -254,12 +254,20 @@ function aspectoHTML() {
   h += '<div class="muted" style="font-size:13.5px;line-height:1.45">' + u('temas.intro') + '</div>';
   const tarjeta = (m) => {
     const ok = unlockedTema(m.id), sel = AJUSTES.tema === m.id;
-    return '<button class="pick-card' + (sel ? ' sel' : '') + (ok ? '' : ' locked') + '" ' + (ok ? 'data-tema="' + m.id + '"' : 'disabled') + ' aria-pressed="' + sel + '">' + muestraTema(m) + '<div><div class="n">' + t('temas.' + m.id + '.nombre') + (m.oscuro ? ' <span class="tag">' + u('temas.oscuro') + '</span>' : '') + '</div><div class="dd">' + (ok ? t('temas.' + m.id + '.desc') : u('setup.bloqueado', {cond: t('temas.' + m.id + '.desbloqueo')})) + '</div></div></button>';
+    // Elegir uno lo aplica y enseña la vista previa; uno bloqueado sólo enseña la vista previa (T-16).
+    return '<button class="pick-card' + (sel ? ' sel' : '') + (ok ? '' : ' locked') + '" ' + (ok ? 'data-tema="' + m.id + '"' : 'data-vista="' + m.id + '"') + ' aria-pressed="' + sel + '">' + muestraTema(m) + '<div><div class="n">' + t('temas.' + m.id + '.nombre') + (m.oscuro ? ' <span class="tag">' + u('temas.oscuro') + '</span>' : '') + '</div><div class="dd">' + (ok ? t('temas.' + m.id + '.desc') : u('setup.bloqueado', {cond: t('temas.' + m.id + '.desbloqueo')})) + '</div></div></button>';
   };
   h += '<div class="label">' + u('temas.principales') + '</div><div style="display:flex;flex-direction:column;gap:8px">' + TEMAS.filter(m => m.principal).map(tarjeta).join('') + '</div>';
   h += '<div class="label">' + u('temas.desbloqueables') + '</div><div style="display:flex;flex-direction:column;gap:8px">' + TEMAS.filter(m => !m.principal).map(tarjeta).join('') + '</div>';
   h += '<div class="card"><label class="toggle"><input type="checkbox" data-nocheauto="1"' + (AJUSTES.nocheAuto ? ' checked' : '') + '> ' + u('temas.nocheAuto') + '</label></div>';
-  return h + '<button class="btn" data-go="menu">' + u('temas.listo') + '</button>';
+  h += '<button class="btn" data-go="menu">' + u('temas.listo') + '</button>';
+  // Vista previa: una captura de la partida con ese tema (img/temas/<id>.jpg). Un toque la cierra.
+  if (UI.vistaTema && TEMAS.some(m => m.id === UI.vistaTema)) {
+    const nombre = t('temas.' + UI.vistaTema + '.nombre');
+    h += '<button class="vista-tema" data-cerrarvista="1" aria-label="' + u('temas.vistaCerrar') + '"><span class="vt-tit">' + u('temas.vista', {tema: nombre}) + '</span>'
+      + '<img src="img/temas/' + UI.vistaTema + '.jpg" alt="' + u('temas.vista', {tema: nombre}) + '"><span class="vt-pie">' + u('temas.vistaCerrar') + '</span></button>';
+  }
+  return h;
 }
 
 // ===== Pantalla de partida (formato A, T-14): mapa fijo arriba, panel con pestañas y botón fijo abajo =====

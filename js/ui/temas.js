@@ -2,7 +2,7 @@
 // móvil y a qué altura queda el panel de la partida. Sólo aspecto: no toca ni las reglas ni el azar.
 // Se guarda aparte del progreso (en este navegador), porque es una preferencia de pantalla.
 import { TEMAS, TEMA_POR_DEFECTO, TEMA_OSCURO } from '../../data/temas.js';
-import { COLOR_SUELO, COLOR_AGUA, PALETA, AMBIENTE } from '../../data/escena3d.js';
+import { AMBIENTE } from '../../data/escena3d.js';
 import { unlockedTema } from '../progreso.js';
 
 const CLAVE = 'disaster-ajustes';
@@ -32,17 +32,15 @@ export function temaVisible() {
   return elegido;
 }
 
-// Copia de los colores del 3D de siempre, para volver a ellos antes de aplicar otro tema.
-const BASE = {suelo: {...COLOR_SUELO}, agua: {...COLOR_AGUA}, paleta: JSON.parse(JSON.stringify(PALETA)), prep: JSON.parse(JSON.stringify(AMBIENTE.prep))};
+// Copia del ambiente de la preparación de siempre, para volver a él antes de aplicar otro tema.
+const BASE_PREP = JSON.parse(JSON.stringify(AMBIENTE.prep));
 
-// Pone los colores del 3D del tema encima de los de siempre (data/escena3d.js). El mapa los lee al
-// construir las casillas, así que después hay que pedirle que las rehaga (mapa3d.refrescarTema).
+// El tema sólo cambia el fondo detrás del tablero (y su niebla, para que el borde se funda con él).
+// El tablero, la luz y los desastres no cambian (T-16). Después el mapa se refresca (mapa3d.refrescarTema).
 export function aplicarEscena(id) {
   const e = (TEMAS.find(x => x.id === id) || {}).escena || {};
-  Object.assign(COLOR_SUELO, BASE.suelo, e.suelo || {});
-  Object.assign(COLOR_AGUA, BASE.agua, e.agua || {});
-  Object.assign(PALETA, JSON.parse(JSON.stringify(BASE.paleta)), e.paleta || {});
-  Object.assign(AMBIENTE.prep, JSON.parse(JSON.stringify(BASE.prep)), e.prep || {});
+  Object.assign(AMBIENTE.prep, JSON.parse(JSON.stringify(BASE_PREP)));
+  if (e.fondo != null) { AMBIENTE.prep.fondo = e.fondo; AMBIENTE.prep.niebla = [e.fondo, BASE_PREP.niebla[1], BASE_PREP.niebla[2]]; }
 }
 
 let ultimo = null;

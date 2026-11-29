@@ -67,7 +67,7 @@ function irA(g) {
   if (g === 'continue') { if (continuarPartida()) { UI.screen = 'game'; top(); } return dibujar(); }
   if (g === 'setup') { UI.screen = 'setup'; if (!unlockedTown(UI.town)) UI.town = 'villarrio'; top(); return dibujar(); }
   if (g === 'menu') { guardarPartida(); UI.screen = 'menu'; setG(null); clearInterval(timer); timer = null; top(); return dibujar(); }
-  if (g === 'aspecto') { UI.screen = 'aspecto'; top(); return dibujar(); }
+  if (g === 'aspecto') { UI.screen = 'aspecto'; UI.vistaTema = null; top(); return dibujar(); }
   if (g === 'howto') { UI.howto = !UI.howto; return dibujar(); }
   if (g === 'start') { limpiarFalloGuardado(); newGame({town: UI.town, alc: UI.alc}); UI.screen = 'game'; guardarPartida(); top(); return dibujar(); }
   if (g === 'daily') { limpiarFalloGuardado(); newGame({daily: todayKey()}); UI.screen = 'game'; guardarPartida(); top(); return dibujar(); }
@@ -89,7 +89,9 @@ function clic(e) {
   if (d.heat) { G.heat = !G.heat; return dibujar(); }
   if (d.job) { changeJob(d.job, +d.d); guardarPartida(); return dibujar(); }
   if (d.act) { G.sel = G.sel === d.act ? null : d.act; G.msg = ''; G.insp = null; return dibujar(); }
-  if (d.tema) { AJUSTES.tema = d.tema; guardarAjustes(); return dibujar(); }
+  if (d.tema) { AJUSTES.tema = d.tema; guardarAjustes(); UI.vistaTema = d.tema; return dibujar(); }
+  if (d.vista) { UI.vistaTema = d.vista; return dibujar(); }
+  if (d.cerrarvista) { UI.vistaTema = null; return dibujar(); }
   if (d.panel) { AJUSTES.panel = ALTURAS_PANEL[(ALTURAS_PANEL.indexOf(AJUSTES.panel) + 1) % ALTURAS_PANEL.length]; guardarAjustes(); return dibujar(); }
   if (d.tab) { if (AJUSTES.panel === 'plegado') { AJUSTES.panel = 'normal'; guardarAjustes(); } UI.tab = d.tab; UI.persona = null; G.insp = null; return dibujar(); }
   if (d.cancel) { G.sel = null; G.msg = ''; return dibujar(); }
