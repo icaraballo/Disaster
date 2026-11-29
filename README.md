@@ -15,6 +15,8 @@ familias acogidas, previsión que se afina turno a turno, medallas y **refugio**
 27-11 (v7) la partida cabe en una pantalla vertical: **el mapa queda fijo arriba** y debajo hay un
 panel con pestañas (obras, producir, gente y aviso). Desde el 27-11 (v8) hay **11 temas**
 (4 principales, con uno oscuro, y 7 que se desbloquean jugando) y el panel se puede plegar o agrandar.
+Desde el 29-11 (v10) el tema sólo viste lo de fuera del tablero (fondo, marco, botones y letras): el
+tablero y los desastres se ven igual en todos, y al elegir un tema se ve una captura de la partida con él.
 
 ## Cómo se juega
 
