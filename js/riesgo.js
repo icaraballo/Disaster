@@ -3,7 +3,7 @@
 // Usa los mismos números que los desastres (data/balance.js).
 import { BUILD, N } from '../data/casillas.js';
 import { SLIDE_MULT } from '../data/desastres.js';
-import { DIQUE_ARRASTRE, TERRAPLEN_ARRASTRE, PASA_AGUA, FAMILIAS_POR_CASA, riadaP, temporalP, aludP, deslizamientoP, deslizamientoCasillas, rayosTormenta, focosIncendio } from '../data/balance.js';
+import { DIQUE_ARRASTRE, DIQUE_BARATO_CEDE, TERRAPLEN_ARRASTRE, PASA_AGUA, FAMILIAS_POR_CASA, riadaP, temporalP, aludP, deslizamientoP, deslizamientoCasillas, rayosTormenta, focosIncendio } from '../data/balance.js';
 import { clamp, nb4, cheb } from './util.js';
 import { G, T, town, peligro, healthy } from './estado.js';
 import { detras } from './desastres.js';
@@ -22,16 +22,20 @@ export function riskFor(types, I) {
   };
   // Las mismas reglas que waterFlood (desastres.js): el terraplén frena y empuja río abajo, los sacos
   // protegen y tapan el agujero, y las ruinas (50 %) y el solar (100 %) dejan pasar el agua detrás.
-  const water = (src, p0, river, add) => {
+  // DB-05: el dique barato puede ceder (DIQUE_BARATO_CEDE): cuenta a medias. sinSacos: como si no
+  // hubiera sacos (para riada + temporal a la vez, donde el primer golpe se los lleva).
+  const water = (src, p0, river, add, sinSacos) => {
     let carry = 0;
     for (const s of src) {
-      if (T(s).dique) { if (river) carry += p0 * DIQUE_ARRASTRE; continue; }
-      const pt = Math.min(0.9, p0 + carry); if (river) carry *= 0.5;
+      const cede = T(s).dique && T(s).cheap ? DIQUE_BARATO_CEDE : 0;
+      if (T(s).dique && !cede) { if (river) carry += p0 * DIQUE_ARRASTRE; continue; }
+      if (cede && river) carry += p0 * DIQUE_ARRASTRE * (1 - cede);
+      const pt = Math.min(0.9, p0 + carry) * (cede || 1); if (river) carry *= 0.5;
       nb4(s).forEach(n => {
         const tt = T(n).t;
         if (tt === 'R' || tt === 'M') return;
         if (tt === TERRAPLEN) { if (river) carry += p0 * TERRAPLEN_ARRASTRE; return; }
-        if (T(n).sacos) return;
+        if (T(n).sacos && !sinSacos) return;
         add(n, pt);
         let de = s, cur = n, p = pt;
         while (T(cur).t === RUINAS || T(cur).t === SOLAR) {
@@ -45,17 +49,21 @@ export function riskFor(types, I) {
       });
     }
   };
+  const riadaSrc = () => town().river, marSrc = () => G.tiles.map((x, i) => x.t === 'M' ? i : -1).filter(i => i >= 0);
+  const pRiada = () => riadaP(I, town().riadaMult, G.perks.bomba, peligro()), pMar = () => temporalP(I, G.perks.bomba, peligro());
   types.forEach(k => {
     const {sub, add} = nuevaSub();
-    if (k === 'riada') water(town().river, riadaP(I, town().riadaMult, G.perks.bomba, peligro()), true, add);
-    if (k === 'temporal') water(G.tiles.map((x, i) => x.t === 'M' ? i : -1).filter(i => i >= 0), temporalP(I, G.perks.bomba, peligro()), false, add);
+    if (k === 'riada') water(riadaSrc(), pRiada(), true, add);
+    if (k === 'temporal') water(marSrc(), pMar(), false, add);
     if (k === 'incendio') {
       const f = (G.dry || types.includes('sequia') || types.includes('ola') ? 1.3 : 1) * (healthy('bombero') ? 0.8 : 1) * (G.perks.bomberos ? 0.7 : 1);
       const focos = focosIncendio(I, peligro());
+      // Sin bosques, el fuego empieza en los prados (como en desastres.js), que arden menos (DB-05).
+      const fuente = G.tiles.some(u => u.t === 'B') ? 'B' : 'P', fF = fuente === 'B' ? 1 : 0.3 / 0.7;
       G.tiles.forEach((x, b) => {
         if (!BUILD.has(x.t)) return;
-        const multG = x.t === 'G' && x.reforzada ? 0.2 / 0.45 : 1;
-        G.tiles.forEach((u, j) => { if (u.t !== 'B') return; const d = cheb(b, j); if (d === 1) add(b, 0.18 * focos * f * multG); else if (d === 2) add(b, 0.07 * focos * f * multG); });
+        const multG = (x.t === 'G' && x.reforzada ? 0.2 / 0.45 : 1) * fF;
+        G.tiles.forEach((u, j) => { if (u.t !== fuente) return; const d = cheb(b, j); if (d === 1) add(b, 0.18 * focos * f * multG); else if (d === 2) add(b, 0.07 * focos * f * multG); });
       });
     }
     if (k === 'tormenta') {
@@ -78,7 +86,15 @@ export function riskFor(types, I) {
     }
     sumarFuente(sub);
   });
-  const slide = G.SLIDE.filter(i => BUILD.has(T(i).t)); // como en startImpact: ruinas y solares no cuentan
+  // Riada y temporal a la vez: el primer golpe de agua se lleva los sacos y el segundo daña (DB-05).
+  if (types.includes('riada') && types.includes('temporal')) {
+    const a = nuevaSub(), b = nuevaSub(), {sub, add} = nuevaSub();
+    water(riadaSrc(), pRiada(), true, a.add, true);
+    water(marSrc(), pMar(), false, b.add, true);
+    for (let i = 0; i < N; i++) if (T(i).sacos && a.sub[i] > 0 && b.sub[i] > 0) add(i, a.sub[i] * b.sub[i]);
+    sumarFuente(sub);
+  }
+  const slide =G.SLIDE.filter(i => BUILD.has(T(i).t)); // como en startImpact: ruinas y solares no cuentan
   if (slide.length) {
     const {sub, add} = nuevaSub();
     const mult = Math.max(...types.map(k => SLIDE_MULT[k]));

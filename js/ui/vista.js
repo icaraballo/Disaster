@@ -13,7 +13,7 @@ import { t, existe } from '../i18n.js';
 import { G, T, townName, ofName, aytoDown, obsOk, granjasOk, granjasReforzadasOk, availableWorkers, freeWorkers, W } from '../estado.js';
 import { familias, costeRefugio, plazasUsadas, plazasRefugio, refugioOk, idxRefugio } from '../casas.js';
 import { ACTIONS, costLabel, costLabelObra, planObra, construccion, nombreConstruccion } from '../acciones.js';
-import { production } from '../turnos.js';
+import { production, puedeTrabajar } from '../turnos.js';
 import { riskMap, tileRisks, tileState } from '../riesgo.js';
 import { retoDelDia, desastresVistos } from '../partida.js';
 import { PROG, unlockedTown, unlockedAlc, unlockedTema } from '../progreso.js';
@@ -126,7 +126,7 @@ function warnings() {
   if (aytoDown()) w.push(u('warn.ayto'));
   const dm = G.tiles.filter(x => x.dmg).length;
   if (dm) w.push(u('warn.danados', {n: dm, s: pl(dm)}));
-  if (G.res.riesgo >= 30 && G.SLIDE.length) w.push(u('warn.ladera', {n: G.res.riesgo}));
+  if (G.res.riesgo >= 30 && G.SLIDE.some(i => BUILD.has(G.tiles[i].t))) w.push(u('warn.ladera', {n: G.res.riesgo}));
   if (G.res.comida < Math.ceil(G.res.pop / 6)) w.push(u('warn.comida'));
   if (G.dry) w.push(u('warn.seca'));
   if (G.dryFarm) w.push(u('warn.granjas'));
@@ -324,12 +324,12 @@ function producirHTML() {
   const rindeGranja = bGranja > 0 ? bGranja + (G.alc === 'agricultor' ? AGRICULTOR_GRANJA_BONUS : 0) + gRef * GRANJA_REFORZADA_COMIDA : 0;
   const rindeDinero = 15 + (G.alc === 'tesorero' ? TESORERO_RECAUDAR_BONUS : 0);
   const rindeMoral = G.alc === 'tesorero' ? TESORERO_MORAL_RECAUDAR : 2;
-  const yields = {talar:u('prep.rinde.talar', {n: rindeTalar}), cantera:u('prep.rinde.cantera'), granja:u('prep.rinde.granja', {n: rindeGranja, sequia: G.dryFarm && !gRef ? u('prep.rinde.sequia') : ''}), recaudar:u('prep.rinde.recaudar', {dinero: rindeDinero, moral: rindeMoral})};
+  const yields = {talar:puedeTrabajar('talar') ? u('prep.rinde.talar', {n: rindeTalar}) : u('prep.rinde.sinBosques'), cantera:u('prep.rinde.cantera'), granja:u('prep.rinde.granja', {n: rindeGranja, sequia: G.dryFarm && !gRef ? u('prep.rinde.sequia') : ''}), recaudar:u('prep.rinde.recaudar', {dinero: rindeDinero, moral: rindeMoral})};
   JOBS.forEach(k => {
     const n = t('trabajos.' + k), who = G.alloc[k].map(id => W(id).name).join(', '), cnt = G.alloc[k].length;
     h += '<div class="job' + (cnt ? ' on' : '') + (k === 'talar' || k === 'cantera' ? ' danger' : '') + '"><div class="n">' + n + '</div><div class="y">' + yields[k] + '</div><div class="who">' + esc(who) + '</div><b class="cnt">' + cnt + '</b>'
       + '<button class="half l" data-job="' + k + '" data-d="-1" aria-label="' + esc(u('prep.quitar', {trabajo: n})) + '"' + (cnt ? '' : ' disabled') + '><span aria-hidden="true">−</span></button>'
-      + '<button class="half r" data-job="' + k + '" data-d="1" aria-label="' + esc(u('prep.anadir', {trabajo: n})) + '"' + (free > 0 ? '' : ' disabled') + '><span aria-hidden="true">+</span></button></div>';
+      + '<button class="half r" data-job="' + k + '" data-d="1" aria-label="' + esc(u('prep.anadir', {trabajo: n})) + '"' + (free > 0 && puedeTrabajar(k) ? '' : ' disabled') + '><span aria-hidden="true">+</span></button></div>';
   });
   return h + '</div><div class="muted" style="font-size:11.5px">' + f_('ayudaProducir') + '</div>';
 }

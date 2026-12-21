@@ -17,6 +17,11 @@ panel con pestañas (obras, producir, gente y aviso). Desde el 27-11 (v8) hay **
 (4 principales, con uno oscuro, y 7 que se desbloquean jugando) y el panel se puede plegar o agrandar.
 Desde el 29-11 (v10) el tema sólo viste lo de fuera del tablero (fondo, marco, botones y letras): el
 tablero y los desastres se ven igual en todos, y al elegir un tema se ve una captura de la partida con él.
+Desde el 21-12 (v11) el jugador automático de las pruebas juega como una persona atenta (muros en la
+ladera, mejoras según la partida…), hay un alcalde neutro para comparar (`npm run estrategias` y
+`node tools/medir.mjs`) y se han corregido nueve fallos del juego: refugio por encima de su aforo,
+talar sin bosques, el albañil gastado en obras sin material, el dique barato que dejaba de poder
+ceder, el mapa de riesgo y algunos textos. Quien llega herido a un desastre ya no protege.
 
 ## Cómo se juega
 

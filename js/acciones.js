@@ -106,7 +106,8 @@ export function costLabel(a, x) {
 }
 
 const rankBuild = (w) => w.of === 'albanil' ? 0 : (['peon','bombero','medico'].includes(w.of) ? 1 : 2);
-const rankSondeo = (w) => ['peon','bombero','medico'].includes(w.of) ? 0 : (w.of === 'albanil' ? 2 : 1);
+const rankSinAhorro = (w) => ['peon','bombero','medico'].includes(w.of) ? 0 : (w.of === 'albanil' ? 2 : 1);
+const rankSondeo =(w) => ['peon','bombero','medico'].includes(w.of) ? 0 : (w.of === 'albanil' ? 2 : 1);
 export function rankJob(w, job) {
   if (OFICIOS[w.of].job === job) return 0;
   if (['peon','bombero','medico'].includes(w.of)) return 1;
@@ -116,18 +117,20 @@ export function rankJob(w, job) {
 
 // Quién construye una obra y cuánto cuesta de verdad, sin tocar la partida (sin DOM y sin modificar G).
 // Si se pasa `i`, evalúa el coste exacto sobre esa casilla (p. ej. evacuar una casa con 2 familias o subcontrata).
+// DB-06: el albañil sólo va primero si ahorra algo: la obra usa madera o piedra y no se queda a 0 de
+// materiales (suelo de 1; antes un dique podía salir gratis). Si no ahorra nada, va el último, para
+// que quede libre para la obra siguiente.
 export function planObra(clave, i) {
   const a = ACTIONS[clave];
-  const rFn = clave === 'sondeo' ? rankSondeo : rankBuild;
+  const coste = {...a.cost(i != null ? T(i) : null, i)};
+  const mats = ['piedra','madera'].filter(k => (coste[k] || 0) > 0).sort((p, q) => coste[q] - coste[p]);
+  const ahorra = mats.length > 0 && mats.reduce((s, k) => s + coste[k], 0) >= 2;
+  const rFn = clave === 'sondeo' ? rankSondeo : (ahorra ? rankBuild : rankSinAhorro);
   const fw = freeWorkers().sort((p, q) => rFn(p) - rFn(q));
   const equipo = fw.slice(0, a.cuad);
-  const coste = {...a.cost(i != null ? T(i) : null, i)};
   let albanil = null, material = null;
   const alb = equipo.find(w => w.of === 'albanil');
-  if (alb) {
-    const mats = ['piedra','madera'].filter(k => (coste[k] || 0) > 0).sort((p, q) => coste[q] - coste[p]);
-    if (mats.length) { coste[mats[0]]--; albanil = alb; material = mats[0]; }
-  }
+  if (alb && ahorra) { coste[mats[0]]--; albanil = alb; material = mats[0]; }
   return {equipo, coste, albanil, material, completo: equipo.length >= a.cuad};
 }
 

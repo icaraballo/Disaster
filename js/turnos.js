@@ -2,7 +2,7 @@
 import { clamp } from './util.js';
 import { AGRICULTOR_GRANJA_BONUS, AGRICULTOR_TALAR_MENOS, GRANJA_REFORZADA_COMIDA,
   TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR, TESORERO_MORAL_COMERCIANTE } from '../data/balance.js';
-import { G, W, granjasOk, granjasReforzadasOk, freeWorkers, cleanAlloc } from './estado.js';
+import { G, W, granjasOk, granjasReforzadasOk, freeWorkers, cleanAlloc, hasType } from './estado.js';
 import { rankJob } from './acciones.js';
 import { startImpact } from './desastres.js';
 import { afinarPrevision } from './partida.js';
@@ -12,7 +12,7 @@ import { t } from './i18n.js';
 export function production() {
   const r = {madera:0, piedra:0, comida:0, dinero:0, moral:0, riesgo:0};
   const baseTalar = 2 - (G.alc === 'agricultor' ? AGRICULTOR_TALAR_MENOS : 0);
-  G.alloc.talar.forEach(id => { const w = W(id); r.madera += baseTalar + (w.of==='lenador'?2:0) + (G.perks.carpinteros?1:0); r.riesgo += 4; });
+  if (puedeTrabajar('talar')) G.alloc.talar.forEach(id => { const w = W(id); r.madera += baseTalar + (w.of==='lenador'?2:0) + (G.perks.carpinteros?1:0); r.riesgo += 4; });
   G.alloc.cantera.forEach(id => { const w = W(id); r.piedra += 1 + (w.of==='cantero'?1:0); r.riesgo += w.of==='cantero'?3:6; });
   const g = granjasOk(), base = g >= 2 ? 2 : g, ref = granjasReforzadasOk();
   G.alloc.granja.forEach(id => {
@@ -29,8 +29,12 @@ export function production() {
   return r;
 }
 
+// ¿Se puede trabajar en esto? Talar necesita algún bosque en pie (DB-03: antes se talaba sin bosques).
+export const puedeTrabajar = (job) => job !== 'talar' || hasType('B');
+
 // Añade (d > 0) o quita (d < 0) a una persona de un trabajo, eligiendo a la más adecuada.
 export function changeJob(job, d) {
+  if (d > 0 && !puedeTrabajar(job)) return;
   if (d > 0) {
     const f = freeWorkers().sort((x, y) => rankJob(x, job) - rankJob(y, job));
     if (f.length) G.alloc[job].push(f[0].id);

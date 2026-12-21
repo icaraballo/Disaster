@@ -14,7 +14,8 @@ import { newGame } from '../js/partida.js';
 import { ACTIONS, planObra, doAction } from '../js/acciones.js';
 import { changeJob, endTurn } from '../js/turnos.js';
 import { toResult, choosePerk, chooseEvent, finish } from '../js/temporada.js';
-import { riskMap, pasaAgua } from '../js/riesgo.js';
+import { riskMap, riskFor, pasaAgua } from '../js/riesgo.js';
+import { TOWNS } from '../data/pueblos.js';
 import { cheb, nb4 } from '../js/util.js';
 import { RUINAS, SOLAR, REFUGIO, familias, plazasLibres, costeRefugio, costeEntradaRefugio } from '../js/casas.js';
 
@@ -39,12 +40,53 @@ export function ingenuo(seed) {
 }
 
 // ---------- el listo ----------
-const MEJORAS_ORDEN = ['bomba', 'bomberos', 'radar', 'muros', 'voluntarios', 'obras', 'reforestar', 'silos', 'carpinteros', 'fiesta', 'ayuda'];
+// T-20: las mejoras se valoran según cómo va la partida (antes, una lista fija con las bombas primero,
+// que casi no hacen nada por el tope del 90 %, y Romería y Ayuda últimas, así que no salían nunca).
+const MEJORAS_ORDEN = ['muros', 'bomberos', 'voluntarios', 'obras', 'reforestar', 'carpinteros', 'radar', 'silos', 'fiesta', 'ayuda', 'bomba'];
+function valorMejora(id) {
+  const r = G.res, pool = TOWNS[G.town].pool;
+  switch (id) {
+    case 'fiesta': return r.moral < 45 ? 10 : (r.moral < 60 ? 6 : 1);
+    case 'ayuda': return r.dinero < 30 ? 9 : (r.dinero < 55 ? 6 : 1);
+    case 'obras': return 3 * G.tiles.filter(x => x.dmg || x.t === RUINAS).length;
+    case 'reforestar': return r.riesgo >= 40 ? 7 : (r.riesgo >= 28 ? 5 : 2);
+    case 'bomberos': return pool.incendio >= 2 ? 6 : 3;
+    case 'muros': return 5;
+    case 'voluntarios': return 5;
+    case 'carpinteros': return 4;
+    case 'silos': return r.comida < 15 ? 6 : 0;
+    case 'radar': return 2;
+    case 'bomba': return 1;
+    default: return 0;
+  }
+}
+// Cada evento elige una opción por su posición en la lista COMPLETA (ev.opts); el bot la traduce a su
+// posición entre las que se pueden elegir. Antes, en el mercado, al quitarse «piedra» por falta de
+// dinero, «comprar comida» pasaba a ser «vender madera».
 const EVENTO_ELIGE = {
   constructor: () => 1, fiestas: () => G.res.moral < 60 ? 0 : 1, refugiados: () => G.res.comida >= 14 ? 0 : 1,
-  mercado: (n) => (G.res.comida < 12 && n > 2 ? 1 : n - 1), bosqueviejo: () => 1, periodista: () => G.res.moral < 50 ? 1 : 0,
+  mercado: () => (G.res.comida < 12 && G.res.dinero >= 20 ? 1 : (G.res.piedra < 4 && G.res.dinero >= 45 ? 0 : 3)),
+  bosqueviejo: () => 1, periodista: () => G.res.moral < 50 ? 1 : 0,
   hospital: () => 0, miedo: () => 0, montaneros: () => 0, subvencion: () => 0, refugioLleno: () => 0
 };
+
+// Columnas de nevero cuyo alud llegaría hoy a un edificio (sin muro ni bosque que lo pare), y bosques
+// que hacen de escudo de un alud que acabaría en un edificio (talarlos o quemarlos abre paso).
+function columnasAlud() {
+  const cols = {}; G.NIEVE.forEach(i => { const c = i % 7; if (cols[c] === undefined || i < cols[c]) cols[c] = i; });
+  const peligro = [], escudos = new Set();
+  Object.values(cols).forEach(s => {
+    let escudo = null;
+    for (let j = s; j < 56; j += 7) {
+      const x = T(j);
+      if (x.muro) return;
+      if (x.t === 'S') continue;
+      if (x.t === 'B' && escudo == null) { escudo = j; continue; }
+      if (BUILD.has(x.t)) { if (escudo == null) peligro.push(s); else escudos.add(escudo); return; }
+    }
+  });
+  return {peligro, escudos};
+}
 
 // opc: olvido, sinEvacuar, sinRefugio, sinObservatorio, impaciente, generico (no usa habilidad exclusiva ni adapta estilo al alcalde).
 export function listo(seed, opc = {}) {
@@ -122,8 +164,11 @@ export function listo(seed, opc = {}) {
 
     // 2b. Observatorio (con previsión honesta compensa construirlo pronto para reducir sorpresas).
     if (!opc.sinObservatorio && G.res.madera >= 3 && G.res.dinero >= (propio('meteorologa') ? 26 : 32) && libres() >= 2) {
+      // en un prado seguro: lejos del agua, fuera de la ladera y del camino de los aludes
       const prados = G.tiles.map((x, i) => i).filter(i => T(i).t === 'P');
-      if (prados.length) construir('observatorio', prados[Math.floor(R() * prados.length)]);
+      const seguro = (i) => !juntoAgua(i) && !G.SLIDE.includes(i) && !G.NIEVE.some(s => s % 7 === i % 7);
+      const lista = prados.some(seguro) ? prados.filter(seguro) : prados;
+      if (lista.length) construir('observatorio', lista[Math.floor(R() * lista.length)]);
     }
 
     // 2c. Gestión del refugio en el último turno.
@@ -136,9 +181,8 @@ export function listo(seed, opc = {}) {
         .forEach(i => {
           const reserva = propio('agricultor') ? 3 : 6;
           if (G.res.comida < costeEntradaRefugio(T(i)) + reserva || plazasLibres() < familias(T(i))) return;
-          // La enfermera reserva los trabajadores si hay heridos en la casa y le sobra caja holgada.
-          const hayHerido = G.workers.some(w => w.home === i && w.inj && !w.gone);
-          if (propio('enfermera') && hayHerido && G.res.dinero >= 35) {
+          // La enfermera evacúa rápido (dinero en vez de una persona) si la caja lo permite.
+          if (propio('enfermera') && G.res.dinero >= 30) {
             if (construir('evacuacionRapida', i)) return;
           }
           construir('evacuar', i);
@@ -148,8 +192,11 @@ export function listo(seed, opc = {}) {
     const peligrosos = edif.filter(i => heat[i] >= 0.12).slice(0, 8);
 
     // 3. Proteger según lo que viene (obras permanentes y sacos primero).
+    // Los sacos, sólo donde el peligro es de agua (antes, también si el riesgo era de rayos o fuego).
     if ((hay('riada') || hay('temporal')) && !opc.sinDiques) {
-      peligrosos.forEach(i => { if (G.res.dinero >= (propio('tesorero') ? 5 : 8)) construir('sacos', i); });
+      const tiposAgua = [...new Set([...G.fc.real, ...G.fc.decoy])].filter(k => k === 'riada' || k === 'temporal');
+      const agua = riskFor(tiposAgua, G.fc.I);
+      peligrosos.filter(i => agua[i] >= 0.12).forEach(i => { if (G.res.dinero >= (propio('tesorero') ? 5 : 8)) construir('sacos', i); });
     }
     const maxDiques = opc.muros || propio('ingeniera') ? 3 : 2;
     if ((puede('riada') || puede('temporal')) && !opc.sinDiques) {
@@ -163,7 +210,8 @@ export function listo(seed, opc = {}) {
       }
     }
     if (puede('incendio') || (vieneLuego('incendio') && libres() >= 2)) {
-      const bosques = G.tiles.map((x, i) => i).filter(i => T(i).t === 'B');
+      const escudos = columnasAlud().escudos;   // no cortar los bosques que paran aludes
+      const bosques = G.tiles.map((x, i) => i).filter(i => T(i).t === 'B' && !escudos.has(i));
       const cerca = (i) => edif.some(e => cheb(e, i) === 1);
       bosques.filter(cerca).slice(0, 2).forEach(i => construir('cortafuegos', i));
     }
@@ -178,8 +226,14 @@ export function listo(seed, opc = {}) {
       }
     }
     if (puede('alud') || (opc.muros && G.NIEVE.length) || (vieneLuego('alud') && libres() >= 3)) {
-      const nieve = G.NIEVE.filter(i => !T(i).muro);
-      if (nieve.length) construir('muro', nieve[Math.floor(R() * nieve.length)]);
+      const cols = columnasAlud().peligro;   // sólo columnas cuyo alud llegaría a un edificio
+      if (cols.length) construir('muro', cols[Math.floor(R() * cols.length)]);
+    }
+
+    // 3a. Muros en la ladera: cada uno baja 15 el riesgo de deslizamiento (antes no los hacía nunca).
+    if (!opc.sinMuroLadera && G.SLIDE.some(i => BUILD.has(T(i).t)) && G.res.riesgo >= (opc.umbralLadera || 25) && libres() >= 2) {
+      const laderas = G.LADERA.filter(i => !T(i).muro);
+      if (laderas.length) construir('muro', laderas[0]);
     }
 
     // 3b. Agricultor: después de cubrir defensas urgentes, refuerza sus granjas (da +comida, +moral y protege de sequía/plaga/fuego).
@@ -218,7 +272,7 @@ export function listo(seed, opc = {}) {
     while (libres() > 0) {
       const antes = libres();
       if (granjas && G.res.comida < 40) mas('granja', 1);
-      else if (G.res.riesgo < 30) mas('talar', 1);
+      else if (G.res.riesgo < 30 && G.tiles.some(x => x.t === 'B')) mas('talar', 1);
       else if (G.res.moral > (G.alc === 'tesorero' ? 82 : 80)) mas('recaudar', 1);
       if (libres() === antes) break;
     }
@@ -230,12 +284,13 @@ export function listo(seed, opc = {}) {
       proteger(); producir();
     },
     mejora(ofertas) {
-      return [...ofertas].sort((a, b) => MEJORAS_ORDEN.indexOf(a.id) - MEJORAS_ORDEN.indexOf(b.id))[0];
+      return [...ofertas].sort((a, b) => (valorMejora(b.id) - valorMejora(a.id)) || (MEJORAS_ORDEN.indexOf(a.id) - MEJORAS_ORDEN.indexOf(b.id)))[0];
     },
     evento(ev) {
-      const validas = ev.opts.filter(o => !o.ok || o.ok()).length;
+      const validas = ev.opts.filter(o => !o.ok || o.ok());
       const f = EVENTO_ELIGE[G.lastEvent];
-      return Math.min(validas - 1, f ? f(validas) : 0);
+      const k = validas.indexOf(ev.opts[f ? f() : 0]);
+      return k >= 0 ? k : validas.length - 1;
     }
   };
 }

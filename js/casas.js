@@ -31,8 +31,10 @@ export function nombreCasa(i) {
 
 // La casa de acogida para la familia de la casa `origen`: primero una casa sana sin nadie; si no,
 // la casa sana con una sola familia más cercana (si empatan, la de índice menor). null si no hay sitio.
+// Una casa evacuada sólo vale si queda una plaza libre en el refugio, porque la familia que llega
+// entra con las demás (DB-02: antes el refugio podía pasar de su aforo, 4 de 3).
 export function elegirAcogida(origen) {
-  const sanas = idxCasas().filter(i => i !== origen && casaSana(T(i)));
+  const sanas = idxCasas().filter(i => i !== origen && casaSana(T(i)) && (!T(i).evac || plazasLibres() >= 1));
   const vacia = sanas.find(i => familias(T(i)) === 0);
   if (vacia != null) return vacia;
   const conSitio = sanas.filter(i => familias(T(i)) > 0 && familias(T(i)) < FAMILIAS_POR_CASA);
@@ -81,7 +83,7 @@ export function aRuinas(i, ev) {
   if (x.evac) volverACasa(i);
   ev.push({text: t('log.aRuinas', {lugar: cap(nm)}), kind: 'bad', tiles: [[i, 'ruinas']]});
   huespedes.forEach(o => ev.push(seVaAcogida(i, o)));
-  x.t = RUINAS; x.dmg = false; x.contra = false; x.propia = false; x.huespedes = []; x.acogidaEn = null;
+  x.t = RUINAS; x.dmg = false; x.contra = false; x.rayo = false; x.propia = false; x.huespedes = []; x.acogidaEn = null;   // el pararrayos cae con la casa (DB-08)
   if (!habia && !huespedes.length) return;
   G.res.moral = clamp(G.res.moral - MORAL_RUINAS, 0, 100);
   if (!habia) return;
@@ -121,7 +123,7 @@ export function repararRuinas(i) {
   vuelveFamilia(i, dest);
 }
 
-// Reconstruir el solar i: una casa nueva. Si su familia esperaba acogida, vuelve; si no, queda vacía.
+// Reconstruir el solar i: una casa nueva. Si su familia esperaba acogida, vuelve; si se fue del pueblo, queda vacía.
 export function reconstruir(i) {
   repararRuinas(i);
 }
@@ -129,7 +131,7 @@ export function reconstruir(i) {
 // Terraplén en las ruinas o el solar i: la casa desaparece para siempre; su familia se queda acogida.
 export function terraplen(i) {
   const x = T(i);
-  x.t = TERRAPLEN; x.acogidaEn = null; x.sacos = false; x.contra = false;
+  x.t = TERRAPLEN; x.acogidaEn = null; x.sacos = false; x.contra = false; x.rayo = false;
 }
 
 // ---------- el refugio ----------

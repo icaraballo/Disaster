@@ -2,7 +2,7 @@
 // G se importa como enlace vivo: cuando setG() lo cambia, todos los módulos ven el nuevo.
 import { TOWNS } from '../data/pueblos.js';
 import { OFICIOS, NAMES } from '../data/gente.js';
-import { BUILD, N } from '../data/casillas.js';
+import { N } from '../data/casillas.js';
 import { INTENSIDAD } from '../data/balance.js';
 import { pick } from './azar.js';
 import { t } from './i18n.js';
@@ -31,7 +31,9 @@ export const W = (id) => G.workers.find(w => w.id === id);
 export function computeGeo() {
   const L = [], S = [], slide = new Set();
   G.tiles.forEach((x, i) => { if (x.t === 'L') L.push(i); if (x.t === 'S') S.push(i); });
-  L.forEach(i => { for (let k = 1; k <= 2; k++) { const j = i + 7 * k; if (j < N && BUILD.has(G.tiles[j].t)) slide.add(j); } });
+  // DB-04: todas las casillas bajo la ladera, haya o no edificio; quien las usa mira si hay edificio
+  // en ese momento (antes la lista se congelaba al empezar o al recargar, y recargar cambiaba las reglas).
+  L.forEach(i => { for (let k = 1; k <= 2; k++) { const j = i + 7 * k; if (j < N) slide.add(j); } });
   G.LADERA = L; G.NIEVE = S; G.SLIDE = [...slide];
   const first = (k) => G.tiles.findIndex(x => x.t === k);
   G.WORK = {talar:first('B'), cantera:first('L'), granja:first('G'), recaudar:aytoIdx()};

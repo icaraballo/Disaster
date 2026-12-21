@@ -235,7 +235,9 @@ export function startImpact() {
   G.snapTiles = G.tiles.map(x => ({t:x.t, dmg:x.dmg, fam:familias(x), contra:!!x.contra, reforzada:!!x.reforzada}));
   const inicio = fotoInicio();
   G.res.heridos = 0;
-  G.workers.forEach(w => { if (w.inj) w.inj = 0; });
+  // DB-10 (decidido con Iñigo el 21-12): la herida dura también el desastre. Quien llega herido no
+  // protege (bombero, médica) y, si vuelve a herirse, se marcha; se cura al acabar el impacto.
+  const heridosAntes = G.workers.filter(w => w.inj && !w.gone);
   G.dryFarm = false;
   const ev = [], ctx = {dmg:0, dry:G.dry}, I = G.fc.I, types = G.fc.real;
   const pagos = []; cobrarRefugio(pagos);   // las familias del refugio pagan su estancia (o vuelven a casa)
@@ -257,15 +259,17 @@ export function startImpact() {
   const need = Math.ceil(G.res.pop / 6), refG = granjasReforzadasOk();
   if (G.res.comida >= need) {
     G.res.comida -= need;
-    G.res.moral = clamp(G.res.moral + 1 + refG * GRANJA_REFORZADA_MORAL, 0, 100);
-    ev.push({text:t('log.consume', {n: need}), kind:'info'});
+    const sube = 1 + refG * GRANJA_REFORZADA_MORAL;
+    G.res.moral = clamp(G.res.moral + sube, 0, 100);
+    ev.push({text:t('log.consume', {n: need, moral: sube}), kind:'info'});
   }
   else { G.res.comida = 0; G.res.moral = clamp(G.res.moral - 15, 0, 100); G.stats.cause.hambre = (G.stats.cause.hambre || 0) + 1; ev.push({text:t('log.hambre'), kind:'bad'}); }
   if (ctx.dmg === 0) { G.res.moral = clamp(G.res.moral + 5, 0, 100); ev.push({text:t('log.alivio'), kind:'good'}); }
   const nDes = desanimados(G.res.moral);
   if (nDes) ev.push({text:t(nDes === 1 ? 'log.desanimo1' : 'log.desanimoN', {n: nDes, moral: G.res.moral}), kind:'cascade'});
-  G.tiles.forEach(x => { x.cheap = false; });   // la evacuación sigue hasta que la familia vuelve
+  // DB-07: el dique barato sigue siendo barato (puede ceder en cualquier riada); sólo se acaba la oferta.
   G.cheapDique = false;
+  heridosAntes.forEach(w => { if (!w.gone) w.inj = 0; });
   G.workers = G.workers.filter(w => !w.temp);
   for (const k in G.alloc) G.alloc[k] = G.alloc[k].filter(id => G.workers.some(w => w.id === id));
   G.lastDmg = ctx.dmg;

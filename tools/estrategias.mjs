@@ -21,12 +21,14 @@ for (const town of Object.keys(TOWNS)) {
 
 const listaAlc = alcFiltro ? ALCALDES.filter(a => a.id === alcFiltro) : ALCALDES;
 console.log(`\n2) Tabla Alcalde × Pueblo (${n} partidas: % jugando a su manera / % genérico sin habilidad propia)`);
-console.log('pueblo       ' + listaAlc.map(a => a.id.padEnd(16)).join(''));
+console.log('   «neutro»: un alcalde sin pasiva, sin acción propia y sin defecto, para comparar (T-20).');
+console.log('pueblo       ' + 'neutro'.padEnd(10) + listaAlc.map(a => a.id.padEnd(16)).join(''));
 for (const town of Object.keys(TOWNS)) {
+  const neutro = `${simular(listo, {town, alc: 'neutro', n}).pct.toFixed(0).padStart(2)} %`.padEnd(10);
   const fila = listaAlc.map(a => {
     const propio = simular(listo, {town, alc: a.id, n}).pct;
     const gen = simular(generico, {town, alc: a.id, n}).pct;
     return `${propio.toFixed(0).padStart(2)}/${gen.toFixed(0).padStart(2)} %`.padEnd(16);
   });
-  console.log(town.padEnd(12), fila.join(''));
+  console.log(town.padEnd(12), neutro + fila.join(''));
 }
