@@ -7,8 +7,9 @@
 // y que la plata salga más (el oro sigue siendo un premio).
 //
 // v13 (T-19 fase 1, 21-12): con las mejoras propias (2 propias + 1 común tras cada desastre) el juego queda
-// más duro, en la franja que pedía T-19: el listo entre 45 y 60 % (DS-T19, «Que sea duro»). Los jefes de la
-// fase 2 darán el final de temporada.
+// más duro, en la franja que pedía T-19: el listo entre 45 y 60 % (DS-T19, «Que sea duro»). Con los jefes
+// (fase 2) el último desastre es el del pueblo; Arrieta y Errekalde suben de peligro (4,6 y 3,8) para que la
+// dificultad siga el orden de desbloqueo en la media de los cinco alcaldes.
 // Uso: npm test   (o node --test tests/equilibrio.test.mjs)
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,9 +27,9 @@ const medir = (nombre, bot, town, alc = 'ingeniera') => {
 
 // T-12 §B.8: dificultad progresiva en el orden de desbloqueo (% de temporadas ganadas).
 const OBJETIVO = {
-  villarrio: {listo: [48, 62], medio: [10, 25], ingenuo: [0, 5]},
-  arrieta:   {listo: [45, 60], medio: [10, 25], ingenuo: [0, 0]},
-  altuzarra: {listo: [42, 57], medio: [0, 10],  ingenuo: [0, 0]},
+  villarrio: {listo: [55, 70], medio: [10, 25], ingenuo: [0, 5]},
+  arrieta:   {listo: [42, 57], medio: [0, 15],  ingenuo: [0, 0]},
+  altuzarra: {listo: [45, 60], medio: [0, 10],  ingenuo: [0, 0]},
   errekalde: {listo: [40, 55], medio: [15, 30], ingenuo: [0, 0]}
 };
 const BOTS = {listo, medio, ingenuo};
@@ -42,10 +43,13 @@ for (const [town, obj] of Object.entries(OBJETIVO)) {
   });
 }
 
+// (v13: con la media de los cinco alcaldes; cada alcalde tiene sus pueblos buenos y malos)
+const ALCS = ['ingeniera', 'agricultor', 'meteorologa', 'tesorero', 'enfermera'];
+const mediaPueblo = (town) => ALCS.reduce((s, a) => s + medir('listo', listo, town, a).pct, 0) / ALCS.length;
 test('la dificultad sube en el orden de desbloqueo', () => {
   const orden = Object.keys(OBJETIVO);
   for (let i = 1; i < orden.length; i++) {
-    const antes = medir('listo', listo, orden[i - 1]).pct, ahora = medir('listo', listo, orden[i]).pct;
+    const antes = mediaPueblo(orden[i - 1]), ahora = mediaPueblo(orden[i]);
     assert.ok(ahora < antes, `${orden[i]} (${ahora.toFixed(0)} %) debería ser más difícil que ${orden[i - 1]} (${antes.toFixed(0)} %)`);
   }
 });
@@ -79,14 +83,21 @@ test('ningún alcalde está roto y ninguno es el mejor en todos los pueblos', ()
   assert.ok(ganadores.size >= 2, 'un solo alcalde es el mejor en los cuatro pueblos');
 });
 
-// v13: el genérico ya no es «sin estilo» del todo: coge una común si es buena y una propia si no. Se pide
-// que jugar a tu manera no rinda menos (con 4 puntos de margen). La enfermera queda a 3 puntos por debajo:
-// sus caminos están por afinar (DS-T19); el resto rinde 5-12 puntos más que lo genérico.
+// v13: el genérico coge una común si es buena y una propia si no, sin apostar por un camino.
 test('cada alcalde rinde al menos como lo genérico jugando a su manera', () => {
   const towns = Object.keys(OBJETIVO);
   for (const alc of ['ingeniera', 'agricultor', 'meteorologa', 'tesorero', 'enfermera']) {
     const mediaPropio = towns.reduce((s, t) => s + medir('listo', listo, t, alc).pct, 0) / towns.length;
     const mediaGen = towns.reduce((s, t) => s + medir('generico', generico, t, alc).pct, 0) / towns.length;
-    assert.ok(mediaPropio >= mediaGen - 4, `${alc}: su estilo (${mediaPropio.toFixed(1)} %) debería rendir al menos como lo genérico (${mediaGen.toFixed(1)} %)`);
+    assert.ok(mediaPropio >= mediaGen - 1, `${alc}: su estilo (${mediaPropio.toFixed(1)} %) debería rendir al menos como lo genérico (${mediaGen.toFixed(1)} %)`);
   }
+});
+
+// T-19: seguir la estrategia de tu alcalde (sus caminos) tiene que notarse: de media, al menos 7 puntos más
+// que jugar genérico (v13 con jefes: 4,5-11,5 según el alcalde).
+test('jugar a tu manera gana claramente a lo genérico (media de los cinco alcaldes)', () => {
+  const towns = Object.keys(OBJETIVO);
+  const dif = ALCS.map(alc => towns.reduce((s, t) => s + medir('listo', listo, t, alc).pct - medir('generico', generico, t, alc).pct, 0) / towns.length);
+  const media = dif.reduce((a, b) => a + b, 0) / dif.length;
+  assert.ok(media >= 7, `a su manera gana de media ${media.toFixed(1)} puntos al genérico (${dif.map(d => d.toFixed(1)).join(' · ')})`);
 });

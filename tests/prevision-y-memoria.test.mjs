@@ -30,7 +30,7 @@ test('calendario con enfriamiento: nunca salen dos desastres simples iguales seg
   for (const town of Object.keys(TOWNS)) {
     for (let s = 1; s <= 150; s++) {
       newGame({town, alc: 'ingeniera', semilla: s});
-      for (let i = 1; i < G.schedule.length; i++) {
+      for (let i = 1; i < G.schedule.length - 1; i++) {   // (el último es el jefe del pueblo, T-19 fase 2)
         const a = G.schedule[i - 1].types, b = G.schedule[i].types;
         if (b.length === 1) assert.ok(!a.includes(b[0]), `${town} semilla ${s} paso ${i}: repitió ${b[0]} tras ${a.join('+')}`);
       }

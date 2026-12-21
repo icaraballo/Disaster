@@ -30,7 +30,7 @@ export const PERKS = [
   // T-19: las propias de cada alcalde, en dos caminos (alc, camino). Cada camino gira alrededor de una «pieza»:
   // una mejora da más piezas, otra da un premio por pieza y otra hace que cada pieza valga más.
   // Se ofrecen 2 propias y 1 común.
-  ...propia('ingeniera', 'rio', ['canteriaMayor', 'molino', 'escalonado']),          // pieza: dique
+  ...propia('ingeniera', 'rio', ['canteriaMayor', 'mantenimiento', 'escalonado']),   // pieza: obra de piedra (muro o dique)
   ...propia('ingeniera', 'blindado', [['contrafuerteDoble', () => G.tiles.forEach(x => { if (x.contra) x.contra = 2; })], 'hormigon', 'taller']),
   ...propia('agricultor', 'despensa', ['nuevosCampos', 'feria', 'granjasModelo']),   // pieza: granja reforzada
   ...propia('agricultor', 'refugio', ['huerta', 'refugioAmpliado', 'panParaTodos']),
@@ -38,7 +38,7 @@ export const PERKS = [
   ...propia('meteorologa', 'tiempo', ['alertaTemprana', 'planEmergencia', 'ventanaCalma']),   // pieza: turno de preparación
   ...propia('tesorero', 'caer', ['seguro', 'constructora', 'viviendas']),
   ...propia('tesorero', 'paz', [['prestamo', () => { G.res.dinero += PRESTAMO_DINERO; }], 'mecenazgo', 'mercadoFijo']),   // pieza: dinero guardado
-  ...propia('enfermera', 'fuera', ['segundoRefugio', 'brigadaRescate', 'agradecidos']),
+  ...propia('enfermera', 'fuera', ['segundoRefugio', 'agradecidos', 'casasTapiadas']),   // pieza: familia en el refugio
   ...propia('enfermera', 'pie', [['voluntaria', () => nuevo('medico')], 'cuidados', 'hospitalCampana']),   // pieza: casa dañada atendida
   // Maestras: sólo se ofrecen al tener las 3 mejoras de su camino (y entonces, siempre).
   ...maestra('ingeniera', 'rio', 'granPresa'), ...maestra('ingeniera', 'blindado', 'blindajeTotal'),

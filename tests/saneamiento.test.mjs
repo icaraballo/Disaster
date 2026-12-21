@@ -115,7 +115,8 @@ test('DB-11: una opción doble en el parte ya no delata cuál es el desastre rea
     newGame({town: 'villarrio', alc: 'ingeniera', semilla});
     G.schedule.forEach((s, i) => {
       if (i < 4) assert.equal(s.decoy.length, 1, 'antes del desastre 5 no hay dobles');
-      if (i === 7) { assert.equal(s.decoy.length, 2, 'en el desastre 8 las dos opciones son dobles'); assert.notDeepEqual([...s.decoy].sort(), [...s.types].sort()); }
+      // (v13: el desastre 8 es el jefe, anunciado: no tiene señuelo)
+      if (i === 7) assert.deepEqual(s.decoy, s.types, 'el jefe no tiene señuelo');
       if (i >= 4 && i < 7 && (s.decoy.length === 2) !== (s.types.length === 2)) { unaDoble++; if (s.decoy.length === 2) dobleEsSenuelo++; }
     });
   }

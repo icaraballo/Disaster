@@ -91,7 +91,7 @@ test('la tormenta alcanza justo los edificios sorteados de antemano (los que ens
   G.tiles.forEach((x, i) => { if (BUILD.has(x.t)) assert.equal(r[i] > 0, b.has(i), `mapa fino en ${i}`); });
 });
 
-test('ingeniera: cantería mayor abarata diques (nunca a 0), el molino paga por dique en pie y el contrafuerte doble aguanta 2 golpes', () => {
+test('ingeniera: cantería mayor abarata diques (nunca a 0), y el contrafuerte doble aguanta 2 golpes', () => {
   preparar('ingeniera');
   const antes = ACTIONS.dique.cost().piedra;
   dar('canteriaMayor');
@@ -122,4 +122,27 @@ test('los bots de cada camino juegan temporadas enteras con todos los alcaldes s
     const r = jugar({town: 'errekalde', alc, semilla: s}, camino(c)(s));
     assert.ok(r.desastre >= 1 && r.desastre <= TEMPORADA);
   }
+});
+
+test('jefes: el último desastre es el jefe del pueblo, anunciado al 100 %, y sólo él trae sus efectos', async () => {
+  const { JEFES } = await import('../data/jefes.js');
+  const { jefe, jefeMod } = await import('../js/estado.js');
+  const { newForecast } = await import('../js/partida.js');
+  for (const town of Object.keys(JEFES)) for (let s = 1; s <= 5; s++) {
+    newGame({town, alc: 'ingeniera', semilla: s});
+    const j = jefe();
+    assert.ok(j && JEFES[town].includes(j), `${town}: tiene jefe`);
+    assert.deepEqual(jefeMod(), {}, 'antes del último desastre no hay efectos de jefe');
+    G.idx = TEMPORADA - 1; newForecast();
+    assert.deepEqual(G.fc.real, j.types, 'el último desastre es el del jefe');
+    assert.equal(G.fc.pFav, 100, 'anunciado: el parte acierta');
+    assert.deepEqual(jefeMod(), j.mod);
+  }
+  // la tormenta del jefe alcanza más edificios que una normal
+  // (en Galerna, Arrieta, con más edificios que rayos: +5)
+  let s = 1; newGame({town: 'arrieta', alc: 'ingeniera', semilla: s});
+  while (G.jefe !== 'galerna') newGame({town: 'arrieta', alc: 'ingeniera', semilla: ++s});
+  const edificios = G.tiles.filter(x => BUILD.has(x.t)).length;
+  G.idx = TEMPORADA - 2; const normal = blancosTormenta(3).length;
+  G.idx = TEMPORADA - 1; assert.equal(blancosTormenta(3).length, Math.min(edificios, normal + 5));
 });

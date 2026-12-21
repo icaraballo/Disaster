@@ -4,7 +4,7 @@ import { OFICIOS } from '../data/gente.js';
 import { INGENIERA_REPARAR_EXTRA, INGENIERA_RUINAS_EXTRA, CONTRAFUERTE_COSTE,
   ENFERMERA_MURO_EXTRA, ENFERMERA_RAYO_EXTRA, ENFERMERA_REFUGIO_COSTE, EVAC_RAPIDA_DINERO,
   GRANJA_REFORZADA_COSTE, METEOROLOGA_OBRA_EXTRA, SONDEO_DINERO, SONDEO_DINERO_OBS,
-  TESORERO_SACOS_DINERO, TESORERO_RAYO_DINERO, SUBCONTRATA_COSTE, PLAN_DESDE, VIVIENDAS_VECINOS, FONDO_GRATIS, HORMIGON_PIEDRA, TEMPORADA, PAN_COMIDA, CONSTRUCTORA_DESCUENTO, CAMPO_COSTE } from '../data/balance.js';
+  TESORERO_SACOS_DINERO, TESORERO_RAYO_DINERO, SUBCONTRATA_COSTE, PLAN_DESDE, MURO_LADERA, ESCALONADO_LADERA, VIVIENDAS_VECINOS, FONDO_GRATIS, HORMIGON_PIEDRA, TEMPORADA, PAN_COMIDA, CONSTRUCTORA_DESCUENTO, CAMPO_COSTE } from '../data/balance.js';
 import { clamp, nb4 } from './util.js';
 import { G, T, hasType, obsOk, freeWorkers, tiene } from './estado.js';
 import { RUINAS, SOLAR, REFUGIO, familias, repararRuinas, reconstruir, terraplen, plazasLibres, costeEntradaRefugio, evacuarCasa, volverACasa } from './casas.js';
@@ -59,7 +59,8 @@ export const ACTIONS = {
   pararrayos:{cuad:1, cost:()=>({madera:2, dinero: G.alc === 'tesorero' ? TESORERO_RAYO_DINERO : (15 + (G.alc === 'enfermera' ? ENFERMERA_RAYO_EXTRA : 0))}), valid:(x)=>BUILD.has(x.t) && !x.rayo,
     apply:(x)=>{ x.rayo=true; x.cargas=0; }},
   muro:{cuad:2, cost:()=>({piedra: canteriaMayor(Math.max(0, 2 + extraMuroPiedra())), madera:2}), valid:(x)=>(x.t==='L'||x.t==='S') && !x.muro,
-    apply:(x)=>{ x.muro=true; if (x.t==='L') G.res.riesgo=clamp(G.res.riesgo-15,0,95); }},
+    // (T-19: con el escalonado de la ingeniera, el muro de ladera baja el doble)
+    apply:(x)=>{ x.muro=true; if (x.t==='L') G.res.riesgo=clamp(G.res.riesgo-(tiene('escalonado') ? ESCALONADO_LADERA : MURO_LADERA),0,95); }},
   // evacuar (DB-01): 1 comida por familia al entrar (mitad con agricultor); se queda hasta que vuelva
   evacuar:{cuad:()=>evacSinPersona() ? 0 : 1, cost:(x)=>({comida: evacComida(x)}), valid:(x)=>x.t==='C' && familias(x) > 0 && !x.evac && plazasLibres() >= familias(x), casa:true,
     apply:(x, i)=>evacuarCasa(i)},
@@ -85,8 +86,7 @@ export const ACTIONS = {
     apply:(x)=>{ x.t='W'; }},
   // Acciones y obras exclusivas de cada alcalde:
   // T-19: con el taller no lleva madera; con el contrafuerte doble aguanta 2 golpes (x.contra = golpes que le quedan).
-  // (y con el taller, tampoco gasta a nadie de tu gente)
-  contrafuerte:{cuad:()=>tiene('taller') ? 0 : 1, alc:'ingeniera', cost:()=>({piedra: piedraContrafuerte(), madera: tiene('taller') ? 0 : CONTRAFUERTE_COSTE.madera}), valid:(x)=>G.alc==='ingeniera' && BUILD.has(x.t) && !x.contra,
+  contrafuerte:{cuad:1, alc:'ingeniera', cost:()=>({piedra: piedraContrafuerte(), madera: tiene('taller') ? 0 : CONTRAFUERTE_COSTE.madera}), valid:(x)=>G.alc==='ingeniera' && BUILD.has(x.t) && !x.contra,
     apply:(x)=>{ x.contra = tiene('contrafuerteDoble') ? 2 : 1; }},
   evacuacionRapida:{cuad:0, alc:'enfermera', casa:true, cost:(x)=>({comida: x ? costeEntradaRefugio(x) : minCosteEvacuar(), dinero: EVAC_RAPIDA_DINERO}),
     valid:(x)=>G.alc==='enfermera' && x.t==='C' && familias(x) > 0 && !x.evac && plazasLibres() >= familias(x),

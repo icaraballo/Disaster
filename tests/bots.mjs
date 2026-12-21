@@ -47,7 +47,7 @@ const MEJORAS_ORDEN = ['muros', 'bomberos', 'voluntarios', 'obras', 'reforestar'
 // T-19: lo que vale de por sí cada mejora propia de un alcalde (sin contar el camino).
 const agua = () => { const p = TOWNS[G.town].pool; return (p.riada || 0) + (p.temporal || 0) > 0; };
 const VALOR_PROPIA = {
-  escalonado: () => TOWNS[G.town].pool.riada ? 5 : 1, canteriaMayor: () => 5, molino: () => agua() ? 5 : 1,
+  escalonado: () => TOWNS[G.town].pool.riada ? 5 : 1, canteriaMayor: () => 5, mantenimiento: () => 5,
   contrafuerteDoble: () => 5, hormigon: () => 4, taller: () => 5,
   nuevosCampos: () => 5, feria: () => 5, granjasModelo: () => 5,
   huerta: () => 4, refugioAmpliado: () => 5, panParaTodos: () => 4,
@@ -55,7 +55,7 @@ const VALOR_PROPIA = {
   alertaTemprana: () => 5, planEmergencia: () => 5, ventanaCalma: () => 3,
   seguro: () => 4, constructora: () => 5, viviendas: () => 5,
   prestamo: () => G.res.dinero < 40 && G.idx < 5 ? 8 : 3, mercadoFijo: () => 4, mecenazgo: () => 5,
-  segundoRefugio: () => 5, brigadaRescate: () => 6, agradecidos: () => 5,
+  segundoRefugio: () => 5, casasTapiadas: () => 6, agradecidos: () => 5,
   hospitalCampana: () => 6, cuidados: () => 5, voluntaria: () => 5
 };
 const VALOR_MAESTRA = 12;   // la maestra de un camino completo, siempre la primera
@@ -239,8 +239,8 @@ export function listo(seed, opc = {}) {
       const agua = riskFor(tiposAgua, G.fc.I);
       peligrosos.filter(i => agua[i] >= 0.12).forEach(i => { if (G.res.dinero >= (propio('tesorero') ? 5 : 8)) construir('sacos', i); });
     }
-    // (T-19: con el molino o la cantería mayor, los diques son la pieza del camino: se hacen aunque no venga agua)
-    const piezaDique = propio('ingeniera') && (G.perks.molino || G.perks.canteriaMayor);
+    // (T-19: con mantenimiento y obras escalonadas, los diques son la pieza del camino: se hacen aunque no venga agua)
+    const piezaDique = propio('ingeniera') && G.perks.escalonado && G.perks.mantenimiento;
     const maxDiques = piezaDique ? 4 : (opc.muros || propio('ingeniera') ? 3 : 2);
     if ((puede('riada') || puede('temporal') || piezaDique) && !opc.sinDiques) {
       for (let k = 0; k < maxDiques; k++) {
@@ -276,7 +276,9 @@ export function listo(seed, opc = {}) {
     }
 
     // 3a. Muros en la ladera: cada uno baja 15 el riesgo de deslizamiento (antes no los hacía nunca).
-    if (!opc.sinMuroLadera && G.SLIDE.some(i => BUILD.has(T(i).t)) && G.res.riesgo >= (opc.umbralLadera || 25) && libres() >= 2) {
+    // (T-19: con el mantenimiento o la gran presa, el muro de ladera es la pieza: se hace antes)
+    const piezaMuro = propio('ingeniera') && (G.perks.mantenimiento || G.perks.granPresa);
+    if (!opc.sinMuroLadera && G.SLIDE.some(i => BUILD.has(T(i).t)) && G.res.riesgo >= (piezaMuro ? 8 : (opc.umbralLadera || 25)) && libres() >= 2) {
       const laderas = G.LADERA.filter(i => !T(i).muro);
       if (laderas.length) construir('muro', laderas[0]);
     }

@@ -5,6 +5,7 @@ import { OFICIOS, NAMES } from '../data/gente.js';
 import { N, BUILD } from '../data/casillas.js';
 import { INTENSIDAD, rayosTormenta } from '../data/balance.js';
 import { pick, mulberry32, hashStr } from './azar.js';
+import { JEFES } from '../data/jefes.js';
 import { t } from './i18n.js';
 
 export let G = null;
@@ -25,6 +26,9 @@ export const granjasReforzadasOk = () => G.tiles.filter(x => x.t === 'G' && !x.d
 export const obsLevel = () => Math.max(0, Math.min(3, 1 + G.perks.radar + (obsOk() ? 1 : 0) + (G.alc === 'meteorologa' ? 1 : 0)) - (G.alc === 'agricultor' ? 1 : 0));
 export const intensity = (idx) => INTENSIDAD(idx);
 export const healthy = (of) => G.workers.some(w => w.of === of && !w.gone && !w.inj);
+// T-19 fase 2: el jefe de la temporada (o null) y sus modificadores, sólo en el último desastre.
+export const jefe = () => G && G.jefe ? (JEFES[G.town] || []).find(j => j.id === G.jefe) || null : null;
+export const jefeMod = () => { const j = jefe(); return j && G.idx === G.schedule.length - 1 ? j.mod : {}; };
 export const nSanos = (of) => G.workers.filter(w => w.of === of && !w.gone && !w.inj).length;
 // ¿Tiene la partida esta mejora? (T-19: las propias del alcalde se guardan en G.perks con su id)
 export const tiene = (id) => !!(G && G.perks && G.perks[id]);
@@ -74,6 +78,6 @@ export function blancosTormenta(I) {
   const f = mulberry32(hashStr('rayos-' + G.idx + '-' + (G.fc && G.fc.u ? G.fc.u[0] : 0)));
   const rango = Array.from({length: N}, () => f());
   const builds = G.tiles.map((x, i) => BUILD.has(x.t) ? i : -1).filter(i => i >= 0);
-  return builds.sort((a, b) => rango[a] - rango[b]).slice(0, rayosTormenta(I, peligro()));
+  return builds.sort((a, b) => rango[a] - rango[b]).slice(0, rayosTormenta(I, peligro()) + (jefeMod().rayos || 0));
 }
 export const townName = () => t('pueblos.' + G.town + '.nombre');

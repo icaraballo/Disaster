@@ -11,7 +11,7 @@ export const TOWNS = {
     pool:{riada:3,incendio:3,tormenta:3,sequia:2,ola:2,plaga:2}, unlock:null},
   arrieta:{color:'#2A62A0',
     map:["LLBBRBB","LBBPRPP","BCCCRCP","PCACRCG","PCCPRPG","PPCPRCP","MCCPRCM","MMMMMMM"],
-    river:[4,11,18,25,32,39,46], riadaMult:0.8, peligro:3.9,
+    river:[4,11,18,25,32,39,46], riadaMult:0.8, peligro:4.6,
     pool:{temporal:4,tormenta:3,riada:2,incendio:2,ola:2,plaga:1},
     unlock:{tipo:'victorias', pueblo:'villarrio', n:1}},
   altuzarra:{color:'#5E6E7E',
@@ -21,7 +21,7 @@ export const TOWNS = {
     unlock:{tipo:'alcance', pueblo:'arrieta', n:5}},
   errekalde:{color:'#1F4F85',
     map:["BBPRRPL","BPCRRCL","PCCRRCC","PCARRCP","GPCRRCP","GPPRRPB","PPCRRCB","PPPRRMM"],
-    river:[3,4,10,11,17,18,24,25,31,32,38,39,45,46,52,53], riadaMult:0.85, peligro:3.5,
+    river:[3,4,10,11,17,18,24,25,31,32,38,39,45,46,52,53], riadaMult:0.85, peligro:3.8,
     pool:{riada:5,temporal:2,tormenta:3,ola:2,plaga:1,incendio:1},
     unlock:{tipo:'victorias', pueblo:'altuzarra', n:1}}
 };

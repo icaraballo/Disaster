@@ -5,8 +5,8 @@ import { BUILD, N } from '../data/casillas.js';
 import { SLIDE_MULT } from '../data/desastres.js';
 import { DIQUE_ARRASTRE, DIQUE_BARATO_CEDE, TERRAPLEN_ARRASTRE, PASA_AGUA, FAMILIAS_POR_CASA, riadaP, temporalP, aludP, deslizamientoP, deslizamientoCasillas, rayosTormenta, focosIncendio, PARARRAYOS_AGUANTA } from '../data/balance.js';
 import { clamp, nb4, cheb } from './util.js';
-import { G, T, town, peligro, healthy, tiene, blancosTormenta } from './estado.js';
-import { detras, aguantePararrayos, presa } from './desastres.js';
+import { G, T, town, peligro, healthy, tiene, blancosTormenta, jefeMod } from './estado.js';
+import { detras, aguantePararrayos, presa, presaSujeta } from './desastres.js';
 import { RUINAS, SOLAR, TERRAPLEN, REFUGIO, familias, elegirAcogida, nombreCasa, plazasUsadas, plazasRefugio, costeRefugio } from './casas.js';
 import { REFUGIO_PLAZAS } from '../data/balance.js';
 import { t } from './i18n.js';
@@ -25,10 +25,11 @@ export function riskFor(types, I) {
   // DB-05: el dique barato puede ceder (DIQUE_BARATO_CEDE): cuenta a medias. sinSacos: como si no
   // hubiera sacos (para riada + temporal a la vez, donde el primer golpe se los lleva).
   const arrastre = tiene('escalonado') ? 0 : DIQUE_ARRASTRE;   // T-19: dique escalonado
+  const m = jefeMod();
   const water = (src, p0, river, add, sinSacos) => {
     let carry = 0, arriba = false;
     for (const s of src) {
-      const cede = T(s).dique && T(s).cheap && !tiene('granPresa') ? DIQUE_BARATO_CEDE : 0;
+      const cede = T(s).dique && !river && m.escolleraCede ? m.escolleraCede : (T(s).dique && river && m.diqueCede ? m.diqueCede : (T(s).dique && T(s).cheap && !tiene('granPresa') ? DIQUE_BARATO_CEDE : 0));
       if (T(s).dique && !cede) { if (river) carry += p0 * arrastre; arriba = river && tiene('escalonado'); continue; }
       if (arriba) { arriba = false; continue; }   // T-19: el dique escalonado frena también el tramo siguiente
       arriba = false;
@@ -38,8 +39,10 @@ export function riskFor(types, I) {
         const tt = T(n).t;
         if (tt === 'R' || tt === 'M') return;
         if (tt === TERRAPLEN) { if (river) carry += p0 * TERRAPLEN_ARRASTRE; return; }
-        if (T(n).sacos && !sinSacos) return;
+        if (T(n).sacos && !sinSacos) { if (m.sacosCeden) add(n, pt * m.sacosCeden); return; }   // (jefes de agua: los sacos pueden ceder)
         add(n, pt);
+        // (jefe «la riada del siglo»: el agua llega una casilla más lejos)
+        if (m.dosCasillas) { const j = detras(s, n); if (j != null && T(j).t !== TERRAPLEN && !T(j).sacos) add(j, pt * m.dosCasillas); }
         let de = s, cur = n, p = pt;
         while (T(cur).t === RUINAS || T(cur).t === SOLAR) {
           const j = detras(de, cur);
@@ -60,7 +63,7 @@ export function riskFor(types, I) {
     if (k === 'temporal') water(marSrc(), pMar(), false, add);
     if (k === 'incendio') {
       const f = (G.dry || types.includes('sequia') || types.includes('ola') ? 1.3 : 1) * (healthy('bombero') ? 0.8 : 1) * (G.perks.bomberos ? 0.7 : 1);
-      const focos = focosIncendio(I, peligro());
+      const focos = focosIncendio(I, peligro()) + (m.focos || 0);
       // Sin bosques, el fuego empieza en los prados (como en desastres.js), que arden menos (DB-05).
       const fuente = G.tiles.some(u => u.t === 'B') ? 'B' : 'P', fF = fuente === 'B' ? 1 : 0.3 / 0.7;
       G.tiles.forEach((x, b) => {
@@ -71,7 +74,7 @@ export function riskFor(types, I) {
     }
     if (k === 'tormenta') {
       const bs = G.tiles.map((x, i) => BUILD.has(x.t) ? i : -1).filter(i => i >= 0);
-      const p = Math.min(0.95, rayosTormenta(I, peligro()) / bs.length);
+      const p = Math.min(0.95, (rayosTormenta(I, peligro()) + (m.rayos || 0)) / bs.length);
       // T-19: con el mapa fino, la meteoróloga sabe qué edificios alcanzará la tormenta
       const fino = G.alc === 'meteorologa' && tiene('mapaFino') ? new Set(blancosTormenta(I)) : null;
       const pDe = (i) => fino ? (fino.has(i) ? 1 : 0) : p;
@@ -87,15 +90,19 @@ export function riskFor(types, I) {
       });
     }
     if (k === 'alud') {
-      const pT = aludP(I, G.res.riesgo, peligro()), cols = {};
+      const pT = m.aludTodas ? 1 : aludP(I, G.res.riesgo, peligro()), cols = {};
       G.NIEVE.forEach(i => { const c = i % 7; if (cols[c] === undefined || i < cols[c]) cols[c] = i; });
+      // (con el gran alud, cada muro deja pasar el alud con probabilidad muroCede)
+      const pasa = m.muroCede || 0;
       Object.values(cols).forEach(s => {
-        if (T(s).muro) return;
+        let p = pT;
+        if (T(s).muro) { p *= pasa; if (!p) return; }
         for (let j = s + 7; j < N; j += 7) {
           const x = T(j);
-          if (x.t === 'S') { if (x.muro) return; continue; }
-          if (x.muro || x.t === 'B') return;
-          if (BUILD.has(x.t)) { add(j, pT); return; }
+          if (x.t === 'S') { if (x.muro) { p *= pasa; if (!p) return; } continue; }
+          if (x.muro) { p *= pasa; if (!p) return; continue; }
+          if (x.t === 'B') { p *= pasa; if (!p) return; continue; }
+          if (BUILD.has(x.t)) { add(j, p); return; }
         }
       });
     }
@@ -110,7 +117,7 @@ export function riskFor(types, I) {
     sumarFuente(sub);
   }
   const slide =G.SLIDE.filter(i => BUILD.has(T(i).t)); // como en startImpact: ruinas y solares no cuentan
-  if (slide.length) {
+  if (slide.length && !presaSujeta()) {
     const {sub, add} = nuevaSub();
     const mult = Math.max(...types.map(k => SLIDE_MULT[k]));
     const ch = deslizamientoP(G.res.riesgo, mult, I, peligro()), kk = Math.min(slide.length, deslizamientoCasillas(I));
@@ -121,7 +128,8 @@ export function riskFor(types, I) {
   // si recibe más golpes que esos en el mismo impacto.
   return fuentes.map((fs, i) => {
     if (!fs.length) return 0;
-    const aguanta = T(i).contra === true ? 1 : (T(i).contra || 0);
+    // (y la casa evacuada con casas tapiadas, otro golpe más)
+    const aguanta = (T(i).contra === true ? 1 : (T(i).contra || 0)) + (T(i).t === 'C' && T(i).evac && tiene('casasTapiadas') ? 1 : 0);
     let dist = [1];   // dist[k] = probabilidad de recibir k golpes
     fs.forEach(p => { const nd = new Array(dist.length + 1).fill(0); dist.forEach((v, k) => { nd[k] += v * (1 - p); nd[k + 1] += v * p; }); dist = nd; });
     return clamp(dist.slice(aguanta + 1).reduce((s, v) => s + v, 0), 0, 1);

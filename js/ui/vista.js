@@ -10,7 +10,7 @@ import { TEMPORADA, VECINOS_MINIMOS, MEDALLA_PLATA, MEDALLA_ORO, MEMORIA_BONUS,
   TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR, LADERA_TALAR, LADERA_CANTERA, LADERA_CANTERO } from '../../data/balance.js';
 import { cap, esc, ao, pl, todayKey } from '../util.js';
 import { t, existe } from '../i18n.js';
-import { G, T, townName, ofName, aytoDown, obsOk, granjasOk, granjasReforzadasOk, availableWorkers, freeWorkers, W } from '../estado.js';
+import { G, T, townName, ofName, aytoDown, obsOk, granjasOk, granjasReforzadasOk, availableWorkers, freeWorkers, W, jefe } from '../estado.js';
 import { familias, costeRefugio, plazasUsadas, plazasRefugio, refugioOk, idxRefugio } from '../casas.js';
 import { ACTIONS, costLabel, costLabelObra, planObra, construccion, nombreConstruccion } from '../acciones.js';
 import { production, puedeTrabajar, comidaReforzada } from '../turnos.js';
@@ -280,7 +280,9 @@ function cabecera() {
   for (let i = 0; i < TEMPORADA; i++) s += '<div class="' + (i < G.idx ? 'done' : (i === G.idx ? 'now' : '')) + '"></div>';
   const alc = ALCALDES.find(a => a.id === G.alc);
   const turno = G.phase === 'prep' ? f_('turno', {n: G.turn, total: G.maxTurns}) : '';
-  return '<div class="hd"><div class="hd-t"><b>' + townName() + (G.daily ? u('suf.reto') : '') + '</b><span class="muted"> · ' + f_('desastre', {n: Math.min(G.idx + 1, TEMPORADA), total: TEMPORADA}) + turno + '</span><div class="muted hd-alc">' + tituloAlc(alc) + ' (' + nombreAlc(alc) + ')</div></div><button class="menubtn" data-go="menu">' + u('botonMenu') + '</button></div>' + s + '</div>';
+  // T-19 fase 2: el jefe del pueblo, visible toda la temporada
+  const jf = jefe() ? ' · <b class="hd-jefe">' + u('jefe.cabecera', {nombre: t('jefes.' + jefe().id + '.nombre')}) + '</b>' : '';
+  return '<div class="hd"><div class="hd-t"><b>' + townName() + (G.daily ? u('suf.reto') : '') + '</b><span class="muted"> · ' + f_('desastre', {n: Math.min(G.idx + 1, TEMPORADA), total: TEMPORADA}) + turno + '</span><div class="muted hd-alc">' + tituloAlc(alc) + ' (' + nombreAlc(alc) + ')' + jf + '</div></div><button class="menubtn" data-go="menu">' + u('botonMenu') + '</button></div>' + s + '</div>';
 }
 function recursos(proj) {
   const r = G.res, p = proj || {};
@@ -336,7 +338,9 @@ function producirHTML() {
 function parteHTML() {
   const f = G.fc, conf = f.pFav ?? Math.max(f.pReal, 100 - f.pReal), vistos = [...desastresVistos()];
   let h = '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="row"><div class="label">' + u('parte.titulo') + '</div><div class="chip" style="background:#C2531F">' + u('parte.llegaEn', {n: G.maxTurns, s: pl(G.maxTurns)}) + '</div></div>';
-  h += '<h2 style="font-size:19px">' + u('parte.aviso.' + f.I) + '</h2>' + forecastBars();
+  const jf = jefe(), esJefe = jf && G.idx === TEMPORADA - 1;
+  h += '<h2 style="font-size:19px">' + (esJefe ? u('jefe.llega', {nombre: t('jefes.' + jf.id + '.nombre')}) : u('parte.aviso.' + f.I)) + '</h2>' + forecastBars();
+  if (jf) h += '<div style="font-size:12.5px;line-height:1.45">' + u(esJefe ? 'jefe.esteEs' : 'jefe.aviso', {nombre: t('jefes.' + jf.id + '.nombre'), desc: t('jefes.' + jf.id + '.desc'), n: TEMPORADA - G.idx - 1}) + '</div>';
   h += '<div style="font-size:13px;line-height:1.45">' + comentarioParte() + '</div>';
   h += '<div class="muted" style="font-size:12.5px;line-height:1.45">' + u('parte.intensidad', {puntos: '●'.repeat(f.I) + '○'.repeat(3 - f.I), precision: u('parte.precision.' + f.lvl)}) + '</div>';
   h += '<div style="font-size:12.5px;line-height:1.45">' + precisionHTML() + '<br><span class="muted">' + (G.phase === 'prep' ? (G.turn < G.maxTurns && conf < 100 ? cap(u('prep.seAfina')) + '.' : '') : u('parte.seAfina')) + '</span></div>';

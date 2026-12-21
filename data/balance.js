@@ -109,7 +109,9 @@ export const HERRERIA_AGUANTA = 1;              // rayos de más que aguanta cad
 // Ingeniera (pieza: contrafuerte / dique)
 export const HORMIGON_MORAL = 3;                // cada golpe que para un contrafuerte
 export const HORMIGON_PIEDRA = 1;               // el contrafuerte cuesta 1 piedra menos
-export const MOLINO_DINERO = 4;                 // tras cada desastre, por cada dique o escollera en pie
+export const MANTENIMIENTO_DINERO = 3, MANTENIMIENTO_LADERA = 3;   // tras cada desastre, por cada muro o dique en pie
+export const MURO_LADERA = 15, ESCALONADO_LADERA = 30;   // riesgo de ladera que baja un muro en la ladera (escalonado: el doble)
+export const PRESA_MUROS = 2;                   // muros de ladera con los que, con la gran presa, ya no hay deslizamientos
 // Agricultor (pieza: granja reforzada / familia en el refugio)
 export const CAMPO_COSTE = {madera: 3};         // convertir un prado en granja (nuevos campos)
 export const FERIA_MORAL = 3, FERIA_DINERO = 5; // tras cada desastre, por cada granja reforzada sana

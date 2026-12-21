@@ -58,15 +58,17 @@ test('talar y picar piedra debilitan la ladera con los números de balance.js', 
   G.alloc.cantera = [cantero.id]; assert.equal(production().riesgo, LADERA_CANTERO);
 });
 
-test('el último desastre nunca es plaga + sequía y las parejas siguen los pesos del pueblo', () => {
-  let alud = 0, plagaSequia = 0;
+// (v13, T-19 fase 2: el último desastre es ahora el jefe del pueblo; aquí se mira que salen los dos jefes
+// y que las parejas de los desastres 5-7 siguen los pesos del pueblo)
+test('los dos jefes de cada pueblo salen y las parejas siguen los pesos del pueblo', () => {
+  let alud = 0, plagaSequia = 0; const jefes = {};
   for (let s = 1; s <= 300; s++) {
     newGame({town: 'altuzarra', alc: 'ingeniera', semilla: s});
-    const ult = G.schedule[TEMPORADA - 1].types;
-    assert.equal(ult.length, 2);
-    assert.ok(!(ult.includes('plaga') && ult.includes('sequia')), 'el final no puede ser plaga + sequía');
-    if (ult.includes('alud')) alud++;
+    jefes[G.jefe] = (jefes[G.jefe] || 0) + 1;
+    G.schedule.slice(4, 7).forEach(x => { if (x.types.includes('alud')) alud++; });
   }
+  assert.equal(Object.keys(jefes).length, 2, 'salen los dos jefes de Altuzarra');
+  Object.values(jefes).forEach(v => assert.ok(v > 100, `cada jefe sale en más de 100 de 300 temporadas (${v})`));
   for (let s = 1; s <= 300; s++) {
     newGame({town: 'altuzarra', alc: 'ingeniera', semilla: s});
     G.schedule.slice(4, 7).forEach(x => { if (x.types.includes('plaga') && x.types.includes('sequia')) plagaSequia++; });

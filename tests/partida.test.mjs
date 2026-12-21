@@ -34,7 +34,8 @@ test('el reto diario es igual para todos: mismo pueblo, alcalde y calendario', (
   }
 });
 
-test('el calendario de desastres respeta el pueblo y la temporada', () => {
+test('el calendario de desastres respeta el pueblo y la temporada', async () => {
+  const { JEFES } = await import('../data/jefes.js');
   for (const [k, p] of Object.entries(TOWNS)) {
     for (let s = 1; s <= 30; s++) {
       newGame({town: k, alc: 'ingeniera', semilla: s});
@@ -45,7 +46,10 @@ test('el calendario de desastres respeta el pueblo y la temporada', () => {
         assert.equal(d.I, [1, 1, 2, 2, 2, 3, 3, 3][i]);
         if (d.types.length === 2) assert.ok(i >= 4, 'los combinados sólo desde el desastre 5');
       });
-      assert.equal(G.schedule[TEMPORADA - 1].types.length, 2, `${k}: el último desastre es doble`);
+      // T-19 fase 2: el último desastre es el jefe del pueblo (uno de sus dos)
+      const ult = G.schedule[TEMPORADA - 1];
+      assert.ok(JEFES[k].some(j => j.id === ult.jefe && j.types.join('+') === ult.types.join('+')), `${k}: el último desastre es su jefe`);
+      assert.equal(G.jefe, ult.jefe);
     }
   }
 });

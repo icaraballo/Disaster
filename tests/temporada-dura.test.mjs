@@ -354,11 +354,11 @@ test('reto diario: con o sin observatorio, mismo calendario, mismos señuelos y 
 });
 
 // ---------- 8. escalada ----------
-test('escalada: intensidades 1-1-2-2-2-3-3-3 y el último desastre siempre doble', () => {
+test('escalada: intensidades 1-1-2-2-2-3-3-3 y el último desastre es el jefe del pueblo', () => {
   for (const town of Object.keys(TOWNS)) for (let s = 1; s <= 20; s++) {
     newGame({town, alc: 'ingeniera', semilla: s});
     assert.deepEqual(G.schedule.map(d => d.I), [1, 1, 2, 2, 2, 3, 3, 3]);
-    assert.equal(G.schedule[TEMPORADA - 1].types.length, 2);
+    assert.ok(G.schedule[TEMPORADA - 1].jefe, 'el último es el jefe (T-19 fase 2)');
     assert.ok(peligro() >= 1);
   }
 });

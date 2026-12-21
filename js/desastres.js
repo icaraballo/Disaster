@@ -5,11 +5,13 @@ import { SLIDE_MULT } from '../data/desastres.js';
 import { DIQUE_ARRASTRE, DIQUE_BARATO_CEDE, TERRAPLEN_ARRASTRE, PASA_AGUA, VECINOS_CASA_DANADA, MORAL_DANO_CASA, MORAL_DANO_EDIFICIO,
   GRANJA_REFORZADA_MORAL, GRANJA_REFORZADA_SEQUIA, GRANJA_REFORZADA_PLAGA,
   desanimados, riadaP, temporalP, aludP, deslizamientoP, deslizamientoCasillas, rayosTormenta, focosIncendio, PARARRAYOS_AGUANTA,
-  BOMBAS_SALVAN, MOLINO_DINERO, HERRERIA_AGUANTA, HORMIGON_MORAL, AGRADECIDOS_MORAL, COCINA_COMIDA, COCINA_MORAL,
+  BOMBAS_SALVAN, MANTENIMIENTO_DINERO, MANTENIMIENTO_LADERA, PRESA_MUROS, HERRERIA_AGUANTA, HORMIGON_MORAL, AGRADECIDOS_MORAL, COCINA_COMIDA, COCINA_MORAL,
   FERIA_MORAL, FERIA_DINERO, MODELO_FACTOR, MECENAZGO_CADA, MECENAZGO_MORAL, MECENAZGO_TOPE, AGRADECIDOS_COMIDA, CUIDADOS_CASAS,
   PRESTAMO_CUOTA, PRESTAMO_IMPAGO_MORAL, HUERTA_MORAL, PRESA_FACTOR, ABUNDANCIA_VECINOS, PAZ_SOCIAL_MORAL } from '../data/balance.js';
 // T-19, gran presa (maestra de la ingeniera): riadas y temporales inundan la mitad y el dique barato no cede.
-export const presa = () => tiene('granPresa') ? PRESA_FACTOR : 1;
+export const presa = () => (tiene('granPresa') ? PRESA_FACTOR : 1) * (jefeMod().agua || 1);   // (y el jefe, más agua)
+// (y con 2 muros en la ladera, ya no hay deslizamientos)
+export const presaSujeta = () => tiene('granPresa') && G.LADERA.filter(i => T(i).muro).length >= PRESA_MUROS;
 // (T-19: con el hospital de campaña de la enfermera, una casa dañada sin evacuar pierde 1 vecino menos)
 const vecinosCasaDanada = () => VECINOS_CASA_DANADA - (tiene('hospitalCampana') ? 1 : 0);
 // (y con el hospital comarcal, maestra, la casa dañada no baja la moral)
@@ -18,7 +20,7 @@ import { RI, shuffle, pick } from './azar.js';
 import { cap, clamp, nb4, cheb, ao, pl } from './util.js';
 import { COLS, N } from '../data/casillas.js';
 import { RUINAS, SOLAR, TERRAPLEN, REFUGIO, familias, aRuinas, finDeImpacto, fotoInicio, nombreCasa, cobrarRefugio, vaciarRefugio, plazasLibres, evacuarCasa } from './casas.js';
-import { G, T, town, peligro, aytoIdx, aytoDown, aljibeOk, granjasReforzadasOk, healthy, ofName, tiene, nSanos, blancosTormenta } from './estado.js';
+import { G, T, town, peligro, aytoIdx, aytoDown, aljibeOk, granjasReforzadasOk, healthy, ofName, tiene, nSanos, blancosTormenta, jefe, jefeMod } from './estado.js';
 import { riskFor } from './riesgo.js';
 
 // T-19: lo que aguanta un pararrayos (con la herrería, un rayo más) y las médicas que cuentan (como mucho 2).
@@ -39,9 +41,19 @@ const save = (k, n) => { G.stats.saves[k] = (G.stats.saves[k] || 0) + (n || 1); 
 // Daña la casilla i. Devuelve los sucesos que cuenta el parte. (Exportada para los tests.)
 export function damage(i, cause, ctx) {
   const x = T(i), r = G.res, nm = tileName(i), out = [];
-  if ((cause === 'agua' || cause === 'mar') && x.sacos) { x.sacos = false; save('sacos'); return [{text:t('log.sacos', {lugar: nm}), kind:'good', tiles:[[i,'ok']]}]; }
+  if ((cause === 'agua' || cause === 'mar') && x.sacos) {
+    x.sacos = false;
+    // (jefes de agua: el agua puede llevarse los sacos)
+    if (jefeMod().sacosCeden && RI() < jefeMod().sacosCeden) out.push({text:t('log.sacosCeden', {lugar: nm}), kind:'bad', tiles:[[i,'dmg']]});
+    else { save('sacos'); return [{text:t('log.sacos', {lugar: nm}), kind:'good', tiles:[[i,'ok']]}]; }
+  }
   // T-19: las bombas de achique salvan los primeros edificios inundados de cada riada o temporal
   if ((cause === 'agua' || cause === 'mar') && tiene('bomba') && ctx.bombas > 0) { ctx.bombas--; save('bomba'); return [{text:t('log.bomba', {lugar: nm}), kind:'good', tiles:[[i,'ok']]}]; }
+  // T-19, casas tapiadas (enfermera): una casa evacuada aguanta el primer golpe de cada desastre
+  if (x.t === 'C' && x.evac && tiene('casasTapiadas') && !(ctx.tapiadas ||= new Set()).has(i)) {
+    ctx.tapiadas.add(i); save('evacuar');
+    return [{text:t('log.tapiada', {lugar: nm}), kind:'good', tiles:[[i,'ok']]}];
+  }
   if (x.contra) {
     // T-19: el contrafuerte doble aguanta 2 golpes (x.contra = golpes que le quedan); el hormigón da moral
     const queda = (x.contra === true ? 1 : x.contra) - 1; x.contra = queda > 0 ? queda : false; save('contrafuerte');
@@ -98,8 +110,11 @@ function waterFlood(srcList, p0, cause, ev, ctx, isRiver) {
   ctx.bombas = BOMBAS_SALVAN;
   let carry = 0, arriba = false; const flooded = new Set(), held = [], failed = [], tapados = [], frena = new Set(), pasa = [];
   // el agua llega a la casilla n desde s: se inunda y, si son ruinas o un solar, puede seguir
+  const m = jefeMod();
   const llega = (s, n) => {
     flooded.add(n);
+    // T-19, jefe «la riada del siglo»: el agua llega una casilla más lejos
+    if (m.dosCasillas && RI() < m.dosCasillas) { const j = detras(s, n); if (j != null && T(j).t !== TERRAPLEN && !T(j).sacos) flooded.add(j); }
     let de = s, cur = n;
     while (T(cur).t === RUINAS || T(cur).t === SOLAR) {
       if (T(cur).sacos) { T(cur).sacos = false; tapados.push(cur); return; }
@@ -113,6 +128,9 @@ function waterFlood(srcList, p0, cause, ev, ctx, isRiver) {
   };
   for (const s of srcList) {
     const x = T(s);
+    // (jefe «mar de fondo»: las escolleras pueden ceder)
+    if (x.dique && isRiver && m.diqueCede && RI() < m.diqueCede) { x.dique = false; x.cheap = false; failed.push(s); }
+    if (x.dique && !isRiver && m.escolleraCede && RI() < m.escolleraCede) { x.dique = false; x.cheap = false; failed.push(s); }
     if (x.dique && x.cheap && !tiene('granPresa') && RI() < DIQUE_BARATO_CEDE) { x.dique = false; x.cheap = false; failed.push(s); }
     if (x.dique) { if (isRiver) carry += p0 * arrastre; held.push(s); arriba = isRiver && tiene('escalonado'); continue; }
     // T-19: el dique escalonado frena también el tramo de río siguiente
@@ -155,7 +173,7 @@ export const RESOLVE = {
   incendio(I, ev, ctx) {
     let src = idxDe('B');
     if (!src.length) src = idxDe('P');
-    const starts = shuffle(src, RI).slice(0, focosIncendio(I, peligro()));
+    const starts = shuffle(src, RI).slice(0, focosIncendio(I, peligro()) + (jefeMod().focos || 0));
     const PR = {B:.7, P:.3, L:.15, C:.45, A:.45, G:.45, O:.45, W:.2, H:.45, U:.3, V:.3, E:.3}; // ruinas, solar y terraplén arden como un prado, sin dañarse
     const mod = (ctx.dry ? 0.15 : 0) - (G.perks.bomberos ? 0.2 : 0) - (healthy('bombero') ? 0.12 : 0);
     const burned = new Set(starts), blocked = new Set(), q = starts.slice();
@@ -202,20 +220,22 @@ export const RESOLVE = {
   },
   alud(I, ev, ctx) {
     ev.push({text:t('log.alud'), kind:'title', tiles:G.NIEVE.map(i => [i,'snow'])});
-    const pTrig = aludP(I, G.res.riesgo, peligro());
+    const pTrig = jefeMod().aludTodas ? 1 : aludP(I, G.res.riesgo, peligro());
+    // (jefe «el gran alud»: cada muro puede no frenarlo)
+    const frena = (x) => x.muro && !(jefeMod().muroCede && RI() < jefeMod().muroCede);
     const cols = {};
     G.NIEVE.forEach(i => { const c = i % 7; if (cols[c] === undefined || i < cols[c]) cols[c] = i; });
     let any = false;
     Object.values(cols).forEach(s => {
       if (RI() >= pTrig) return;
       any = true;
-      if (T(s).muro) { save('muro'); ev.push({text:t('log.muroNevero'), kind:'good', tiles:[[s,'ok']]}); return; }
+      if (frena(T(s))) { save('muro'); ev.push({text:t('log.muroNevero'), kind:'good', tiles:[[s,'ok']]}); return; }
       const path = [s];
       for (let j = s + 7; j < 56; j += 7) {
         const x = T(j);
-        if (x.t === 'S') { path.push(j); if (x.muro) { save('muro'); ev.push({text:t('log.muroMedio'), kind:'good', tiles:path.map(p => [p,'snow']).concat([[j,'ok']])}); return; } continue; }
-        if (x.muro) { save('muro'); ev.push({text:t('log.muroLadera'), kind:'good', tiles:path.map(p => [p,'snow']).concat([[j,'ok']])}); return; }
-        if (x.t === 'B') { save('bosque'); ev.push({text:t('log.aludBosque'), kind:'good', tiles:path.map(p => [p,'snow']).concat([[j,'ok']])}); return; }
+        if (x.t === 'S') { path.push(j); if (frena(x)) { save('muro'); ev.push({text:t('log.muroMedio'), kind:'good', tiles:path.map(p => [p,'snow']).concat([[j,'ok']])}); return; } continue; }
+        if (frena(x)) { save('muro'); ev.push({text:t('log.muroLadera'), kind:'good', tiles:path.map(p => [p,'snow']).concat([[j,'ok']])}); return; }
+        if (x.t === 'B' && !(jefeMod().muroCede && RI() < jefeMod().muroCede)) { save('bosque'); ev.push({text:t('log.aludBosque'), kind:'good', tiles:path.map(p => [p,'snow']).concat([[j,'ok']])}); return; }
         if (BUILD.has(x.t)) { ev.push({text:t('log.aludLlega', {lugar: tileName(j)}), kind:'warn', tiles:path.map(p => [p,'snow']).concat([[j,'snow']])}); damage(j, 'nieve', ctx).forEach(e => ev.push(e)); return; }
         path.push(j);
       }
@@ -254,7 +274,9 @@ export const RESOLVE = {
   },
   plaga(I, ev, ctx) {
     ev.push({text:t('log.plaga'), kind:'title', tiles:G.tiles.map((x, i) => x.t === 'G' ? [i,'bolt'] : null).filter(Boolean)});
-    let frac = 0.2 + 0.1 * I; const half = G.lastAgri || G.alc === 'agricultor', ref = granjasReforzadasOk();
+    let frac = (0.2 + 0.1 * I) * (jefeMod().plaga || 1); const half = G.lastAgri || G.alc === 'agricultor', ref = granjasReforzadasOk();
+    // (jefe «plaga del siglo»: la plaga daña todas las granjas)
+    if (jefeMod().granjas) G.tiles.forEach((x, i) => { if (x.t === 'G' && !x.dmg) damage(i, 'plaga', ctx).forEach(e => ev.push(e)); });
     if (half) { frac /= 2; ev.push({text:t(G.lastAgri ? 'log.plagaAgricultor' : 'log.plagaAlcalde'), kind:'good'}); }
     if (ref) { frac *= Math.pow(GRANJA_REFORZADA_PLAGA, ref); save('granjaReforzada', ref); ev.push({text:t('log.granjaReforzadaPlaga'), kind:'good', tiles:G.tiles.map((x, i) => x.t === 'G' && !x.dmg && x.reforzada ? [i,'ok'] : null).filter(Boolean)}); }
     const lost = Math.round(G.res.comida * frac);
@@ -280,18 +302,21 @@ export function startImpact() {
   // T-19: la brigada de rescate de la enfermera: ya se sabe qué llega; llena las plazas libres del
   // refugio con las casas en más peligro, sin coste de entrada.
   // (con la evacuación total, maestra, entran todas las casas en peligro aunque no haya plazas)
+  // (T-19: es la maestra de «Nadie se queda fuera»: entran todas las casas en peligro, aunque no haya plazas)
   const total = tiene('evacuacionTotal');
-  if (G.alc === 'enfermera' && tiene('brigadaRescate') && (plazasLibres() > 0 || total)) {
+  if (G.alc === 'enfermera' && total) {
     const r = riskFor(types, I), metidas = [];
     G.tiles.map((x, i) => x.t === 'C' && !x.evac && familias(x) > 0 && r[i] >= 0.1 ? i : -1).filter(i => i >= 0)
       .sort((a, b) => r[b] * familias(T(b)) - r[a] * familias(T(a)) || a - b)
       .forEach(i => { if (total || plazasLibres() >= familias(T(i))) { evacuarCasa(i); metidas.push(i); } });
     if (metidas.length) pagos.push({text:t('log.brigada', {n: metidas.length}), kind:'good', tiles:metidas.map(i => [i,'ok'])});
   }
+  const j = jefe();
+  if (j && G.idx === G.schedule.length - 1) ev.push({text:t('log.jefe', {nombre: t('jefes.' + j.id + '.nombre')}), kind:'title'});
   types.forEach(k => RESOLVE[k](I, ev, ctx));
   if (pagos.length) ev.splice(1, 0, ...pagos);
   const slide = G.SLIDE.filter(i => BUILD.has(T(i).t)); // ruinas y solares no se dañan
-  if (slide.length) {
+  if (slide.length && !presaSujeta()) {
     const mult = Math.max(...types.map(k => SLIDE_MULT[k]));
     const chance = deslizamientoP(G.res.riesgo, mult, I, peligro());
     if (mult > 0 && RI() < chance) {
@@ -333,7 +358,11 @@ function trasElDesastre(ev) {
   if (tiene('cocina') && r.comida >= COCINA_COMIDA) { r.moral = clamp(r.moral + COCINA_MORAL, 0, 100); ev.push({text:t('log.cocina', {n: COCINA_MORAL}), kind:'good'}); }
   // premios por pieza
   const diques = G.tiles.filter(x => x.dique).length;
-  if (tiene('molino') && diques) { const d = MOLINO_DINERO * diques; r.dinero += d; ev.push({text:t('log.molino', {n: d}), kind:'good'}); }
+  const obras = diques + G.tiles.filter(x => x.muro).length;
+  if (tiene('mantenimiento') && obras) {
+    const d = MANTENIMIENTO_DINERO * obras, l = Math.min(r.riesgo, MANTENIMIENTO_LADERA * obras);
+    r.dinero += d; r.riesgo -= l; ev.push({text:t('log.mantenimiento', {n: d, ladera: l}), kind:'good'});
+  }
   const ref = granjasReforzadasOk();
   if (tiene('feria') && ref) { r.moral = clamp(r.moral + FERIA_MORAL * ref, 0, 100); r.dinero += FERIA_DINERO * ref; ev.push({text:t('log.feria', {moral: FERIA_MORAL * ref, dinero: FERIA_DINERO * ref}), kind:'good'}); }
   const dentro = G.tiles.reduce((s, x) => s + (x.evac ? familias(x) : 0), 0);

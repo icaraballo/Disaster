@@ -8,6 +8,7 @@ import { TEMPORADA, SEMILLA_RETO, PREVISION, MEMORIA_BONUS, ENFRIAMIENTO_DESASTR
 import { familias } from './casas.js';
 import { RS, RI, rnd, pick, shuffle, wpick, mulberry32, hashStr, azarLibre, azarConSemilla } from './azar.js';
 import { G, setG, town, aytoDown, obsLevel, obsOk, intensity, newWorker, computeGeo, cleanAlloc, freeWorkers, tiene } from './estado.js';
+import { JEFES } from '../data/jefes.js';
 
 // Desastres que ya han golpeado al pueblo esta temporada (memoria del pueblo, T-17).
 export function desastresVistos() {
@@ -104,6 +105,12 @@ export function newGame(opts) {
     s.uFallo = RS();
     s.uTexto = [RS(), RS()];
   });
+  // T-19 fase 2: el jefe del pueblo es el último desastre, sorteado entre dos y visible desde el turno 1.
+  const jefes = JEFES[townKey] || [];
+  if (jefes.length) {
+    const j = pick(jefes); G.jefe = j.id;
+    const ult = G.schedule[TEMPORADA - 1]; ult.types = j.types.slice(); ult.decoy = j.types.slice(); ult.jefe = j.id;
+  }
   newForecast();
 }
 
@@ -117,8 +124,10 @@ export function afinarPrevision() {
   const base = Math.round(lo + f.u[tr - 1] * (hi - lo));
   const mem = tieneMemoria(f.real);
   const conf = Math.min(98, base + (mem ? MEMORIA_BONUS : 0));
-  f.pFav = G.sondeoHecho ? 100 : Math.max(f.pFav || 50, conf);
-  f.acierta = !!G.sondeoHecho || f.uFallo < f.pFav / 100;
+  // (el jefe está anunciado desde el principio: el parte del último desastre acierta siempre)
+  const anunciado = !!G.jefe && G.idx === TEMPORADA - 1;
+  f.pFav = G.sondeoHecho || anunciado ? 100 : Math.max(f.pFav || 50, conf);
+  f.acierta = !!G.sondeoHecho || anunciado || f.uFallo < f.pFav / 100;
   f.pReal = f.acierta ? f.pFav : (100 - f.pFav);
   f.lvl = lvl; f.tramo = tr;
   f.fuentes = {obs: obsOk(), radar: G.perks.radar > 0, alc: G.alc === 'meteorologa'};
@@ -132,11 +141,12 @@ export function newForecast() {
   G.maxTurns = Math.max(1, (aytoDown() ? 2 : 3) - G.lostTurn + (tiene('largoPlazo') ? 1 : 0)); G.lostTurn = 0;
   G.turn = 1; G.obraUrgente = false; G.alertaHecha = false; G.fondoUsado = 0;
   montarParte();
-  // T-19, maestras: pronóstico perfecto (el sondeo se hace solo y gratis) y blindaje total (contrafuertes gratis)
+  // T-19, maestras: pronóstico perfecto (el sondeo se hace solo y gratis) y blindaje total (contrafuerte
+  // en la casa con más familias por 1 de piedra; aguanta un golpe, aunque tengas el contrafuerte doble)
   if (tiene('pronostico')) { G.sondeoHecho = true; G.fc.pFav = 100; G.fc.acierta = true; G.fc.pReal = 100; G.fc.hist = [100]; G.fc.histFav = [100]; if (tiene('obraUrgente')) G.obraUrgente = true; }
   if (tiene('blindajeTotal')) G.tiles.map((x, i) => x.t === 'C' && !x.contra && !x.dmg ? i : -1).filter(i => i >= 0)
     .sort((a, b) => familias(G.tiles[b]) - familias(G.tiles[a]) || a - b).slice(0, BLINDAJE_CASAS)
-    .forEach(i => { G.tiles[i].contra = 1; });   // (aguanta un golpe, aunque tengas el contrafuerte doble)
+    .forEach(i => { if (G.res.piedra >= 1) { G.res.piedra -= 1; G.tiles[i].contra = 1; } });
   G.busy = []; G.sel = null; G.msg = ''; G.lastAgri = false;
   // T-19, alerta temprana (meteoróloga): un turno más en cada preparación, por 3 de comida
   if (tiene('alertaTemprana') && G.res.comida >= ALERTA_COMIDA) { G.maxTurns++; G.res.comida -= ALERTA_COMIDA; G.alertaHecha = true; }
