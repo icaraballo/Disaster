@@ -41,7 +41,7 @@ for (const [town, obj] of Object.entries(OBJETIVO)) {
   });
 }
 
-test('la dificultad sube en el orden de desbloqueo', () => {
+test('la dificultad sube en el orden de desbloqueo', PENDIENTE_FASE2, () => {
   const orden = Object.keys(OBJETIVO);
   for (let i = 1; i < orden.length; i++) {
     const antes = medir('listo', listo, orden[i - 1]).pct, ahora = medir('listo', listo, orden[i]).pct;

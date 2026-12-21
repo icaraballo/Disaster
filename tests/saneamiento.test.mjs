@@ -108,3 +108,18 @@ test('DB-10: quien llega herido al desastre no protege y se cura al acabar', () 
   if (!b.gone) assert.equal(b.inj, 0, 'al acabar el impacto se cura');
   assert.equal(healthy('bombero'), !b.gone);
 });
+
+test('DB-11: una opción doble en el parte ya no delata cuál es el desastre real', () => {
+  let unaDoble = 0, dobleEsSenuelo = 0;
+  for (let semilla = 1; semilla <= 400; semilla++) {
+    newGame({town: 'villarrio', alc: 'ingeniera', semilla});
+    G.schedule.forEach((s, i) => {
+      if (i < 4) assert.equal(s.decoy.length, 1, 'antes del desastre 5 no hay dobles');
+      if (i === 7) { assert.equal(s.decoy.length, 2, 'en el desastre 8 las dos opciones son dobles'); assert.notDeepEqual([...s.decoy].sort(), [...s.types].sort()); }
+      if (i >= 4 && i < 7 && (s.decoy.length === 2) !== (s.types.length === 2)) { unaDoble++; if (s.decoy.length === 2) dobleEsSenuelo++; }
+    });
+  }
+  // con el real doble al 40 % y el señuelo doble al 40 %, la opción doble es el señuelo la mitad de las veces
+  const p = dobleEsSenuelo / unaDoble;
+  assert.ok(p > 0.35 && p < 0.65, `la opción doble es el señuelo el ${(100 * p).toFixed(0)} % de las veces`);
+});

@@ -19,9 +19,10 @@ Desde el 29-11 (v10) el tema sólo viste lo de fuera del tablero (fondo, marco, 
 tablero y los desastres se ven igual en todos, y al elegir un tema se ve una captura de la partida con él.
 Desde el 21-12 (v11) el jugador automático de las pruebas juega como una persona atenta (muros en la
 ladera, mejoras según la partida…), hay un alcalde neutro para comparar (`npm run estrategias` y
-`node tools/medir.mjs`) y se han corregido nueve fallos del juego: refugio por encima de su aforo,
+`node tools/medir.mjs`) y se han corregido diez fallos del juego: refugio por encima de su aforo,
 talar sin bosques, el albañil gastado en obras sin material, el dique barato que dejaba de poder
-ceder, el mapa de riesgo y algunos textos. Quien llega herido a un desastre ya no protege.
+ceder, el mapa de riesgo, algunos textos y el parte que delataba los desastres dobles. Quien llega
+herido a un desastre ya no protege.
 
 ## Cómo se juega
 

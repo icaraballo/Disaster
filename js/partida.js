@@ -79,9 +79,16 @@ export function newGame(opts) {
   // El señuelo, los números de la previsión, el fallo y las variantes de texto se sortean al empezar:
   // así lo que construya el jugador nunca cambia el azar del reto diario (T-12 §B.6, T-17).
   const tipos = Object.keys(pool);
-  G.schedule.forEach(s => {
+  // DB-11 (opción 2, elegida por Iñigo el 21-12): el señuelo es doble con la misma probabilidad que
+  // el desastre real (0 % antes de COMBO_DESDE, COMBO_P después y siempre en el último), sea cual sea
+  // el real. Así una opción doble ya no delata cuál llega (antes el señuelo nunca era doble).
+  const clave = (p) => p.slice().sort().join('+');
+  G.schedule.forEach((s, i) => {
     let decoy;
-    if (s.types.length === 2 && RS() < 0.5) decoy = [pick(s.types)];
+    const pDoble = i >= COMBO_DESDE ? (i === TEMPORADA - 1 ? COMBO_P_ULTIMO : COMBO_P) : 0;
+    const otrasParejas = pairs.filter(p => s.types.length !== 2 || clave(p) !== clave(s.types));
+    if (otrasParejas.length && RS() < pDoble) decoy = pick(otrasParejas).slice();
+    else if (s.types.length === 2 && RS() < 0.5) decoy = [pick(s.types)];
     else { let d, guard = 0; do { d = [pick(tipos)]; guard++; } while (guard < 20 && d[0] === s.types[0] && s.types.length === 1); decoy = d; }
     s.decoy = decoy;
     s.u = [RS(), RS(), RS()];
