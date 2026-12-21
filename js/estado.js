@@ -2,9 +2,9 @@
 // G se importa como enlace vivo: cuando setG() lo cambia, todos los módulos ven el nuevo.
 import { TOWNS } from '../data/pueblos.js';
 import { OFICIOS, NAMES } from '../data/gente.js';
-import { N } from '../data/casillas.js';
-import { INTENSIDAD } from '../data/balance.js';
-import { pick } from './azar.js';
+import { N, BUILD } from '../data/casillas.js';
+import { INTENSIDAD, rayosTormenta } from '../data/balance.js';
+import { pick, mulberry32, hashStr } from './azar.js';
 import { t } from './i18n.js';
 
 export let G = null;
@@ -21,9 +21,13 @@ export const hasType = (k) => G.tiles.some(x => x.t === k);
 export const aljibeOk = () => G.tiles.some(x => x.t === 'W' && !x.dmg);
 export const granjasOk = () => G.tiles.filter(x => x.t === 'G' && !x.dmg).length;
 export const granjasReforzadasOk = () => G.tiles.filter(x => x.t === 'G' && !x.dmg && x.reforzada).length;
-export const obsLevel = () => Math.min(3, 1 + G.perks.radar + (obsOk() ? 1 : 0) + (G.alc === 'meteorologa' ? 1 : 0));
+// T-19: el agricultor desconfía del parte: un nivel por debajo (puede bajar a 0).
+export const obsLevel = () => Math.max(0, Math.min(3, 1 + G.perks.radar + (obsOk() ? 1 : 0) + (G.alc === 'meteorologa' ? 1 : 0)) - (G.alc === 'agricultor' ? 1 : 0));
 export const intensity = (idx) => INTENSIDAD(idx);
 export const healthy = (of) => G.workers.some(w => w.of === of && !w.gone && !w.inj);
+export const nSanos = (of) => G.workers.filter(w => w.of === of && !w.gone && !w.inj).length;
+// ¿Tiene la partida esta mejora? (T-19: las propias del alcalde se guardan en G.perks con su id)
+export const tiene = (id) => !!(G && G.perks && G.perks[id]);
 export const aliveWorkers = () => G.workers.filter(w => !w.gone);
 export const W = (id) => G.workers.find(w => w.id === id);
 
@@ -52,7 +56,9 @@ export function newWorker(of, temp) {
 
 // Gente que puede trabajar este turno (ni se ha ido, ni está desanimada, ni herida salvo la enfermera).
 export function availableWorkers() {
-  return G.workers.filter(w => !w.gone && !G.desanimados.includes(w.id) && (!w.inj || (G.alc === 'enfermera' && G.turn >= 2)));
+  // T-19: con el hospital de campaña, los heridos de la enfermera trabajan desde el turno 1.
+  const heridoTrabaja = G.alc === 'enfermera' && (G.turn >= 2 || tiene('hospitalCampana'));
+  return G.workers.filter(w => !w.gone && !G.desanimados.includes(w.id) && (!w.inj || heridoTrabaja));
 }
 export const assigned = () => new Set([].concat(G.alloc.talar, G.alloc.cantera, G.alloc.granja, G.alloc.recaudar, G.busy));
 export const freeWorkers = () => { const a = assigned(); return availableWorkers().filter(w => !a.has(w.id)); };
@@ -60,5 +66,14 @@ export function cleanAlloc() {
   const ok = new Set(availableWorkers().map(w => w.id));
   for (const k in G.alloc) G.alloc[k] = G.alloc[k].filter(id => ok.has(id));
   G.busy = G.busy.filter(id => ok.has(id));
+}
+// T-19: los edificios que alcanzará la tormenta del desastre que viene. Se sortean con un azar propio
+// de ese desastre (no con el de los impactos), así el mapa fino de la meteoróloga puede enseñarlos antes.
+// Si cambian los edificios (un refugio nuevo, una casa en ruinas), cambia la lista, igual en el mapa y en el impacto.
+export function blancosTormenta(I) {
+  const f = mulberry32(hashStr('rayos-' + G.idx + '-' + (G.fc && G.fc.u ? G.fc.u[0] : 0)));
+  const rango = Array.from({length: N}, () => f());
+  const builds = G.tiles.map((x, i) => BUILD.has(x.t) ? i : -1).filter(i => i >= 0);
+  return builds.sort((a, b) => rango[a] - rango[b]).slice(0, rayosTormenta(I, peligro()));
 }
 export const townName = () => t('pueblos.' + G.town + '.nombre');

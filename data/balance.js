@@ -28,7 +28,8 @@ export const MORAL_REFUGIO_LLENO = 4;    // decir que no a una familia que pide 
 export const PREVISION = {
   1: [[54, 67], [62, 75], [68, 82]],
   2: [[65, 78], [74, 86], [80, 92]],
-  3: [[76, 88], [84, 94], [90, 98]]
+  3: [[76, 88], [84, 94], [90, 98]],
+  0: [[50, 58], [54, 64], [58, 70]]    // T-19: el agricultor desconfía del parte (un nivel por debajo)
 };
 export const MEMORIA_BONUS = 8;           // +8 % de fiabilidad si el desastre ya ha golpeado esta temporada
 export const ENFRIAMIENTO_DESASTRE = 0.5; // factor sobre el peso de un tipo cada vez que sale en la temporada
@@ -96,3 +97,43 @@ export const TESORERO_MORAL_COMERCIANTE = 2;
 export const TESORERO_SACOS_DINERO = 5;
 export const TESORERO_RAYO_DINERO = 10;
 export const SUBCONTRATA_COSTE = {reparar: 18, ruinas: 32, solar: 46, terraplen: 22};
+
+// T-19 (v13): mejoras propias de cada alcalde (dos caminos de tres, encadenados por una «pieza»),
+// maestras (al completar un camino) y mejoras comunes nuevas.
+export const OFERTA_PROPIAS = 2;                // tras cada desastre: 2 mejoras de tu alcalde y 1 común
+export const OFERTA_PESO_CAMINO = 3;            // las de un camino ya empezado salen 3 veces más
+// Comunes
+export const BOMBAS_SALVAN = 2;                 // edificios que las bombas salvan en cada riada o temporal
+export const COCINA_COMIDA = 20, COCINA_MORAL = 3;   // con 20 de comida tras comer, +3 de moral
+export const HERRERIA_AGUANTA = 1;              // rayos de más que aguanta cada pararrayos
+// Ingeniera (pieza: contrafuerte / dique)
+export const HORMIGON_MORAL = 3;                // cada golpe que para un contrafuerte
+export const HORMIGON_PIEDRA = 1;               // el contrafuerte cuesta 1 piedra menos
+export const MOLINO_DINERO = 4;                 // tras cada desastre, por cada dique o escollera en pie
+// Agricultor (pieza: granja reforzada / familia en el refugio)
+export const CAMPO_COSTE = {madera: 3};         // convertir un prado en granja (nuevos campos)
+export const FERIA_MORAL = 3, FERIA_DINERO = 5; // tras cada desastre, por cada granja reforzada sana
+export const MODELO_FACTOR = 2;                 // granjas modelo: la granja reforzada rinde el doble
+export const REFUGIO_AMPLIADO = 2;              // plazas de más
+export const HUERTA_MORAL = 2;                  // tras cada desastre, por cada familia del refugio
+export const PAN_COMIDA = 2;                    // evacuar sin persona: comida de más
+// Meteoróloga (pieza: sondeo / turno de preparación)
+export const PLAN_DESDE = 3;                    // plan de emergencia: obras a mitad desde este turno
+export const ALERTA_COMIDA = 3;                 // el turno de más de la alerta temprana, en cada preparación
+// Tesorero (pieza: casa que cae y se arregla / dinero guardado)
+export const SEGURO_DINERO = 40;                // por casa que cae en ruinas
+export const CONSTRUCTORA_DESCUENTO = 0.4;
+export const VIVIENDAS_VECINOS = 2;             // vecinos que vuelven con cada casa que arregla la subcontrata
+export const PRESTAMO_DINERO = 100, PRESTAMO_CUOTA = 10, PRESTAMO_IMPAGO_MORAL = 4;
+export const MECENAZGO_CADA = 20, MECENAZGO_MORAL = 2, MECENAZGO_TOPE = 10;   // moral por cada 20 de dinero guardado
+export const VERBENA = {dinero: 25, moral: 15};
+// Enfermera (pieza: familia en el refugio / persona trabajando)
+export const AGRADECIDOS_MORAL = 2, AGRADECIDOS_COMIDA = 1;   // tras cada desastre, por cada familia en el refugio
+export const CUIDADOS_CASAS = 2;                // casas recién dañadas que atiende cada médica sana (1 vecino cada una)
+// Maestras
+export const PRESA_FACTOR = 0.25;               // riadas y temporales inundan la cuarta parte
+export const BLINDAJE_CASAS = 1;                // contrafuertes gratis por preparación
+export const ABUNDANCIA_VECINOS = 2;            // por granja reforzada sana tras cada desastre
+export const PAZ_SOCIAL_MORAL = 8;              // tras cada desastre
+export const FONDO_GRATIS = 2;                  // subcontratas gratis por preparación
+export const COMUNAL_PLAZAS = 3;                // plazas de más del refugio comunal

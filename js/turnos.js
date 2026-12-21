@@ -2,7 +2,14 @@
 import { clamp } from './util.js';
 import { AGRICULTOR_GRANJA_BONUS, GRANJA_REFORZADA_COMIDA, LADERA_TALAR, LADERA_CANTERA, LADERA_CANTERO,
   TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR, TESORERO_MORAL_COMERCIANTE } from '../data/balance.js';
-import { G, W, granjasOk, granjasReforzadasOk, freeWorkers, cleanAlloc, hasType } from './estado.js';
+import { G, W, granjasOk, granjasReforzadasOk, freeWorkers, cleanAlloc, hasType, tiene } from './estado.js';
+import { MODELO_FACTOR } from '../data/balance.js';
+
+// T-19, granjas modelo (agricultor): la granja reforzada rinde el doble (comida aquí, moral tras comer).
+export const comidaReforzada = () => GRANJA_REFORZADA_COMIDA * (tiene('granjasModelo') ? MODELO_FACTOR : 1);
+
+// T-19, cantería mayor (ingeniera): picar piedra sube la mitad la ladera.
+const subeCantera = (w) => { const v = w.of === 'cantero' ? LADERA_CANTERO : LADERA_CANTERA; return tiene('canteriaMayor') ? Math.ceil(v / 2) : v; };
 import { rankJob } from './acciones.js';
 import { startImpact } from './desastres.js';
 import { afinarPrevision } from './partida.js';
@@ -11,21 +18,21 @@ import { t } from './i18n.js';
 // Lo que producirá este turno el reparto actual.
 export function production() {
   const r = {madera:0, piedra:0, comida:0, dinero:0, moral:0, riesgo:0};
-  // v12: el agricultor ya no saca 1 de madera menos (con el pararrayos que se gasta le hundía; T-19 le dará otro defecto)
+  // v12: el agricultor ya no saca 1 de madera menos (con el pararrayos que se gasta le hundía); desde la v13 su defecto es la previsión
   const baseTalar = 2;
   if (puedeTrabajar('talar')) G.alloc.talar.forEach(id => { const w = W(id); r.madera += baseTalar + (w.of==='lenador'?2:0) + (G.perks.carpinteros?1:0); r.riesgo += LADERA_TALAR; });
-  G.alloc.cantera.forEach(id => { const w = W(id); r.piedra += 1 + (w.of==='cantero'?1:0); r.riesgo += w.of==='cantero'?LADERA_CANTERO:LADERA_CANTERA; });
+  G.alloc.cantera.forEach(id => { const w = W(id); r.piedra += 1 + (w.of==='cantero'?1:0); r.riesgo += subeCantera(w); });
   const g = granjasOk(), base = g >= 2 ? 2 : g, ref = granjasReforzadasOk();
   G.alloc.granja.forEach(id => {
     const w = W(id);
-    let v = base > 0 ? base + (w.of==='agricultor'?2:0) + (G.alc==='agricultor'?AGRICULTOR_GRANJA_BONUS:0) + ref * GRANJA_REFORZADA_COMIDA : 0;
+    let v = base > 0 ? base + (w.of==='agricultor'?2:0) + (G.alc==='agricultor'?AGRICULTOR_GRANJA_BONUS:0) + ref * comidaReforzada() : 0;
     if (G.dryFarm && !ref) v = Math.floor(v / 2);
     r.comida += v;
   });
   G.alloc.recaudar.forEach(id => {
     const w = W(id);
     r.dinero += 15 + (w.of==='comerciante'?10:0) + (G.alc==='tesorero'?TESORERO_RECAUDAR_BONUS:0);
-    r.moral -= G.alc === 'tesorero' ? (w.of==='comerciante' ? TESORERO_MORAL_COMERCIANTE : TESORERO_MORAL_RECAUDAR) : (w.of==='comerciante' ? 1 : 2);
+    if (!tiene('pazSocial')) r.moral -= G.alc === 'tesorero' ? (w.of==='comerciante' ? TESORERO_MORAL_COMERCIANTE : TESORERO_MORAL_RECAUDAR) : (w.of==='comerciante' ? 1 : 2);
   });
   return r;
 }
@@ -55,7 +62,8 @@ export function endTurn() {
   if (p.madera) got.push(t('msg.produccion.madera', {n: p.madera})); if (p.piedra) got.push(t('msg.produccion.piedra', {n: p.piedra}));
   if (p.comida) got.push(t('msg.produccion.comida', {n: p.comida})); if (p.dinero) got.push(t('msg.produccion.dinero', {n: p.dinero}));
   G.msg = got.length ? t('msg.produccion.total', {lista: got.join(', ')}) : '';
-  G.busy = []; G.sel = null; G.turn++;
+  // (T-19: con el pronóstico perfecto, maestra, la obra urgente vale en todos los turnos)
+  G.busy = []; G.sel = null; G.turn++; G.obraUrgente = tiene('pronostico') && tiene('obraUrgente');
   cleanAlloc();
   if (G.turn > G.maxTurns) startImpact(); else afinarPrevision();
 }

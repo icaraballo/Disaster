@@ -4,9 +4,10 @@ import { ALCALDES } from '../data/alcaldes.js';
 import { PAIRS } from '../data/desastres.js';
 import { OFICIOS_INICIALES } from '../data/gente.js';
 import { TEMPORADA, SEMILLA_RETO, PREVISION, MEMORIA_BONUS, ENFRIAMIENTO_DESASTRE, desanimados, COMBO_DESDE, COMBO_P, COMBO_P_ULTIMO,
-  INGENIERA_PIEDRA_INI, AGRICULTOR_COMIDA_INI, TESORERO_DINERO_INI, TESORERO_MORAL_INI } from '../data/balance.js';
+  INGENIERA_PIEDRA_INI, AGRICULTOR_COMIDA_INI, TESORERO_DINERO_INI, TESORERO_MORAL_INI, ALERTA_COMIDA, BLINDAJE_CASAS } from '../data/balance.js';
+import { familias } from './casas.js';
 import { RS, RI, rnd, pick, shuffle, wpick, mulberry32, hashStr, azarLibre, azarConSemilla } from './azar.js';
-import { G, setG, town, aytoDown, obsLevel, obsOk, intensity, newWorker, computeGeo, cleanAlloc, freeWorkers } from './estado.js';
+import { G, setG, town, aytoDown, obsLevel, obsOk, intensity, newWorker, computeGeo, cleanAlloc, freeWorkers, tiene } from './estado.js';
 
 // Desastres que ya han golpeado al pueblo esta temporada (memoria del pueblo, T-17).
 export function desastresVistos() {
@@ -110,7 +111,8 @@ export function newGame(opts) {
 // Previsión honesta (T-17): el parte acierta cuando uFallo < pFav/100; si falla, apunta al señuelo y
 // al llegar el impacto cae la opción minoritaria. Sondeo fuerza acierto al 100 %.
 export function afinarPrevision() {
-  const f = G.fc, tr = Math.min(3, G.turn + (3 - G.maxTurns)), lvl = obsLevel();
+  // (T-19: con la alerta temprana hay 4 turnos; el primero cuenta como el primer tramo)
+  const f = G.fc, tr = Math.max(1, Math.min(3, G.turn + (3 - G.maxTurns))), lvl = obsLevel();
   const [lo, hi] = PREVISION[lvl][tr - 1];
   const base = Math.round(lo + f.u[tr - 1] * (hi - lo));
   const mem = tieneMemoria(f.real);
@@ -127,19 +129,43 @@ export function afinarPrevision() {
 
 // La previsión del próximo desastre: el real y un señuelo, con la probabilidad que da el observatorio.
 export function newForecast() {
+  G.maxTurns = Math.max(1, (aytoDown() ? 2 : 3) - G.lostTurn + (tiene('largoPlazo') ? 1 : 0)); G.lostTurn = 0;
+  G.turn = 1; G.obraUrgente = false; G.alertaHecha = false; G.fondoUsado = 0;
+  montarParte();
+  // T-19, maestras: pronóstico perfecto (el sondeo se hace solo y gratis) y blindaje total (contrafuertes gratis)
+  if (tiene('pronostico')) { G.sondeoHecho = true; G.fc.pFav = 100; G.fc.acierta = true; G.fc.pReal = 100; G.fc.hist = [100]; G.fc.histFav = [100]; if (tiene('obraUrgente')) G.obraUrgente = true; }
+  if (tiene('blindajeTotal')) G.tiles.map((x, i) => x.t === 'C' && !x.contra && !x.dmg ? i : -1).filter(i => i >= 0)
+    .sort((a, b) => familias(G.tiles[b]) - familias(G.tiles[a]) || a - b).slice(0, BLINDAJE_CASAS)
+    .forEach(i => { G.tiles[i].contra = 1; });   // (aguanta un golpe, aunque tengas el contrafuerte doble)
+  G.busy = []; G.sel = null; G.msg = ''; G.lastAgri = false;
+  // T-19, alerta temprana (meteoróloga): un turno más en cada preparación, por 3 de comida
+  if (tiene('alertaTemprana') && G.res.comida >= ALERTA_COMIDA) { G.maxTurns++; G.res.comida -= ALERTA_COMIDA; G.alertaHecha = true; }
+  // la moral baja quita brazos (con el azar de los impactos, para no tocar el del calendario)
+  const nDes = desanimados(G.res.moral);
+  G.desanimados = nDes ? shuffle(G.workers.filter(w => !w.gone && !w.inj), RI).slice(0, nDes).map(w => w.id) : [];
+  cleanAlloc();
+  if (G.paperwork) { const f = freeWorkers(); if (f.length) G.busy.push(pick(f, RI).id); G.paperworkId = G.busy[0]; G.paperwork = false; } else G.paperworkId = null;
+}
+
+// El parte del desastre G.idx, en el turno actual.
+function montarParte() {
   const s = G.schedule[G.idx];
-  G.maxTurns = Math.max(1, (aytoDown() ? 2 : 3) - G.lostTurn); G.lostTurn = 0;
   G.fc = {
     real: s.types, decoy: s.decoy, u: s.u,
     uFallo: s.uFallo != null ? s.uFallo : 0,
     uTexto: s.uTexto || [0, 0],
     pFav: 0, pReal: 0, acierta: true, hist: [], histFav: [], I: s.I, lvl: obsLevel()
   };
-  G.turn = 1; G.sondeoHecho = false;
-  afinarPrevision(); G.busy = []; G.sel = null; G.msg = ''; G.lastAgri = false;
-  // la moral baja quita brazos (con el azar de los impactos, para no tocar el del calendario)
-  const nDes = desanimados(G.res.moral);
-  G.desanimados = nDes ? shuffle(G.workers.filter(w => !w.gone && !w.inj), RI).slice(0, nDes).map(w => w.id) : [];
-  cleanAlloc();
-  if (G.paperwork) { const f = freeWorkers(); if (f.length) G.busy.push(pick(f, RI).id); G.paperworkId = G.busy[0]; G.paperwork = false; } else G.paperworkId = null;
+  G.sondeoHecho = false;
+  afinarPrevision();
+}
+
+// T-19, ventana de calma (meteoróloga): el desastre que viene y el siguiente cambian de orden. La
+// intensidad se queda en su sitio (la del puesto), así se afronta antes el suave con más tiempo para el
+// gordo. El calendario sigue teniendo los mismos 8 desastres.
+export function permutarDesastre() {
+  const a = G.schedule[G.idx], b = G.schedule[G.idx + 1];
+  if (!a || !b) return;
+  for (const k of ['types', 'decoy', 'u', 'uFallo', 'uTexto']) { const v = a[k]; a[k] = b[k]; b[k] = v; }
+  montarParte();
 }

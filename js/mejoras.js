@@ -1,10 +1,11 @@
 // Las mejoras (1 de 3 tras cada desastre) y los eventos del pueblo. Son reglas con efectos,
 // así que viven en código; sus nombres y textos están en i18n/es.json («mejoras» y «eventos»).
 import { clamp, ao } from './util.js';
-import { pick } from './azar.js';
-import { G, T, W, newWorker, ofName, obsLevel, aliveWorkers } from './estado.js';
+import { pick, shuffle, RS } from './azar.js';
+import { G, T, W, newWorker, ofName, obsLevel, aliveWorkers, tiene } from './estado.js';
 import { RUINAS, repararRuinas, elegirAcogida, nombreCasa, familias, refugioOk, plazasLibres, costeEntradaRefugio, evacuarCasa, volverACasa, idxRefugio } from './casas.js';
-import { VECINOS_FAMILIA_SE_VA, MORAL_REFUGIO_LLENO } from '../data/balance.js';
+import { VECINOS_FAMILIA_SE_VA, MORAL_REFUGIO_LLENO, OFERTA_PROPIAS, OFERTA_PESO_CAMINO, PRESTAMO_DINERO, VERBENA } from '../data/balance.js';
+import { ALCALDES } from '../data/alcaldes.js';
 import { riesgoHabitual } from './riesgo.js';
 import { aytoIdx } from './estado.js';
 import { t } from './i18n.js';
@@ -21,8 +22,66 @@ export const PERKS = [
   {id:'fiesta', sw:'#B5502E', ok:()=>G.res.moral<90, apply:()=>G.res.moral=clamp(G.res.moral+20,0,100)},
   {id:'silos', sw:'#C9B57E', ok:()=>true, apply:()=>G.res.comida+=10},
   {id:'obras', sw:'#5E5A52', ok:()=>G.tiles.some(x=>x.dmg || x.t===RUINAS), apply:()=>G.tiles.forEach((x, i)=>{ x.dmg=false; if (x.t===RUINAS) repararRuinas(i); })},
-  {id:'reforestar', sw:'#36673A', ok:()=>G.tiles.some(x=>x.t==='Q') || G.res.riesgo>=25, apply:()=>{ G.tiles.forEach(x=>{ if (x.t==='Q') x.t='B'; }); G.res.riesgo=clamp(G.res.riesgo-15,0,95); }}
+  {id:'reforestar', sw:'#36673A', ok:()=>G.tiles.some(x=>x.t==='Q') || G.res.riesgo>=25, apply:()=>{ G.tiles.forEach(x=>{ if (x.t==='Q') x.t='B'; }); G.res.riesgo=clamp(G.res.riesgo-15,0,95); }},
+  // T-19: comunes que combinan con varios alcaldes
+  {id:'escuelaCanteros', sw:'#7E7A74', ok:()=>!tiene('escuelaCanteros'), apply:()=>{ G.perks.escuelaCanteros = true; nuevo('cantero'); }},
+  {id:'cocina', sw:'#B98A3C', ok:()=>!tiene('cocina'), apply:()=>{ G.perks.cocina = true; }},
+  {id:'herreria', sw:'#5A5450', ok:()=>!tiene('herreria'), apply:()=>{ G.perks.herreria = true; }},
+  // T-19: las propias de cada alcalde, en dos caminos (alc, camino). Cada camino gira alrededor de una «pieza»:
+  // una mejora da más piezas, otra da un premio por pieza y otra hace que cada pieza valga más.
+  // Se ofrecen 2 propias y 1 común.
+  ...propia('ingeniera', 'rio', ['canteriaMayor', 'molino', 'escalonado']),          // pieza: dique
+  ...propia('ingeniera', 'blindado', [['contrafuerteDoble', () => G.tiles.forEach(x => { if (x.contra) x.contra = 2; })], 'hormigon', 'taller']),
+  ...propia('agricultor', 'despensa', ['nuevosCampos', 'feria', 'granjasModelo']),   // pieza: granja reforzada
+  ...propia('agricultor', 'refugio', ['huerta', 'refugioAmpliado', 'panParaTodos']),
+  ...propia('meteorologa', 'golpe', ['redEstaciones', 'mapaFino', 'obraUrgente']),
+  ...propia('meteorologa', 'tiempo', ['alertaTemprana', 'planEmergencia', 'ventanaCalma']),   // pieza: turno de preparación
+  ...propia('tesorero', 'caer', ['seguro', 'constructora', 'viviendas']),
+  ...propia('tesorero', 'paz', [['prestamo', () => { G.res.dinero += PRESTAMO_DINERO; }], 'mecenazgo', 'mercadoFijo']),   // pieza: dinero guardado
+  ...propia('enfermera', 'fuera', ['segundoRefugio', 'brigadaRescate', 'agradecidos']),
+  ...propia('enfermera', 'pie', [['voluntaria', () => nuevo('medico')], 'cuidados', 'hospitalCampana']),   // pieza: casa dañada atendida
+  // Maestras: sólo se ofrecen al tener las 3 mejoras de su camino (y entonces, siempre).
+  ...maestra('ingeniera', 'rio', 'granPresa'), ...maestra('ingeniera', 'blindado', 'blindajeTotal'),
+  ...maestra('agricultor', 'despensa', 'abundancia'), ...maestra('agricultor', 'refugio', 'refugioComunal'),
+  ...maestra('meteorologa', 'golpe', 'pronostico'), ...maestra('meteorologa', 'tiempo', 'largoPlazo'),
+  ...maestra('tesorero', 'caer', 'fondo'), ...maestra('tesorero', 'paz', 'pazSocial'),
+  ...maestra('enfermera', 'fuera', 'evacuacionTotal'), ...maestra('enfermera', 'pie', 'hospitalComarcal')
 ];
+
+// ¿Tiene ya las 3 mejoras (no maestras) de ese camino?
+export const caminoCompleto = (alc, camino) => PERKS.filter(p => p.alc === alc && p.camino === camino && !p.maestra).every(p => tiene(p.id));
+function maestra(alc, camino, e) {
+  const [p] = propia(alc, camino, [e]);
+  return [{...p, maestra: true, ok: () => !tiene(p.id) && caminoCompleto(alc, camino)}];
+}
+
+// Mejoras propias de un alcalde: se apuntan en G.perks[id] (una vez cada una) y, si la tienen, hacen algo más al elegirlas.
+function propia(alc, camino, lista) {
+  const color = (ALCALDES.find(a => a.id === alc) || {}).color;
+  return lista.map(e => {
+    const [id, extra] = Array.isArray(e) ? e : [e, null];
+    return {id, alc, camino, sw: color, ok: () => !tiene(id), apply: () => { G.perks[id] = true; if (extra) extra(); }};
+  });
+}
+function nuevo(of) { const w = newWorker(of); G.msg = t('msg.seUne', {nombre: w.name, oficio: ofName(w)}); }
+
+// Las 3 mejoras que se ofrecen tras un desastre: 2 de tu alcalde (si quedan) y el resto comunes.
+// La maestra de un camino completo sale siempre; las de un camino ya empezado salen más (OFERTA_PESO_CAMINO),
+// para que seguir un camino sea posible aunque la oferta sea al azar.
+export function ofertaMejoras() {
+  const disp = PERKS.filter(p => p.alc && p.alc === G.alc && p.ok());
+  const empezado = (c) => PERKS.some(q => q.alc === G.alc && q.camino === c && !q.maestra && tiene(q.id));
+  const propias = disp.filter(p => p.maestra), resto = disp.filter(p => !p.maestra);
+  while (propias.length < OFERTA_PROPIAS && resto.length) {
+    const pesos = resto.map(p => empezado(p.camino) ? OFERTA_PESO_CAMINO : 1), tot = pesos.reduce((a, b) => a + b, 0);
+    let u = RS() * tot, k = 0;
+    while (u >= pesos[k] && k < resto.length - 1) { u -= pesos[k]; k++; }
+    propias.push(resto.splice(k, 1)[0]);
+  }
+  propias.length = Math.min(propias.length, OFERTA_PROPIAS);
+  const comunes = shuffle(PERKS.filter(p => !p.alc && p.ok())).slice(0, 3 - propias.length);
+  return shuffle(propias.concat(comunes));
+}
 
 const op = (ev, k, vars) => ({l: t('eventos.' + ev + '.' + k + '.l', vars), d: t('eventos.' + ev + '.' + k + '.d', vars)});
 const cabecera = (ev, vars) => ({titulo: t('eventos.' + ev + '.titulo'), texto: t('eventos.' + ev + '.texto', vars)});
@@ -62,9 +121,11 @@ export const EVENTS = [
           a:()=>{ volverACasa(i); G.res.comida -= coste; evacuarCasa(p); }}))
         .concat([{...op('refugioLleno', 'no', {n: MORAL_REFUGIO_LLENO}), a:()=>{ G.res.moral = clamp(G.res.moral - MORAL_REFUGIO_LLENO, 0, 100); }}])}; }},
   {id:'mercado', cond:()=>true, mk:()=>({...cabecera('mercado'),
-    opts:[{...op('mercado','piedra'), ok:()=>G.res.dinero>=25, a:()=>{G.res.dinero-=25; G.res.piedra+=4;}},
+    opts:[{...op('mercado','piedra'), ok:()=>G.res.dinero>=25, a:()=>{G.res.dinero-=25; G.res.piedra+=4 + (tiene('mercadoFijo') ? 2 : 0);}},
           {...op('mercado','comida'), ok:()=>G.res.dinero>=20, a:()=>{G.res.dinero-=20; G.res.comida+=6;}},
           {...op('mercado','madera'), ok:()=>G.res.madera>=4, a:()=>{G.res.madera-=4; G.res.dinero+=30;}},
+          // T-19: con el mercado fijo del tesorero, además se puede pagar una verbena
+          {...op('mercado','verbena', {dinero: VERBENA.dinero, moral: VERBENA.moral}), ok:()=>tiene('mercadoFijo') && G.res.dinero>=VERBENA.dinero, a:()=>{G.res.dinero-=VERBENA.dinero; G.res.moral=clamp(G.res.moral+VERBENA.moral,0,100);}},
           {...op('mercado','nada'), a:()=>{}}]})},
   {id:'bosqueviejo', cond:()=>G.tiles.filter(x=>x.t==='B').length>=2, mk:()=>({...cabecera('bosqueviejo'),
     opts:[{...op('bosqueviejo','vender'), a:()=>{ const b = G.tiles.map((x,i)=>x.t==='B'?i:-1).filter(i=>i>=0); T(pick(b)).t='X'; G.res.dinero+=40; G.res.madera+=3; G.res.riesgo=clamp(G.res.riesgo+8,0,95);}},

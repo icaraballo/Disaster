@@ -5,9 +5,9 @@ import { TEMAS } from '../data/temas.js';
 import { TEMPORADA, VECINOS_MINIMOS, MEDALLAS, MEDALLA_PLATA, MEDALLA_ORO } from '../data/balance.js';
 import { RUINAS, SOLAR } from './casas.js';
 import { RS, pick, shuffle } from './azar.js';
-import { G, townName, aliveWorkers } from './estado.js';
+import { G, townName, aliveWorkers, tiene } from './estado.js';
 import { newForecast } from './partida.js';
-import { PERKS, EVENTS } from './mejoras.js';
+import { PERKS, EVENTS, ofertaMejoras } from './mejoras.js';
 import { PROG, saveProg, cumple } from './progreso.js';
 import { borrarPartidaGuardada } from './guardado.js';
 import { submitDaily } from './ranking.js';
@@ -20,7 +20,7 @@ export function toResult() {
   else if (r.moral <= 0) G.lost = t('fin.moral');
   else if (!aliveWorkers().length) G.lost = t('fin.nadie');
   G.stats.hist.push({n:G.idx + 1, types:G.fc.real.slice(), pop:r.pop, moral:r.moral, dmg:G.lastDmg});
-  G.result = {offers: shuffle(PERKS.filter(p => p.ok())).slice(0, 3)};
+  G.result = {offers: ofertaMejoras()};
   G.phase = 'result';
 }
 
@@ -30,8 +30,10 @@ export function choosePerk(id) {
   G.idx++;
   if (G.idx >= TEMPORADA) return finish();
   const cands = EVENTS.filter(e => e.id !== G.lastEvent && e.cond());
-  if (RS() < 0.7 && cands.length) {
-    const e = pick(cands); G.lastEvent = e.id;
+  // T-19: con el mercado fijo del tesorero, cuando no toca evento sale el mercado
+  const hayEvento = RS() < 0.7 && cands.length;
+  if (hayEvento || tiene('mercadoFijo')) {
+    const e = hayEvento ? pick(cands) : EVENTS.find(x => x.id === 'mercado'); G.lastEvent = e.id;
     const ctx = {id: e.id}; G.eventCtx = ctx;
     G.event = e.mk(ctx); G.phase = 'event'; return;
   }

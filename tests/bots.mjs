@@ -9,7 +9,7 @@ import { BUILD } from '../data/casillas.js';
 import { TEMPORADA } from '../data/balance.js';
 import { mulberry32 } from '../js/azar.js';
 import { cargarTextos } from '../js/i18n.js';
-import { G, T, obsOk, granjasReforzadasOk, freeWorkers } from '../js/estado.js';
+import { G, T, obsOk, granjasReforzadasOk, freeWorkers, blancosTormenta } from '../js/estado.js';
 import { newGame } from '../js/partida.js';
 import { ACTIONS, planObra, doAction } from '../js/acciones.js';
 import { changeJob, endTurn } from '../js/turnos.js';
@@ -18,6 +18,7 @@ import { riskMap, riskFor, pasaAgua } from '../js/riesgo.js';
 import { TOWNS } from '../data/pueblos.js';
 import { cheb, nb4 } from '../js/util.js';
 import { RUINAS, SOLAR, REFUGIO, familias, plazasLibres, costeRefugio, costeEntradaRefugio } from '../js/casas.js';
+import { PERKS } from '../js/mejoras.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export function cargarTextosDeDisco() {
@@ -42,10 +43,41 @@ export function ingenuo(seed) {
 // ---------- el listo ----------
 // T-20: las mejoras se valoran según cómo va la partida (antes, una lista fija con las bombas primero,
 // que casi no hacen nada por el tope del 90 %, y Romería y Ayuda últimas, así que no salían nunca).
-const MEJORAS_ORDEN = ['muros', 'bomberos', 'voluntarios', 'obras', 'reforestar', 'carpinteros', 'radar', 'silos', 'fiesta', 'ayuda', 'bomba'];
+const MEJORAS_ORDEN = ['muros', 'bomberos', 'voluntarios', 'obras', 'reforestar', 'carpinteros', 'radar', 'silos', 'fiesta', 'ayuda', 'bomba', 'escuelaCanteros', 'cocina', 'herreria'];
+// T-19: lo que vale de por sí cada mejora propia de un alcalde (sin contar el camino).
+const agua = () => { const p = TOWNS[G.town].pool; return (p.riada || 0) + (p.temporal || 0) > 0; };
+const VALOR_PROPIA = {
+  escalonado: () => TOWNS[G.town].pool.riada ? 5 : 1, canteriaMayor: () => 5, molino: () => agua() ? 5 : 1,
+  contrafuerteDoble: () => 5, hormigon: () => 4, taller: () => 5,
+  nuevosCampos: () => 5, feria: () => 5, granjasModelo: () => 5,
+  huerta: () => 4, refugioAmpliado: () => 5, panParaTodos: () => 4,
+  redEstaciones: () => 3, mapaFino: () => TOWNS[G.town].pool.tormenta ? 5 : 1, obraUrgente: () => 5,
+  alertaTemprana: () => 5, planEmergencia: () => 5, ventanaCalma: () => 3,
+  seguro: () => 4, constructora: () => 5, viviendas: () => 5,
+  prestamo: () => G.res.dinero < 40 && G.idx < 5 ? 8 : 3, mercadoFijo: () => 4, mecenazgo: () => 5,
+  segundoRefugio: () => 5, brigadaRescate: () => 6, agradecidos: () => 5,
+  hospitalCampana: () => 6, cuidados: () => 5, voluntaria: () => 5
+};
+const VALOR_MAESTRA = 12;   // la maestra de un camino completo, siempre la primera
+// Valor de una mejora para el bot. opc.camino: el camino que sigue (sus mejoras valen mucho más y las del
+// otro camino, poco); sin camino, el listo se queda con el camino donde ya tiene más mejoras. El genérico
+// no juega a su alcalde: las propias le valen lo mismo todas.
+function valorOferta(p, opc) {
+  if (!p.alc) return valorMejora(p.id);
+  if (opc.generico) return 3;
+  if (p.maestra) return VALOR_MAESTRA + 6;
+  const base = VALOR_PROPIA[p.id] ? VALOR_PROPIA[p.id]() : 3;
+  if (opc.camino) return p.camino === opc.camino ? base + 6 : 1;
+  const tengo = (c) => PERKS.filter(q => q.alc === G.alc && q.camino === c && G.perks[q.id]).length;
+  const otro = PERKS.find(q => q.alc === G.alc && q.camino !== p.camino).camino;
+  return base + 2 * (tengo(p.camino) - tengo(otro));
+}
 function valorMejora(id) {
   const r = G.res, pool = TOWNS[G.town].pool;
   switch (id) {
+    case 'escuelaCanteros': return 4;
+    case 'cocina': return 3;
+    case 'herreria': return pool.tormenta ? 4 : 1;
     case 'fiesta': return r.moral < 45 ? 10 : (r.moral < 60 ? 6 : 1);
     case 'ayuda': return r.dinero < 30 ? 9 : (r.dinero < 55 ? 6 : 1);
     case 'obras': return 3 * G.tiles.filter(x => x.dmg || x.t === RUINAS).length;
@@ -56,7 +88,7 @@ function valorMejora(id) {
     case 'carpinteros': return 4;
     case 'silos': return r.comida < 15 ? 6 : 0;
     case 'radar': return 2;
-    case 'bomba': return 1;
+    case 'bomba': return agua() ? 4 : 0;
     default: return 0;
   }
 }
@@ -65,7 +97,8 @@ function valorMejora(id) {
 // dinero, «comprar comida» pasaba a ser «vender madera».
 const EVENTO_ELIGE = {
   constructor: () => 1, fiestas: () => G.res.moral < 60 ? 0 : 1, refugiados: () => G.res.comida >= 14 ? 0 : 1,
-  mercado: () => (G.res.comida < 12 && G.res.dinero >= 20 ? 1 : (G.res.piedra < 4 && G.res.dinero >= 45 ? 0 : 3)),
+  // (T-19: la 3 es la verbena del mercado fijo y la 4, no comprar nada)
+  mercado: () => (G.res.comida < 12 && G.res.dinero >= 20 ? 1 : (G.res.piedra < 4 && G.res.dinero >= 45 ? 0 : (G.res.moral < 50 && G.res.dinero >= 45 ? 3 : 4))),
   bosqueviejo: () => 1, periodista: () => G.res.moral < 50 ? 1 : 0,
   hospital: () => 0, miedo: () => 0, montaneros: () => 0, subvencion: () => 0, refugioLleno: () => 0
 };
@@ -117,7 +150,12 @@ export function listo(seed, opc = {}) {
     const juntoAgua = (i) => nb4(i).some(j => T(j).t === 'R' || T(j).t === 'M');
 
     // 0. Meteoróloga: confirma el desastre al 100 % con un sondeo (0 personas) antes de gastar materiales en señuelos.
-    if (propio('meteorologa') && !G.sondeoHecho && (G.fc.pFav ?? G.fc.pReal) < 86 && G.res.dinero >= (obsOk() ? 12 : 28)) {
+    // (T-19: con la ventana de calma, si lo que parece venir es doble y lo siguiente no, cambia el orden)
+    if (propio('meteorologa') && G.perks.ventanaCalma && G.turn === 1) {
+      const fav = G.fc.acierta ? G.fc.real : G.fc.decoy, sig = G.schedule[G.idx + 1];
+      if (fav.length === 2 && sig && sig.types.length === 1) construir('ventanaCalma', G.tiles.findIndex(x => x.t === 'A'));
+    }
+    if (propio('meteorologa') && !G.sondeoHecho && ((G.fc.pFav ?? G.fc.pReal) < 86 || G.perks.obraUrgente) && G.res.dinero >= (G.perks.redEstaciones ? 0 : (obsOk() ? 12 : 28))) {
       const sede = G.tiles.findIndex(x => x.t === 'O') >= 0 ? G.tiles.findIndex(x => x.t === 'O') : G.tiles.findIndex(x => x.t === 'A');
       if (sede >= 0) construir('sondeo', sede);
     }
@@ -156,7 +194,8 @@ export function listo(seed, opc = {}) {
     });
 
     // 2. El refugio.
-    if (!opc.sinRefugio && !G.tiles.some(x => x.t === REFUGIO) && G.res.madera >= (G.alc === 'enfermera' ? 3 : 4) && G.res.piedra >= (G.alc === 'enfermera' ? 1 : 2) && libres() >= 2) {
+    const quiereRefugio = !G.tiles.some(x => x.t === REFUGIO) || (G.perks.segundoRefugio && G.tiles.filter(x => x.t === REFUGIO).length < 2 && G.res.madera >= 6);
+    if (!opc.sinRefugio && quiereRefugio && G.res.madera >= (G.alc === 'enfermera' ? 3 : 4) && G.res.piedra >= (G.alc === 'enfermera' ? 1 : 2) && libres() >= 2) {
       const prados = G.tiles.map((x, i) => i).filter(i => T(i).t === 'P' && !juntoAgua(i));
       const todos = prados.length ? prados : G.tiles.map((x, i) => i).filter(i => T(i).t === 'P');
       if (todos.length) construir('refugio', todos[Math.floor(R() * todos.length)]);
@@ -173,8 +212,10 @@ export function listo(seed, opc = {}) {
 
     // 2c. Gestión del refugio en el último turno.
     if (!opc.sinEvacuar && (opc.impaciente || ultimo())) {
-      const umbral = opc.gente ? 0.06 : 0.12;
-      const topeComida = propio('agricultor') ? 5 : 3;
+      // (T-19: si las familias del refugio dan moral, se evacúa más y se quedan dentro)
+      const piezaRefugio = (propio('enfermera') && G.perks.agradecidos) || (propio('agricultor') && G.perks.huerta);
+      const umbral = opc.gente || piezaRefugio ? 0.06 : 0.12;
+      const topeComida = propio('agricultor') ? 5 : (piezaRefugio ? 5 : 3);
       G.tiles.forEach((x, i) => { if (x.evac && (heat[i] < umbral || costeRefugio(x) > topeComida)) construir('volverCasa', i); });
       edif.filter(i => T(i).t === 'C' && familias(T(i)) > 0 && !T(i).evac && heat[i] >= umbral)
         .sort((a, b) => familias(T(b)) * heat[b] - familias(T(a)) * heat[a])
@@ -198,14 +239,16 @@ export function listo(seed, opc = {}) {
       const agua = riskFor(tiposAgua, G.fc.I);
       peligrosos.filter(i => agua[i] >= 0.12).forEach(i => { if (G.res.dinero >= (propio('tesorero') ? 5 : 8)) construir('sacos', i); });
     }
-    const maxDiques = opc.muros || propio('ingeniera') ? 3 : 2;
-    if ((puede('riada') || puede('temporal')) && !opc.sinDiques) {
+    // (T-19: con el molino o la cantería mayor, los diques son la pieza del camino: se hacen aunque no venga agua)
+    const piezaDique = propio('ingeniera') && (G.perks.molino || G.perks.canteriaMayor);
+    const maxDiques = piezaDique ? 4 : (opc.muros || propio('ingeniera') ? 3 : 2);
+    if ((puede('riada') || puede('temporal') || piezaDique) && !opc.sinDiques) {
       for (let k = 0; k < maxDiques; k++) {
         const agua = G.tiles.map((x, i) => i).filter(i => (T(i).t === 'R' || T(i).t === 'M') && !T(i).dique);
         if (!agua.length) break;
         const puntua = (i) => [i - 7, i + 7, i - 1, i + 1].reduce((s, j) => s + (heat[j] || 0), 0);
         const mejor = agua.sort((a, b) => puntua(b) - puntua(a))[0];
-        if (puntua(mejor) > (opc.muros ? 0.1 : 0.25) && construir('dique', mejor)) continue;
+        if (puntua(mejor) > (piezaDique ? 0.03 : (opc.muros ? 0.1 : 0.25)) && construir('dique', mejor)) continue;
         break;
       }
     }
@@ -218,7 +261,9 @@ export function listo(seed, opc = {}) {
     if (puede('tormenta') || (vieneLuego('tormenta') && libres() >= 2 && G.res.madera >= 4)) {
       for (let k = 0; k < 3; k++) {
         const cubierto = (i) => G.tiles.some((u, j) => u.rayo && cheb(i, j) <= 1);
-        const sin = edif.filter(i => !cubierto(i));
+        // (T-19: con el mapa fino, sólo los edificios que alcanzará la tormenta)
+        const blancos = propio('meteorologa') && G.perks.mapaFino ? new Set(blancosTormenta(G.fc.I)) : null;
+        const sin = edif.filter(i => !cubierto(i) && (!blancos || blancos.has(i)));
         if (!sin.length) break;
         const cubre = (i) => sin.filter(j => cheb(i, j) <= 1).length;
         const mejor = edif.filter(i => !T(i).rayo).sort((a, b) => cubre(b) - cubre(a))[0];
@@ -237,13 +282,20 @@ export function listo(seed, opc = {}) {
     }
 
     // 3b. Agricultor: después de cubrir defensas urgentes, refuerza sus granjas (da +comida, +moral y protege de sequía/plaga/fuego).
-    if (propio('agricultor') && G.res.piedra >= 2 && G.res.dinero >= 24 && libres() >= 1) {
-      G.tiles.forEach((x, i) => { if (x.t === 'G' && !x.dmg && !x.reforzada && G.res.piedra >= 1 && G.res.dinero >= 18) construir('granjaReforzada', i); });
+    // (T-19: con nuevos campos, convierte prados seguros en granjas, y refuerza sin piedra)
+    if (propio('agricultor') && G.perks.nuevosCampos && G.res.madera >= 6 && libres() >= 2) {
+      const p = G.tiles.map((x, i) => i).filter(i => T(i).t === 'P' && heat[i] < 0.05 && !nb4(i).some(j => T(j).t === 'R' || T(j).t === 'M'));
+      if (p.length) construir('campo', p[0]);
+    }
+    if (propio('agricultor') && (G.res.piedra >= 2 || G.perks.nuevosCampos) && G.res.dinero >= 24 && libres() >= 1) {
+      G.tiles.forEach((x, i) => { if (x.t === 'G' && !x.dmg && !x.reforzada && (G.res.piedra >= 1 || G.perks.nuevosCampos) && G.res.dinero >= 18) construir('granjaReforzada', i); });
     }
 
     // 3c. Ingeniera: tras asegurar obras permanentes, blinda con contrafuerte edificios muy expuestos o casas llenas.
-    if (propio('ingeniera') && G.res.piedra >= 2 && G.res.madera >= 5 && libres() >= 1) {
-      const candidatos = edif.filter(i => !T(i).contra && (heat[i] >= 0.32 || (familias(T(i)) >= 2 && heat[i] >= 0.18)))
+    // (T-19: con el taller o el contrafuerte doble, blinda más: el contrafuerte sale más a cuenta)
+    const blinda = G.perks.taller || G.perks.contrafuerteDoble;
+    if (propio('ingeniera') && G.res.piedra >= 2 && G.res.madera >= (G.perks.taller ? 0 : 5) && libres() >= 1) {
+      const candidatos = edif.filter(i => !T(i).contra && (heat[i] >= (blinda ? 0.2 : 0.32) || (familias(T(i)) >= 2 && heat[i] >= (blinda ? 0.1 : 0.18))))
         .sort((a, b) => (familias(T(b)) * 0.25 + heat[b]) - (familias(T(a)) * 0.25 + heat[a]));
       if (candidatos.length) construir('contrafuerte', candidatos[0]);
     }
@@ -284,7 +336,7 @@ export function listo(seed, opc = {}) {
       proteger(); producir();
     },
     mejora(ofertas) {
-      return [...ofertas].sort((a, b) => (valorMejora(b.id) - valorMejora(a.id)) || (MEJORAS_ORDEN.indexOf(a.id) - MEJORAS_ORDEN.indexOf(b.id)))[0];
+      return [...ofertas].sort((a, b) => (valorOferta(b, opc) - valorOferta(a, opc)) || (MEJORAS_ORDEN.indexOf(a.id) - MEJORAS_ORDEN.indexOf(b.id)))[0];
     },
     evento(ev) {
       const validas = ev.opts.filter(o => !o.ok || o.ok());
@@ -297,6 +349,10 @@ export function listo(seed, opc = {}) {
 
 // ---------- el listo sin usar la habilidad ni el estilo propio del alcalde (referencia genérica) ----------
 export const generico = (seed) => listo(seed, {generico: true});
+// ---------- T-19: el listo siguiendo un camino de su alcalde ----------
+export const camino = (c) => (seed) => listo(seed, {camino: c});
+export const CAMINOS = {ingeniera: ['rio', 'blindado'], agricultor: ['despensa', 'refugio'], meteorologa: ['golpe', 'tiempo'],
+  tesorero: ['caer', 'paz'], enfermera: ['fuera', 'pie']};
 
 // ---------- el medio: un jugador que se despista ----------
 export const medio = (seed) => listo(seed, {olvido: 0.35, sinEvacuar: true, sinRefugio: true, sinObservatorio: true, impaciente: true, generico: true});

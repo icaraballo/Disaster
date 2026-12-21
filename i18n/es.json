@@ -52,7 +52,7 @@
 
   "alcaldes": {
     "ingeniera": {"nombre": "Begoña", "titulo": "La ingeniera", "desc": "Diques, escolleras y muros cuestan 1 piedra menos, y empieza con +2 piedra. Puede construir contrafuertes sobre edificios, pero reparar casas y ruinas le cuesta +1 madera."},
-    "agricultor": {"nombre": "Patxi", "titulo": "El agricultor", "desc": "En la granja cada persona da +3 comida, empieza con +20 comida, las plagas hacen la mitad y el refugio gasta la mitad de comida. Puede reforzar granjas."},
+    "agricultor": {"nombre": "Patxi", "titulo": "El agricultor", "desc": "En la granja cada persona da +3 comida, empieza con +20 comida, las plagas hacen la mitad y el refugio gasta la mitad de comida. Puede reforzar granjas, pero desconfía del parte: su previsión es un nivel menos precisa."},
     "meteorologa": {"nombre": "Garazi", "titulo": "La meteoróloga", "desc": "Previsión un nivel más precisa y ves qué viene en el desastre siguiente. Puede hacer un sondeo para confirmar el desastre al 100%, pero diques, muros y refugio cuestan +1 material.", "desbloqueo": "Supera 10 desastres en total"},
     "tesorero": {"nombre": "Txomin", "titulo": "El tesorero", "desc": "Empieza con +35 de dinero, recaudar da +8 más y los sacos y pararrayos son más baratos. Puede subcontratar reparaciones, reconstrucciones y terraplenes solo con dinero, pero empieza con 62% de moral y recaudar baja el doble.", "desbloqueo": "Gana una temporada"},
     "enfermera": {"nombre": "Arantxa", "titulo": "La enfermera", "desc": "El refugio tiene 4 plazas y cuesta menos construirlo. Los heridos vuelven en el turno 2 y las casas dañadas causan 1 herido menos. Puede hacer evacuaciones rápidas sin gastar trabajadores, pero diques, muros y pararrayos son más caros.", "desbloqueo": "Termina 3 temporadas"}
@@ -72,7 +72,7 @@
   "trabajos": {"talar": "Talar", "cantera": "Cantera", "granja": "Granja", "recaudar": "Recaudar"},
   "trabajando": {"talar": "talando", "cantera": "en la cantera", "granja": "en la granja", "recaudar": "recaudando"},
   "causas": {"agua": "las riadas", "mar": "el mar", "fuego": "el fuego", "rayo": "los rayos", "tierra": "los deslizamientos", "nieve": "los aludes", "hambre": "el hambre", "calor": "el calor"},
-  "salvaciones": {"dique": "los diques", "escollera": "las escolleras", "sacos": "los sacos", "pararrayos": "los pararrayos", "cortafuegos": "los cortafuegos", "muro": "los muros", "bosque": "el bosque, frenando aludes", "evacuar": "el refugio", "refugio": "el refugio del ayuntamiento", "aljibe": "el aljibe", "terraplen": "los terraplenes", "contrafuerte": "los contrafuertes", "granjaReforzada": "las granjas reforzadas"},
+  "salvaciones": {"dique": "los diques", "escollera": "las escolleras", "sacos": "los sacos", "pararrayos": "los pararrayos", "cortafuegos": "los cortafuegos", "muro": "los muros", "bosque": "el bosque, frenando aludes", "evacuar": "el refugio", "refugio": "el refugio del ayuntamiento", "aljibe": "el aljibe", "terraplen": "los terraplenes", "contrafuerte": "los contrafuertes", "granjaReforzada": "las granjas reforzadas", "bomba": "las bombas de achique"},
   "recursos": {"dinero": "dinero", "madera": "madera", "piedra": "piedra", "comida": "comida"},
 
   "construcciones": {
@@ -81,7 +81,7 @@
     "repararRuinas": "Reparar ruinas", "reconstruir": "Reconstruir", "terraplen": "Terraplén", "terraplenSolar": "Terraplén",
     "volverCasa": "Volver a casa", "refugio": "Refugio",
     "contrafuerte": "Contrafuerte", "evacuacionRapida": "Evacuación rápida", "granjaReforzada": "Granja reforzada",
-    "sondeo": "Sondeo", "subcontrata": "Subcontrata", "subcontrataTerraplen": "Subcontrata (terraplén)"
+    "sondeo": "Sondeo", "subcontrata": "Subcontrata", "subcontrataTerraplen": "Subcontrata (terraplén)", "ventanaCalma": "Ventana de calma", "campo": "Granja nueva"
   },
   "acciones": {
     "dique": {"nombre": "Dique / escollera", "desc": "Toca un tramo de río (dique) o de mar (escollera). Frena el agua ahí, pero en el río la empuja río abajo."},
@@ -104,13 +104,15 @@
     "granjaReforzada": {"nombre": "Granja reforzada", "desc": "Exclusivo del agricultor. Toca una granja sana: da +2 comida por persona, sube la moral tras cada desastre, arde menos y protege la cosecha en sequías y plagas."},
     "sondeo": {"nombre": "Sondeo", "desc": "Exclusivo de la meteoróloga. Toca el observatorio o el ayuntamiento para confirmar al 100% qué desastre llega en esta ronda sin gastar trabajadores (con el observatorio sano cuesta menos de la mitad)."},
     "subcontrata": {"nombre": "Subcontrata", "desc": "Exclusivo del tesorero. Toca un edificio dañado, unas ruinas o un solar: una cuadrilla externa lo repara o reconstruye pagando solo dinero y sin gastar a tu gente."},
-    "subcontrataTerraplen": {"nombre": "Subcontrata (terraplén)", "desc": "Exclusivo del tesorero. Toca unas ruinas o un solar junto al agua: una cuadrilla externa levanta el terraplén pagando solo dinero y sin gastar a tu gente."}
+    "subcontrataTerraplen": {"nombre": "Subcontrata (terraplén)", "desc": "Exclusivo del tesorero. Toca unas ruinas o un solar junto al agua: una cuadrilla externa levanta el terraplén pagando solo dinero y sin gastar a tu gente."},
+    "campo": {"nombre": "Granja nueva", "desc": "Mejora del agricultor (nuevos campos). Toca un prado para convertirlo en granja, que luego puedes reforzar."},
+    "ventanaCalma": {"nombre": "Ventana de calma", "desc": "Mejora de la meteoróloga, dos veces por temporada y sólo en el turno 1. Toca el ayuntamiento: el desastre que viene y el siguiente cambian de orden (cada puesto conserva su fuerza). Nunca mueve el último."}
   },
 
   "mejoras": {
     "voluntarios": {"nombre": "Voluntarios del monte", "desc": "Llega una persona nueva al pueblo para trabajar."},
     "radar": {"nombre": "Radar meteorológico", "desc": "La previsión es más precisa."},
-    "bomba": {"nombre": "Bombas de achique", "desc": "En riadas y temporales se inundan menos casillas."},
+    "bomba": {"nombre": "Bombas de achique", "desc": "En cada riada o temporal, los 2 primeros edificios que se inundan se salvan."},
     "bomberos": {"nombre": "Brigada de bomberos", "desc": "El fuego se propaga bastante menos."},
     "carpinteros": {"nombre": "Serrería", "desc": "+1 madera por cada persona que tala."},
     "muros": {"nombre": "Cantería", "desc": "Los diques y escolleras cuestan 1 piedra menos."},
@@ -118,7 +120,57 @@
     "fiesta": {"nombre": "Romería", "desc": "+20 de moral ahora."},
     "silos": {"nombre": "Silos llenos", "desc": "+10 de comida ahora."},
     "obras": {"nombre": "Brigada de obras", "desc": "Repara gratis los edificios dañados y las casas en ruinas (sus familias vuelven). No reconstruye los solares."},
-    "reforestar": {"nombre": "Repoblación", "desc": "Los bosques quemados vuelven a crecer y la ladera se recupera (−15% riesgo)."}
+    "reforestar": {"nombre": "Repoblación", "desc": "Los bosques quemados vuelven a crecer y la ladera se recupera (−15% riesgo)."},
+    "cocina": {"nombre": "Cocina popular", "desc": "Tras cada desastre, si quedan 20 de comida o más, +3 de moral."},
+    "herreria": {"nombre": "Herrería", "desc": "Los pararrayos aguantan un rayo más antes de quemarse."},
+    "escalonado": {"nombre": "Dique escalonado", "desc": "Los diques ya no empujan el agua río abajo y frenan también el tramo de río siguiente."},
+    "canteriaMayor": {"nombre": "Cantería mayor", "desc": "Diques, escolleras y muros cuestan 1 piedra menos (nunca menos de 1) y picar piedra sube la mitad el riesgo de la ladera."},
+    "escuelaCanteros": {"nombre": "Escuela de canteros", "desc": "Llega un cantero al pueblo."},
+    "molino": {"nombre": "Molino hidráulico", "desc": "Tras cada desastre, cada dique o escollera en pie da +4 de dinero."},
+    "contrafuerteDoble": {"nombre": "Contrafuerte doble", "desc": "Los contrafuertes aguantan 2 golpes (también los que ya tienes)."},
+    "hormigon": {"nombre": "Hormigón armado", "desc": "El contrafuerte cuesta 1 piedra menos y cada golpe que para da +3 de moral."},
+    "taller": {"nombre": "Taller", "desc": "El contrafuerte ya no lleva madera ni gasta a nadie de tu gente."},
+    "nuevosCampos": {"nombre": "Nuevos campos", "desc": "Puedes convertir prados en granjas (3 madera, 2 personas) y reforzar granjas ya no lleva piedra."},
+    "feria": {"nombre": "Feria de la cosecha", "desc": "Tras cada desastre, cada granja reforzada sana da +3 de moral y +5 de dinero."},
+    "granjasModelo": {"nombre": "Granjas modelo", "desc": "Cada granja reforzada rinde el doble: más comida al trabajar y más moral al comer."},
+    "huerta": {"nombre": "Huerta del refugio", "desc": "El refugio no cuesta comida (ni entrar ni quedarse) y, tras cada desastre, cada familia de dentro da +2 de moral."},
+    "refugioAmpliado": {"nombre": "Refugio ampliado", "desc": "El refugio tiene 2 plazas más."},
+    "panParaTodos": {"nombre": "Pan para todos", "desc": "Evacuar no gasta a nadie de tu gente, a cambio de 2 de comida más."},
+    "redEstaciones": {"nombre": "Red de estaciones", "desc": "El sondeo no cuesta dinero."},
+    "mapaFino": {"nombre": "Mapa fino", "desc": "Si puede venir una tormenta, el mapa de riesgo marca qué edificios alcanzará."},
+    "obraUrgente": {"nombre": "Obra urgente", "desc": "Tras hacer el sondeo, las obras de ese turno cuestan la mitad."},
+    "alertaTemprana": {"nombre": "Alerta temprana", "desc": "Cada preparación tiene un turno más, a cambio de 3 de comida."},
+    "planEmergencia": {"nombre": "Plan de emergencia", "desc": "Del turno 3 de cada preparación en adelante, las obras cuestan la mitad (cuantos más turnos, mejor)."},
+    "ventanaCalma": {"nombre": "Ventana de calma", "desc": "Dos veces por temporada, en el turno 1, cambia el orden del desastre que viene y el siguiente (desde el ayuntamiento). Nunca el último."},
+    "seguro": {"nombre": "Seguro municipal", "desc": "Cada casa que cae en ruinas da +40 de dinero."},
+    "constructora": {"nombre": "Constructora amiga", "desc": "La subcontrata cuesta un 40 % menos."},
+    "viviendas": {"nombre": "Viviendas de protección", "desc": "Cada casa que arregla la subcontrata trae 2 vecinos nuevos."},
+    "prestamo": {"nombre": "Préstamo", "desc": "+100 de dinero ahora; después pagas 10 tras cada desastre (si no puedes, −4 de moral)."},
+    "mecenazgo": {"nombre": "Mecenazgo", "desc": "Tras cada desastre, +2 de moral por cada 20 de dinero que tengas guardado (como mucho +10)."},
+    "mercadoFijo": {"nombre": "Mercado fijo", "desc": "Cuando no pasa nada entre desastres, hay mercado; en el mercado la piedra da 2 más y puedes pagar una verbena (25 de dinero: +15 de moral)."},
+    "segundoRefugio": {"nombre": "Segundo refugio", "desc": "Puedes construir otro refugio en otro prado, con sus plazas; los refugios cuestan la mitad y quedarse no sube de precio (1 comida por familia)."},
+    "brigadaRescate": {"nombre": "Brigada de rescate", "desc": "Cuando llega el desastre, la brigada llena gratis las plazas libres del refugio con las casas en más peligro."},
+    "agradecidos": {"nombre": "Vecinos agradecidos", "desc": "Tras cada desastre, cada familia que está en el refugio da +2 de moral y trae 1 de comida."},
+    "hospitalCampana": {"nombre": "Hospital de campaña", "desc": "Una casa dañada sin evacuar pierde 1 vecino en vez de 2; los heridos trabajan desde el turno 1 y nadie se va por herirse dos veces."},
+    "cuidados": {"nombre": "Cuidados en casa", "desc": "Tras cada desastre, cada casa que acaba de dañarse recupera 1 vecino (hasta 2 casas por cada médica del pueblo)."},
+    "voluntaria": {"nombre": "Voluntaria", "desc": "Llega una médica. Con dos médicas sanas se evitan más heridos y se atienden más casas."},
+    "granPresa": {"nombre": "Gran presa", "desc": "Maestra de Río domado. Riadas y temporales inundan la cuarta parte y el dique barato no cede nunca."},
+    "blindajeTotal": {"nombre": "Blindaje total", "desc": "Maestra de Todo blindado. Al empezar cada preparación, la casa con más familias sin contrafuerte recibe uno gratis (aguanta un golpe)."},
+    "abundancia": {"nombre": "Abundancia", "desc": "Maestra de Despensa llena. Tras cada desastre, cada granja reforzada sana atrae 2 vecinos nuevos."},
+    "refugioComunal": {"nombre": "Refugio comunal", "desc": "Maestra de Todos al refugio. El refugio tiene 3 plazas más y las casas evacuadas que se dañan se reparan solas al acabar el desastre."},
+    "pronostico": {"nombre": "Pronóstico perfecto", "desc": "Maestra de Golpe justo. Al empezar cada preparación el sondeo se hace solo y gratis; con la obra urgente, la mitad de coste vale en todos los turnos."},
+    "largoPlazo": {"nombre": "Previsión a largo plazo", "desc": "Maestra de Ganar tiempo. Cada preparación tiene un turno más."},
+    "fondo": {"nombre": "Fondo de reconstrucción", "desc": "Maestra de Dejar caer y reconstruir. Las 2 primeras subcontratas de cada preparación son gratis."},
+    "pazSocial": {"nombre": "Paz social", "desc": "Maestra de Comprar paz. Recaudar ya no baja la moral y, tras cada desastre, +8 de moral."},
+    "evacuacionTotal": {"nombre": "Evacuación total", "desc": "Maestra de Nadie se queda fuera. La brigada de rescate mete en el refugio a todas las casas en peligro, aunque no haya plazas (las que no caben vuelven después)."},
+    "hospitalComarcal": {"nombre": "Hospital comarcal", "desc": "Maestra de Siempre en pie. Las casas dañadas sin evacuar ya no bajan la moral."}
+  },
+  "caminos": {
+    "rio": "Río domado", "blindado": "Todo blindado",
+    "despensa": "Despensa llena", "refugio": "Todos al refugio",
+    "golpe": "Golpe justo", "tiempo": "Ganar tiempo",
+    "caer": "Dejar caer y reconstruir", "paz": "Comprar paz",
+    "fuera": "Nadie se queda fuera", "pie": "Siempre en pie"
   },
 
   "eventos": {
@@ -135,6 +187,7 @@
       "piedra": {"l": "Comprar piedra", "d": "+4 piedra por 25 de dinero."},
       "comida": {"l": "Comprar comida", "d": "+6 comida por 20 de dinero."},
       "madera": {"l": "Vender madera", "d": "−4 madera, +30 de dinero."},
+      "verbena": {"l": "Pagar una verbena", "d": "{dinero} de dinero, +{moral} de moral."},
       "nada": {"l": "No comprar nada", "d": "Nada cambia."}},
     "bosqueviejo": {"titulo": "El bosque viejo", "texto": "Un aserradero ofrece dinero por talar uno de los bosques más antiguos del pueblo.",
       "vender": {"l": "Venderlo", "d": "+40 de dinero y +3 madera. Se tala un bosque (+8% riesgo de ladera)."},
@@ -177,6 +230,23 @@
   "log": {
     "sacos": "Los sacos salvan {lugar}.",
     "contrafuerte": "El contrafuerte aguanta el golpe y salva {lugar}.",
+    "contrafuerteQueda": "El contrafuerte doble aguanta el golpe y salva {lugar}; aún aguanta otro.",
+    "hormigon": "El hormigón armado da confianza al pueblo: +{n} de moral.",
+    "bomba": "Las bombas de achique sacan el agua a tiempo y salvan {lugar}.",
+    "molino": "Los molinos de los diques dan +{n} de dinero.",
+    "agradecidos": "Las familias del refugio lo agradecen: +{n} de moral y +{comida} de comida.",
+    "cuidados": "La médica atiende en casa a los vecinos heridos: {n} vuelven a contar.",
+    "feria": "Feria de la cosecha: +{moral} de moral y +{dinero} de dinero.",
+    "mecenazgo": "El mecenazgo del ayuntamiento anima al pueblo: +{n} de moral.",
+    "brigada": "La brigada de rescate lleva al refugio a {n} casa(s) en peligro.",
+    "seguro": "El seguro municipal paga la casa: +{n} de dinero.",
+    "cocina": "La cocina popular reúne al pueblo: +{n} de moral.",
+    "prestamo": "Cuota del préstamo: −{n} de dinero.",
+    "huerta": "Las familias del refugio cuidan la huerta: +{n} de moral.",
+    "refugioComunal": "Los vecinos del refugio arreglan {lugar} al volver.",
+    "abundancia": "La abundancia del campo atrae a {n} vecinos nuevos.",
+    "pazSocial": "Paz social: +{n} de moral.",
+    "prestamoImpago": "No hay dinero para la cuota del préstamo: −{n} de moral.",
     "evacuada": "{lugar} queda dañada, pero su familia está en el refugio: nadie herido.",
     "heridosComa": ", {n} herido{s}",
     "casaDanada": "{lugar} queda dañada{heridos}: la familia sigue en casa, pero se marchan {n} vecinos (−{moral} de moral).",
@@ -462,7 +532,7 @@
       "llegaEn": "Llega en {n} turno{s}",
       "aviso": {"1": "Se acerca algo", "2": "Se acerca algo serio", "3": "Se acerca algo muy fuerte"},
       "intensidad": "Intensidad {puntos} · Precisión {precision}.",
-      "precision": {"1": "baja: puede fallar bastante", "2": "media", "3": "alta"},
+      "precision": {"0": "muy baja: puede fallar mucho", "1": "baja: puede fallar bastante", "2": "media", "3": "alta"},
       "comentario": {
         "sondeo": "Sondeo confirmado: no hay margen de error.",
         "sinObs": "Sin observatorio vamos casi a ojo; el parte puede dar un vuelco.",
@@ -475,7 +545,7 @@
       "conocido": "ya golpeó",
       "intuye": "<b>{nombre} intuye lo que vendrá después:</b> {que}.",
       "precisionFuentes": "<b>Precisión {precision}</b> · Observatorio {obs} · Radar {radar} · Meteoróloga {alc}",
-      "nivel": {"1": "baja", "2": "media", "3": "alta"},
+      "nivel": {"0": "muy baja", "1": "baja", "2": "media", "3": "alta"},
       "seAfina": "La previsión se afina en cada turno: esperar da certeza, pero quita tiempo para preparar.",
       "empezar": "Empezar a preparar"
     },
@@ -535,7 +605,8 @@
       "danados": "Edificios dañados",
       "informe": "Ver informe final",
       "ultimo": "¡Has superado el último desastre de la temporada!",
-      "eligeMejora": "Elige una mejora"
+      "eligeMejora": "Elige una mejora",
+      "maestra": "maestra"
     },
     "evento": {"mientras": "Mientras tanto, en el pueblo…"},
     "temas": {

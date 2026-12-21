@@ -12,9 +12,9 @@
 //   - Terraplén (E): sin familia. Ruinas, solar y terraplén no son edificios.
 // Refugio (H): evacuar lleva a las familias de una casa al refugio hasta que vuelvan; cada desastre
 // allí cuesta más comida (1, 2, 3… por familia). x.evac, x.evacN (desastres pagados), x.evacPagado.
-import { FAMILIAS_POR_CASA, VECINOS_FAMILIA_SE_VA, MORAL_RUINAS, MORAL_FAMILIA_SE_VA, REFUGIO_PLAZAS } from '../data/balance.js';
+import { FAMILIAS_POR_CASA, VECINOS_FAMILIA_SE_VA, MORAL_RUINAS, MORAL_FAMILIA_SE_VA, REFUGIO_PLAZAS, REFUGIO_AMPLIADO, SEGURO_DINERO, COMUNAL_PLAZAS } from '../data/balance.js';
 import { clamp, cheb, cap } from './util.js';
-import { G, T } from './estado.js';
+import { G, T, tiene } from './estado.js';
 import { t } from './i18n.js';
 
 export const RUINAS = 'U', SOLAR = 'V', TERRAPLEN = 'E', REFUGIO = 'H';
@@ -82,6 +82,8 @@ export function aRuinas(i, ev) {
   const habia = x.propia, huespedes = (x.huespedes || []).slice();
   if (x.evac) volverACasa(i);
   ev.push({text: t('log.aRuinas', {lugar: cap(nm)}), kind: 'bad', tiles: [[i, 'ruinas']]});
+  // T-19: el seguro municipal del tesorero paga cada casa que cae en ruinas
+  if (tiene('seguro')) { G.res.dinero += SEGURO_DINERO; ev.push({text: t('log.seguro', {n: SEGURO_DINERO}), kind: 'good'}); }
   huespedes.forEach(o => ev.push(seVaAcogida(i, o)));
   x.t = RUINAS; x.dmg = false; x.contra = false; x.rayo = false; x.propia = false; x.huespedes = []; x.acogidaEn = null;   // el pararrayos cae con la casa (DB-08)
   if (!habia && !huespedes.length) return;
@@ -136,15 +138,19 @@ export function terraplen(i) {
 
 // ---------- el refugio ----------
 export const idxRefugio = () => G.tiles.findIndex(x => x.t === REFUGIO);
-export const refugioOk = () => { const i = idxRefugio(); return i >= 0 && !G.tiles[i].dmg; };
+// T-19: la enfermera puede tener un segundo refugio; las plazas son las de los refugios sanos.
+export const refugioOk = () => G.tiles.some(x => x.t === REFUGIO && !x.dmg);
 export const plazasUsadas = () => G.tiles.reduce((s, x) => s + (x.evac ? familias(x) : 0), 0);
-export const plazasRefugio = () => REFUGIO_PLAZAS + (G.alc === 'enfermera' ? 1 : 0);   // la enfermera: una plaza más
+const plazasUno = () => REFUGIO_PLAZAS + (G.alc === 'enfermera' ? 1 : 0) + (tiene('refugioAmpliado') ? REFUGIO_AMPLIADO : 0) + (tiene('refugioComunal') ? COMUNAL_PLAZAS : 0);   // la enfermera: una plaza más
+export const plazasRefugio = () => plazasUno() * Math.max(1, G.tiles.filter(x => x.t === REFUGIO && !x.dmg).length);
 export const plazasLibres = () => refugioOk() ? plazasRefugio() - plazasUsadas() : 0;
 // DB-01: comida que cuesta meter a las familias de la casa x en el refugio (1 por familia; mitad con agricultor).
 export const costeEntradaRefugio = (x) => { const c = Math.max(1, x ? familias(x) : 1); return G.alc === 'agricultor' ? Math.ceil(c / 2) : c; };
 // Lo que costará en comida el próximo desastre de la casa evacuada i (1, 2, 3… por familia).
 // (con el agricultor, la mitad: comen de los huertos del pueblo)
-const tarifa = (x) => { const c = (x.evacN + 1) * familias(x); return G.alc === 'agricultor' ? Math.ceil(c / 2) : c; };
+// (T-19: con la huerta del refugio del agricultor, quedarse no cuesta comida; con el segundo refugio de la
+// enfermera, no sube de precio: 1 por familia)
+const tarifa = (x) => { if (tiene('huerta')) return 0; const c = (tiene('segundoRefugio') ? 1 : x.evacN + 1) * familias(x); return G.alc === 'agricultor' ? Math.ceil(c / 2) : c; };
 export const costeRefugio = (x) => x.evacPagado ? 0 : tarifa(x);
 
 export function evacuarCasa(i) {
@@ -165,10 +171,10 @@ export function cobrarRefugio(ev) {
     else { volverACasa(i); ev.push({text: t('log.refugioSinComida', {lugar: nombreCasa(i)}), kind: 'bad', tiles: [[i, 'ok']]}); }
   });
 }
-// Si el refugio se daña, todas las familias vuelven a casa.
+// Si el refugio se daña, las familias vuelven a casa (con un segundo refugio sano, sólo las que no caben).
 export function vaciarRefugio(ev) {
   let n = 0;
-  G.tiles.forEach((x, i) => { if (x.evac) { volverACasa(i); n++; } });
+  G.tiles.forEach((x, i) => { if (x.evac && (!refugioOk() || plazasUsadas() > plazasRefugio())) { volverACasa(i); n++; } });
   if (n) ev.push({text: t('log.refugioVacio', {n}), kind: 'cascade'});
 }
 

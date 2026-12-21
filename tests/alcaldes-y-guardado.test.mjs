@@ -114,6 +114,7 @@ test('ingeniera: contrafuerte absorbe un golpe de cualquier causa, coincide con 
   for (let s = 0; s < M; s++) {
     G.tiles = JSON.parse(foto);
     inyectarAzar(mulberry32(7), mulberry32(5000 + s));
+    G.fc.u = [s / M, 0, 0];   // T-19: los blancos de la tormenta salen del sorteo de cada desastre
     const ctx = {dmg: 0, dry: false};
     RESOLVE.riada(2, [], ctx);
     RESOLVE.tormenta(2, [], ctx);

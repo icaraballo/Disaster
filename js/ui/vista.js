@@ -13,7 +13,7 @@ import { t, existe } from '../i18n.js';
 import { G, T, townName, ofName, aytoDown, obsOk, granjasOk, granjasReforzadasOk, availableWorkers, freeWorkers, W } from '../estado.js';
 import { familias, costeRefugio, plazasUsadas, plazasRefugio, refugioOk, idxRefugio } from '../casas.js';
 import { ACTIONS, costLabel, costLabelObra, planObra, construccion, nombreConstruccion } from '../acciones.js';
-import { production, puedeTrabajar } from '../turnos.js';
+import { production, puedeTrabajar, comidaReforzada } from '../turnos.js';
 import { riskMap, tileRisks, tileState } from '../riesgo.js';
 import { retoDelDia, desastresVistos } from '../partida.js';
 import { PROG, unlockedTown, unlockedAlc, unlockedTema } from '../progreso.js';
@@ -321,7 +321,7 @@ function producirHTML() {
   const free = freeWorkers().length;
   const gOk = granjasOk(), bGranja = gOk >= 2 ? 2 : gOk, gRef = granjasReforzadasOk();
   const rindeTalar = 2 + (G.perks.carpinteros ? 1 : 0);
-  const rindeGranja = bGranja > 0 ? bGranja + (G.alc === 'agricultor' ? AGRICULTOR_GRANJA_BONUS : 0) + gRef * GRANJA_REFORZADA_COMIDA : 0;
+  const rindeGranja = bGranja > 0 ? bGranja + (G.alc === 'agricultor' ? AGRICULTOR_GRANJA_BONUS : 0) + gRef * comidaReforzada() : 0;
   const rindeDinero = 15 + (G.alc === 'tesorero' ? TESORERO_RECAUDAR_BONUS : 0);
   const rindeMoral = G.alc === 'tesorero' ? TESORERO_MORAL_RECAUDAR : 2;
   const yields = {talar:puedeTrabajar('talar') ? u('prep.rinde.talar', {n: rindeTalar, ladera: LADERA_TALAR}) : u('prep.rinde.sinBosques'), cantera:u('prep.rinde.cantera', {ladera: LADERA_CANTERA, cantero: LADERA_CANTERO}), granja:u('prep.rinde.granja', {n: rindeGranja, sequia: G.dryFarm && !gRef ? u('prep.rinde.sequia') : ''}), recaudar:u('prep.rinde.recaudar', {dinero: rindeDinero, moral: rindeMoral})};
@@ -422,7 +422,9 @@ function resultHTML() {
   else if (G.idx === TEMPORADA - 1) h += '<div class="goodline">' + u('resultado.ultimo') + '</div><button class="btn" data-go="finish">' + u('resultado.informe') + '</button>';
   else {
     h += '<h3 style="font-size:17px">' + u('resultado.eligeMejora') + '</h3><div style="display:flex;flex-direction:column;gap:8px">';
-    G.result.offers.forEach(p => { h += '<button class="pick-card" data-perk="' + p.id + '"><div class="sw" style="background:' + p.sw + '"></div><div><div class="n">' + t('mejoras.' + p.id + '.nombre') + '</div><div class="dd">' + t('mejoras.' + p.id + '.desc') + '</div></div></button>'; });
+    // T-19: las propias dicen de qué camino son (y si es la maestra, que se gana al completarlo)
+    const etiqueta = (p) => p.alc ? '<div class="muted" style="font-size:11.5px;font-weight:600;color:' + p.sw + '">' + t('caminos.' + p.camino) + (p.maestra ? ' · ' + u('resultado.maestra') : '') + '</div>' : '';
+    G.result.offers.forEach(p => { h += '<button class="pick-card" data-perk="' + p.id + '"><div class="sw" style="background:' + p.sw + '"></div><div>' + etiqueta(p) + '<div class="n">' + t('mejoras.' + p.id + '.nombre') + '</div><div class="dd">' + t('mejoras.' + p.id + '.desc') + '</div></div></button>'; });
     h += '</div>';
   }
   return h;
