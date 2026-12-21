@@ -4,7 +4,7 @@ import { BUILD } from '../data/casillas.js';
 import { SLIDE_MULT } from '../data/desastres.js';
 import { DIQUE_ARRASTRE, DIQUE_BARATO_CEDE, TERRAPLEN_ARRASTRE, PASA_AGUA, VECINOS_CASA_DANADA, MORAL_DANO_CASA, MORAL_DANO_EDIFICIO,
   GRANJA_REFORZADA_MORAL, GRANJA_REFORZADA_SEQUIA, GRANJA_REFORZADA_PLAGA,
-  desanimados, riadaP, temporalP, aludP, deslizamientoP, deslizamientoCasillas, rayosTormenta, focosIncendio } from '../data/balance.js';
+  desanimados, riadaP, temporalP, aludP, deslizamientoP, deslizamientoCasillas, rayosTormenta, focosIncendio, PARARRAYOS_AGUANTA } from '../data/balance.js';
 import { RI, shuffle, pick } from './azar.js';
 import { cap, clamp, nb4, cheb, ao, pl } from './util.js';
 import { COLS, N } from '../data/casillas.js';
@@ -159,8 +159,16 @@ export const RESOLVE = {
     ev.push({text:t('log.tormenta'), kind:'title'});
     const builds = G.tiles.map((x, i) => BUILD.has(x.t) ? i : -1).filter(i => i >= 0);
     shuffle(builds, RI).slice(0, rayosTormenta(I, peligro())).forEach(i => {
-      const prot = G.tiles.some((x, j) => x.rayo && cheb(i, j) <= 1);
-      if (prot) { save('pararrayos'); ev.push({text:t('log.pararrayos', {lugar: tileName(i)}), kind:'good', tiles:[[i,'ok']]}); return; }
+      // T-21: el pararrayos se gasta. Para el rayo el que más aguante le quede; al llegar a
+      // PARARRAYOS_AGUANTA se quema y hay que poner otro.
+      const cubren = G.tiles.map((x, j) => x.rayo && cheb(i, j) <= 1 ? j : -1).filter(j => j >= 0);
+      if (cubren.length) {
+        const pj = cubren.sort((a, b) => (T(a).cargas || 0) - (T(b).cargas || 0) || a - b)[0], px = T(pj);
+        save('pararrayos'); ev.push({text:t('log.pararrayos', {lugar: tileName(i)}), kind:'good', tiles:[[i,'ok']]});
+        px.cargas = (px.cargas || 0) + 1;
+        if (px.cargas >= PARARRAYOS_AGUANTA) { px.rayo = false; px.cargas = 0; ev.push({text:t('log.pararrayosRoto', {lugar: tileName(pj), n: PARARRAYOS_AGUANTA}), kind:'bad', tiles:[[pj,'bolt']]}); }
+        return;
+      }
       ev.push({text:t('log.rayo', {lugar: tileName(i)}), kind:'warn', tiles:[[i,'bolt']]});
       damage(i, 'rayo', ctx).forEach(e => ev.push(e));
     });

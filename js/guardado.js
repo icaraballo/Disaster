@@ -21,6 +21,7 @@ export function migrarGuardado(sobre) {
   g.tiles.forEach(x => {
     if (x.contra === undefined) x.contra = false;
     if (x.reforzada === undefined) x.reforzada = false;
+    if (x.cargas === undefined) x.cargas = 0;   // v12: rayos que ya ha parado el pararrayos
   });
   if (g.sondeoHecho === undefined) g.sondeoHecho = false;
   if (g.eventCtx === undefined) g.eventCtx = g.lastEvent ? {id: g.lastEvent} : null;

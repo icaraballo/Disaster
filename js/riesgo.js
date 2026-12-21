@@ -3,7 +3,7 @@
 // Usa los mismos números que los desastres (data/balance.js).
 import { BUILD, N } from '../data/casillas.js';
 import { SLIDE_MULT } from '../data/desastres.js';
-import { DIQUE_ARRASTRE, DIQUE_BARATO_CEDE, TERRAPLEN_ARRASTRE, PASA_AGUA, FAMILIAS_POR_CASA, riadaP, temporalP, aludP, deslizamientoP, deslizamientoCasillas, rayosTormenta, focosIncendio } from '../data/balance.js';
+import { DIQUE_ARRASTRE, DIQUE_BARATO_CEDE, TERRAPLEN_ARRASTRE, PASA_AGUA, FAMILIAS_POR_CASA, riadaP, temporalP, aludP, deslizamientoP, deslizamientoCasillas, rayosTormenta, focosIncendio, PARARRAYOS_AGUANTA } from '../data/balance.js';
 import { clamp, nb4, cheb } from './util.js';
 import { G, T, town, peligro, healthy } from './estado.js';
 import { detras } from './desastres.js';
@@ -69,7 +69,16 @@ export function riskFor(types, I) {
     if (k === 'tormenta') {
       const bs = G.tiles.map((x, i) => BUILD.has(x.t) ? i : -1).filter(i => i >= 0);
       const p = Math.min(0.95, rayosTormenta(I, peligro()) / bs.length);
-      bs.forEach(i => { if (!G.tiles.some((x, j) => x.rayo && cheb(i, j) <= 1)) add(i, p); });
+      // T-21: un pararrayos casi gastado puede quemarse en mitad de la tormenta. Se compara cuántos
+      // rayos caerán en la zona que cubren los pararrayos de esta casilla con los que aún aguantan.
+      bs.forEach(i => {
+        const cubren = G.tiles.map((x, j) => x.rayo && cheb(i, j) <= 1 ? j : -1).filter(j => j >= 0);
+        if (!cubren.length) { add(i, p); return; }
+        const zona = bs.filter(b => cubren.some(j => cheb(b, j) <= 1)).length;
+        const quedan = cubren.reduce((s, j) => s + PARARRAYOS_AGUANTA - (T(j).cargas || 0), 0);
+        const esperados = p * zona;
+        if (esperados > quedan) add(i, p * (1 - quedan / esperados));
+      });
     }
     if (k === 'alud') {
       const pT = aludP(I, G.res.riesgo, peligro()), cols = {};
@@ -191,7 +200,7 @@ export function tileState(i) {
   if (x.reforzada) s.push({text: t('estado.granjaReforzada')});
   if (x.dique) s.push({text: x.t === 'M' ? t('estado.escollera') : t(x.cheap ? 'estado.diqueBarato' : 'estado.dique')});
   if (x.sacos) s.push({text: t('estado.sacos')});
-  if (x.rayo) s.push({text: t('estado.pararrayos')});
+  if (x.rayo) { const n = PARARRAYOS_AGUANTA - (x.cargas || 0); s.push({text: t('estado.pararrayos', {n, rayos: n === 1 ? 'rayo' : 'rayos'})}); }
   if (x.muro) s.push({text: t('estado.muro')});
   if (x.evac) s.push({text: costeRefugio(x) ? t('estado.refugioCoste', {n: costeRefugio(x)}) : t('estado.refugioPagado')});
   if (x.t === REFUGIO) s.push({text: t('estado.plazas', {n: plazasUsadas(), total: plazasRefugio()})});

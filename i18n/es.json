@@ -52,7 +52,7 @@
 
   "alcaldes": {
     "ingeniera": {"nombre": "Begoña", "titulo": "La ingeniera", "desc": "Diques, escolleras y muros cuestan 1 piedra menos, y empieza con +2 piedra. Puede construir contrafuertes sobre edificios, pero reparar casas y ruinas le cuesta +1 madera."},
-    "agricultor": {"nombre": "Patxi", "titulo": "El agricultor", "desc": "En la granja cada persona da +3 comida, empieza con +20 comida, las plagas hacen la mitad y el refugio gasta la mitad de comida. Puede reforzar granjas, pero talar da −1 madera."},
+    "agricultor": {"nombre": "Patxi", "titulo": "El agricultor", "desc": "En la granja cada persona da +3 comida, empieza con +20 comida, las plagas hacen la mitad y el refugio gasta la mitad de comida. Puede reforzar granjas."},
     "meteorologa": {"nombre": "Garazi", "titulo": "La meteoróloga", "desc": "Previsión un nivel más precisa y ves qué viene en el desastre siguiente. Puede hacer un sondeo para confirmar el desastre al 100%, pero diques, muros y refugio cuestan +1 material.", "desbloqueo": "Supera 10 desastres en total"},
     "tesorero": {"nombre": "Txomin", "titulo": "El tesorero", "desc": "Empieza con +35 de dinero, recaudar da +8 más y los sacos y pararrayos son más baratos. Puede subcontratar reparaciones, reconstrucciones y terraplenes solo con dinero, pero empieza con 62% de moral y recaudar baja el doble.", "desbloqueo": "Gana una temporada"},
     "enfermera": {"nombre": "Arantxa", "titulo": "La enfermera", "desc": "El refugio tiene 4 plazas y cuesta menos construirlo. Los heridos vuelven en el turno 2 y las casas dañadas causan 1 herido menos. Puede hacer evacuaciones rápidas sin gastar trabajadores, pero diques, muros y pararrayos son más caros.", "desbloqueo": "Termina 3 temporadas"}
@@ -87,7 +87,7 @@
     "dique": {"nombre": "Dique / escollera", "desc": "Toca un tramo de río (dique) o de mar (escollera). Frena el agua ahí, pero en el río la empuja río abajo."},
     "sacos": {"nombre": "Sacos", "desc": "Toca un edificio, unas ruinas o un solar. Lo protege de una inundación y, en ruinas o solar, tapa el agujero (los sacos se gastan)."},
     "cortafuegos": {"nombre": "Cortafuegos", "desc": "Toca un bosque. Lo tala: el fuego no pasa por ahí y ganas +2 madera, pero la tierra se sujeta peor (+5% riesgo de ladera)."},
-    "pararrayos": {"nombre": "Pararrayos", "desc": "Toca un edificio. Protege de rayos esa casilla y las de alrededor."},
+    "pararrayos": {"nombre": "Pararrayos", "desc": "Toca un edificio. Protege de rayos esa casilla y las de alrededor. Aguanta 3 rayos y se quema: luego hay que poner otro."},
     "muro": {"nombre": "Muro", "desc": "Toca una ladera o un nevero. Ladera: −15% de riesgo de deslizamiento. Nevero: frena los aludes que salen o pasan por ahí."},
     "evacuar": {"nombre": "Evacuar", "desc": "Toca una casa con familia: va al refugio y se queda hasta que la mandes a casa. Mientras esté allí, si su casa se daña, nadie resulta herido. El primer desastre cuesta 1 de comida por familia; el siguiente, 2; luego 3…"},
     "volverCasa": {"nombre": "Volver a casa", "desc": "Toca una casa evacuada: su familia sale del refugio y deja la plaza libre."},
@@ -223,6 +223,7 @@
     "sinArboles": "Sin árboles, la tierra se sujeta peor: +{n}% de riesgo de deslizamiento.",
     "tormenta": "¡Tormenta eléctrica! Empiezan a caer rayos.",
     "pararrayos": "Un pararrayos desvía el rayo que iba a {lugar}.",
+    "pararrayosRoto": "El pararrayos de {lugar} se quema tras parar {n} rayos. Hay que poner otro.",
     "rayo": "Cae un rayo sobre {lugar}.",
     "alud": "¡Alud! La nieve acumulada se suelta de las cumbres.",
     "muroNevero": "El muro del nevero retiene la nieve.",
@@ -298,7 +299,7 @@
     "dique": "Con dique",
     "diqueBarato": "Con dique (barato)",
     "sacos": "Con sacos",
-    "pararrayos": "Con pararrayos",
+    "pararrayos": "Con pararrayos (aguanta {n} {rayos} más)",
     "muro": "Con muro",
     "evacuada": "En el refugio",
     "refugioCoste": "En el refugio · el próximo desastre: {n} de comida",
@@ -497,9 +498,9 @@
       "tuGente": "Tu gente",
       "producir": "Producir · toca la mitad derecha para subir, la izquierda para bajar",
       "rinde": {
-        "talar": "+{n} madera c/u · ladera +4%",
+        "talar": "+{n} madera c/u · ladera +{ladera}%",
         "sinBosques": "No quedan bosques que talar",
-        "cantera": "+1 piedra c/u · ladera +6%",
+        "cantera": "+1 piedra c/u · ladera +{ladera}% (+{cantero}% el cantero)",
         "granja": "+{n} comida c/u{sequia}",
         "sequia": " (½ por sequía)",
         "recaudar": "+{dinero} dinero c/u · −{moral} moral"

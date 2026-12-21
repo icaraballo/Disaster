@@ -137,11 +137,11 @@ test('enfermera: refugio de 4 plazas más barato, evacuacionRapida sin gastar pe
   assert.equal(vecino.inj, 0, 'atiende al vecino herido de esa casa');
 });
 
-test('agricultor: talar da −1 madera y granjaReforzada da +2 comida y protege en sequía y plaga', () => {
+test('agricultor: talar da lo normal (v12) y granjaReforzada da +2 comida y protege en sequía y plaga', () => {
   preparar('agricultor');
   const peon = G.workers.find(w => w.of === 'peon');
   G.alloc.talar = [peon.id];
-  assert.equal(production().madera, 1, 'defecto: talar da 1 de madera de base');
+  assert.equal(production().madera, 2, 'v12: sin el defecto de madera, talar da 2 de base');
   G.alloc.talar = [];
 
   G.alloc.granja = [peon.id];

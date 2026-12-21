@@ -23,6 +23,9 @@ ladera, mejoras según la partida…), hay un alcalde neutro para comparar (`npm
 talar sin bosques, el albañil gastado en obras sin material, el dique barato que dejaba de poder
 ceder, el mapa de riesgo, algunos textos y el parte que delataba los desastres dobles. Quien llega
 herido a un desastre ya no protege.
+Desde el 21-12 (v12) la dificultad está rehecha: tormentas más pequeñas (ya no arrasan el pueblo en
+el primer desastre), el **pararrayos se gasta** (aguanta 3 rayos), talar y picar piedra debilitan más
+la ladera y los desastres dobles respetan el carácter de cada pueblo.
 
 ## Cómo se juega
 

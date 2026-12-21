@@ -42,7 +42,7 @@ export const ACTIONS = {
   cortafuegos:{cuad:1, cost:()=>({}), valid:(x)=>x.t==='B',
     apply:(x)=>{ x.t='X'; G.res.madera+=2; G.res.riesgo=clamp(G.res.riesgo+5,0,95); }},
   pararrayos:{cuad:1, cost:()=>({madera:2, dinero: G.alc === 'tesorero' ? TESORERO_RAYO_DINERO : (15 + (G.alc === 'enfermera' ? ENFERMERA_RAYO_EXTRA : 0))}), valid:(x)=>BUILD.has(x.t) && !x.rayo,
-    apply:(x)=>{ x.rayo=true; }},
+    apply:(x)=>{ x.rayo=true; x.cargas=0; }},
   muro:{cuad:2, cost:()=>({piedra: Math.max(0, 2 + extraMuroPiedra()), madera:2}), valid:(x)=>(x.t==='L'||x.t==='S') && !x.muro,
     apply:(x)=>{ x.muro=true; if (x.t==='L') G.res.riesgo=clamp(G.res.riesgo-15,0,95); }},
   // evacuar (DB-01): 1 comida por familia al entrar (mitad con agricultor); se queda hasta que vuelva

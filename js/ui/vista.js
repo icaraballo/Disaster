@@ -6,8 +6,8 @@ import { DIS } from '../../data/desastres.js';
 import { OFICIOS, JOBS } from '../../data/gente.js';
 import { BUILD, BG, ICON } from '../../data/casillas.js';
 import { TEMPORADA, VECINOS_MINIMOS, MEDALLA_PLATA, MEDALLA_ORO, MEMORIA_BONUS,
-  AGRICULTOR_GRANJA_BONUS, AGRICULTOR_TALAR_MENOS, GRANJA_REFORZADA_COMIDA,
-  TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR } from '../../data/balance.js';
+  AGRICULTOR_GRANJA_BONUS, GRANJA_REFORZADA_COMIDA,
+  TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR, LADERA_TALAR, LADERA_CANTERA, LADERA_CANTERO } from '../../data/balance.js';
 import { cap, esc, ao, pl, todayKey } from '../util.js';
 import { t, existe } from '../i18n.js';
 import { G, T, townName, ofName, aytoDown, obsOk, granjasOk, granjasReforzadasOk, availableWorkers, freeWorkers, W } from '../estado.js';
@@ -320,11 +320,11 @@ function producirHTML() {
   let h = '<div class="jobs">';
   const free = freeWorkers().length;
   const gOk = granjasOk(), bGranja = gOk >= 2 ? 2 : gOk, gRef = granjasReforzadasOk();
-  const rindeTalar = 2 - (G.alc === 'agricultor' ? AGRICULTOR_TALAR_MENOS : 0) + (G.perks.carpinteros ? 1 : 0);
+  const rindeTalar = 2 + (G.perks.carpinteros ? 1 : 0);
   const rindeGranja = bGranja > 0 ? bGranja + (G.alc === 'agricultor' ? AGRICULTOR_GRANJA_BONUS : 0) + gRef * GRANJA_REFORZADA_COMIDA : 0;
   const rindeDinero = 15 + (G.alc === 'tesorero' ? TESORERO_RECAUDAR_BONUS : 0);
   const rindeMoral = G.alc === 'tesorero' ? TESORERO_MORAL_RECAUDAR : 2;
-  const yields = {talar:puedeTrabajar('talar') ? u('prep.rinde.talar', {n: rindeTalar}) : u('prep.rinde.sinBosques'), cantera:u('prep.rinde.cantera'), granja:u('prep.rinde.granja', {n: rindeGranja, sequia: G.dryFarm && !gRef ? u('prep.rinde.sequia') : ''}), recaudar:u('prep.rinde.recaudar', {dinero: rindeDinero, moral: rindeMoral})};
+  const yields = {talar:puedeTrabajar('talar') ? u('prep.rinde.talar', {n: rindeTalar, ladera: LADERA_TALAR}) : u('prep.rinde.sinBosques'), cantera:u('prep.rinde.cantera', {ladera: LADERA_CANTERA, cantero: LADERA_CANTERO}), granja:u('prep.rinde.granja', {n: rindeGranja, sequia: G.dryFarm && !gRef ? u('prep.rinde.sequia') : ''}), recaudar:u('prep.rinde.recaudar', {dinero: rindeDinero, moral: rindeMoral})};
   JOBS.forEach(k => {
     const n = t('trabajos.' + k), who = G.alloc[k].map(id => W(id).name).join(', '), cnt = G.alloc[k].length;
     h += '<div class="job' + (cnt ? ' on' : '') + (k === 'talar' || k === 'cantera' ? ' danger' : '') + '"><div class="n">' + n + '</div><div class="y">' + yields[k] + '</div><div class="who">' + esc(who) + '</div><b class="cnt">' + cnt + '</b>'

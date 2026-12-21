@@ -38,7 +38,7 @@ export function newGame(opts) {
   setG({
     daily: daily || null, town: townKey, alc,
     phase:'forecast', idx:0, turn:1, maxTurns:3,
-    tiles: TOWNS[townKey].map.join('').split('').map(x => ({t:x, dmg:false, dique:false, cheap:false, sacos:false, rayo:false, muro:false, evac:false, contra:false, reforzada:false, ...(x === 'C' ? {propia:true, huespedes:[]} : {})})),
+    tiles: TOWNS[townKey].map.join('').split('').map(x => ({t:x, dmg:false, dique:false, cheap:false, sacos:false, rayo:false, cargas:0, muro:false, evac:false, contra:false, reforzada:false, ...(x === 'C' ? {propia:true, huespedes:[]} : {})})),
     res:{pop:40, heridos:0, moral:moralIni, dinero:60, madera:4, piedra:3, comida:12, riesgo:10},
     workers:[], nextId:1,
     alloc:{talar:[], cantera:[], granja:[], recaudar:[]}, busy:[], sel:null, msg:'', insp:null, heat:false,
@@ -63,8 +63,16 @@ export function newGame(opts) {
     let types;
     if (pairs.length && RS() < comboP) {
       const prevKey = prev.length === 2 ? prev.slice().sort().join('+') : '';
-      const candPairs = pairs.length > 1 && prevKey ? pairs.filter(p => p.slice().sort().join('+') !== prevKey) : pairs;
-      types = pick(candPairs.length ? candPairs : pairs).slice();
+      let candPairs = pairs.length > 1 && prevKey ? pairs.filter(p => p.slice().sort().join('+') !== prevKey) : pairs;
+      if (!candPairs.length) candPairs = pairs;
+      // T-21: la pareja sale según los pesos del pueblo (con su enfriamiento), no al azar uniforme; y
+      // el último desastre nunca es plaga + sequía, que no daña ningún edificio.
+      const final = i === TEMPORADA - 1, peso = {};
+      candPairs.forEach(p => {
+        if (final && p.includes('plaga') && p.includes('sequia')) return;
+        peso[p.join('+')] = pool[p[0]] * pool[p[1]] * Math.pow(ENFRIAMIENTO_DESASTRE, (veces[p[0]] || 0) + (veces[p[1]] || 0));
+      });
+      types = (Object.keys(peso).length ? wpick(peso) : pick(candPairs).join('+')).split('+');
     } else {
       const poolEff = {};
       for (const k in pool) {

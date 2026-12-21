@@ -1,6 +1,6 @@
 // Producción y paso de turnos de la preparación. Sin pantalla.
 import { clamp } from './util.js';
-import { AGRICULTOR_GRANJA_BONUS, AGRICULTOR_TALAR_MENOS, GRANJA_REFORZADA_COMIDA,
+import { AGRICULTOR_GRANJA_BONUS, GRANJA_REFORZADA_COMIDA, LADERA_TALAR, LADERA_CANTERA, LADERA_CANTERO,
   TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR, TESORERO_MORAL_COMERCIANTE } from '../data/balance.js';
 import { G, W, granjasOk, granjasReforzadasOk, freeWorkers, cleanAlloc, hasType } from './estado.js';
 import { rankJob } from './acciones.js';
@@ -11,9 +11,10 @@ import { t } from './i18n.js';
 // Lo que producirá este turno el reparto actual.
 export function production() {
   const r = {madera:0, piedra:0, comida:0, dinero:0, moral:0, riesgo:0};
-  const baseTalar = 2 - (G.alc === 'agricultor' ? AGRICULTOR_TALAR_MENOS : 0);
-  if (puedeTrabajar('talar')) G.alloc.talar.forEach(id => { const w = W(id); r.madera += baseTalar + (w.of==='lenador'?2:0) + (G.perks.carpinteros?1:0); r.riesgo += 4; });
-  G.alloc.cantera.forEach(id => { const w = W(id); r.piedra += 1 + (w.of==='cantero'?1:0); r.riesgo += w.of==='cantero'?3:6; });
+  // v12: el agricultor ya no saca 1 de madera menos (con el pararrayos que se gasta le hundía; T-19 le dará otro defecto)
+  const baseTalar = 2;
+  if (puedeTrabajar('talar')) G.alloc.talar.forEach(id => { const w = W(id); r.madera += baseTalar + (w.of==='lenador'?2:0) + (G.perks.carpinteros?1:0); r.riesgo += LADERA_TALAR; });
+  G.alloc.cantera.forEach(id => { const w = W(id); r.piedra += 1 + (w.of==='cantero'?1:0); r.riesgo += w.of==='cantero'?LADERA_CANTERO:LADERA_CANTERA; });
   const g = granjasOk(), base = g >= 2 ? 2 : g, ref = granjasReforzadasOk();
   G.alloc.granja.forEach(id => {
     const w = W(id);
