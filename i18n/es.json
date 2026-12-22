@@ -288,6 +288,10 @@
     "obsDanado": "El observatorio queda dañado: la previsión pierde precisión.",
     "diqueCede1": "Un dique barato cede. El constructor ambulante ya se ha ido…",
     "diqueCedeN": "Ceden {n} diques baratos. El constructor ambulante ya se ha ido…",
+    "diqueRoto1": "El agua viene con tanta fuerza que se lleva un dique.",
+    "diqueRotoN": "El agua viene con tanta fuerza que se lleva {n} diques.",
+    "escolleraRota1": "Las olas rompen una escollera.",
+    "escolleraRotaN": "Las olas rompen {n} escolleras.",
     "dique1": "El dique aguanta, pero empujan el agua río abajo.",
     "diqueN": "Los {n} diques aguantan, pero empujan el agua río abajo.",
     "escollera1": "La escollera aguanta las olas.",
@@ -353,7 +357,7 @@
     "R": "Riada: puede inundar las casillas de al lado.",
     "Rtramo": "Tramo {pos} de {total} (de arriba abajo). Un dique río arriba empuja más agua hacia aquí.",
     "M": "Temporal: las olas pueden entrar en las casillas de al lado.",
-    "contrafuerte": "Contrafuerte: absorberá el próximo golpe sin dañarse.",
+    "contrafuerte": "Contrafuerte: aguanta {n} golpe{s} más sin dañarse.",
     "cercaRio": "Riada: está junto al río.",
     "cercaMar": "Temporal: está junto al mar.",
     "cercaFuego": "Incendio: tiene bosque o prado al lado.",
@@ -376,7 +380,7 @@
 
   "estado": {
     "danado": "Dañado",
-    "contrafuerte": "Con contrafuerte",
+    "contrafuerte": "Con contrafuerte (aguanta {n} golpe{s})",
     "granjaReforzada": "Granja reforzada",
     "escollera": "Con escollera",
     "dique": "Con dique",
@@ -450,7 +454,7 @@
       "modoPrueba": "Modo prueba: todo desbloqueado"
     },
     "reglas": {
-      "aviso": "<b>Aviso:</b> el observatorio te dice qué puede venir, con probabilidades que pueden fallar. La previsión se afina en cada turno de la preparación; el observatorio, el radar y la meteoróloga la hacen más precisa. Desde el desastre 5 pueden llegar dos a la vez, y el último siempre es doble.",
+      "aviso": "<b>Aviso:</b> el observatorio te dice qué puede venir, con probabilidades que pueden fallar. La previsión se afina en cada turno de la preparación; el observatorio, el radar y la meteoróloga la hacen más precisa. Desde el desastre 5 pueden llegar dos a la vez, y el último es el <b>jefe</b> del pueblo, que ves desde el principio.",
       "prep": "<b>Preparación:</b> 3 turnos. Cada turno repartes a tu gente entre <b>producir</b> (talar, cantera, granja, recaudar) y <b>construir</b> sobre el mapa. Cada persona tiene un oficio que la hace mejor en algo.",
       "ojo": "<b>Ojo:</b> talar y sacar piedra debilitan la ladera. Los diques empujan el agua río abajo. Nada es gratis.",
       "impacto": "<b>Impacto:</b> ves qué aguanta. Si se daña la casa de alguien de tu gente, puede acabar herido. Si le vuelve a pasar, se marcha.",
@@ -497,6 +501,7 @@
       "constructor": "El constructor ambulante está aquí: diques y escolleras a 1 piedra (pueden ceder).",
       "heridos": "Herid{a}: {nombres} (no trabajan en esta preparación).",
       "heridosEnfermera": "Herid{a}: {nombres} (vuelven en el turno 2).",
+      "heridosTrabajan": "Herid{a}: {nombres} (sin dejar de trabajar).",
       "desanimado": "{nombre} está desanimad{a} por la baja moral y no trabajará en esta preparación.",
       "desanimados": "{nombres} están desanimados por la baja moral y no trabajarán en esta preparación.",
       "refugio": "En el refugio: {n} de {total} familias. El próximo desastre costará {comida} de comida; cada uno cuesta más que el anterior.",

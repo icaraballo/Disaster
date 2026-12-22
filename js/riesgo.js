@@ -4,8 +4,8 @@
 import { BUILD, N } from '../data/casillas.js';
 import { SLIDE_MULT } from '../data/desastres.js';
 import { DIQUE_ARRASTRE, DIQUE_BARATO_CEDE, TERRAPLEN_ARRASTRE, PASA_AGUA, FAMILIAS_POR_CASA, riadaP, temporalP, aludP, deslizamientoP, deslizamientoCasillas, rayosTormenta, focosIncendio, PARARRAYOS_AGUANTA } from '../data/balance.js';
-import { clamp, nb4, cheb } from './util.js';
-import { G, T, town, peligro, healthy, tiene, blancosTormenta, jefeMod } from './estado.js';
+import { clamp, nb4, cheb, pl } from './util.js';
+import { G, T, town, peligro, healthy, tiene, blancosTormenta, jefeMod, golpesContra } from './estado.js';
 import { detras, aguantePararrayos, presa, presaSujeta } from './desastres.js';
 import { RUINAS, SOLAR, TERRAPLEN, REFUGIO, familias, elegirAcogida, nombreCasa, plazasUsadas, plazasRefugio, costeRefugio } from './casas.js';
 import { REFUGIO_PLAZAS } from '../data/balance.js';
@@ -129,7 +129,7 @@ export function riskFor(types, I) {
   return fuentes.map((fs, i) => {
     if (!fs.length) return 0;
     // (y la casa evacuada con casas tapiadas, otro golpe más)
-    const aguanta = (T(i).contra === true ? 1 : (T(i).contra || 0)) + (T(i).t === 'C' && T(i).evac && tiene('casasTapiadas') ? 1 : 0);
+    const aguanta = golpesContra(T(i)) + (T(i).t === 'C' && T(i).evac && tiene('casasTapiadas') ? 1 : 0);
     let dist = [1];   // dist[k] = probabilidad de recibir k golpes
     fs.forEach(p => { const nd = new Array(dist.length + 1).fill(0); dist.forEach((v, k) => { nd[k] += v * (1 - p); nd[k + 1] += v * p; }); dist = nd; });
     return clamp(dist.slice(aguanta + 1).reduce((s, v) => s + v, 0), 0, 1);
@@ -169,7 +169,7 @@ export function tileRisks(i) {
   }
   if (x.t === 'M') out.push(['warn', t('riesgos.M')]);
   if (BUILD.has(x.t)) {
-    if (x.contra) out.push(['good', t('riesgos.contrafuerte')]);
+    if (x.contra) out.push(['good', t('riesgos.contrafuerte', {n: golpesContra(x), s: pl(golpesContra(x))})]);
     if (nearRiver) out.push(['bad', t('riesgos.cercaRio')]);
     if (nearSea) out.push(['bad', t('riesgos.cercaMar')]);
     if (nearFire) out.push(['warn', t('riesgos.cercaFuego')]);
@@ -206,7 +206,7 @@ const tileNameCorto = (j) => T(j).t === 'C' ? nombreCasa(j) : (['A','G','O','W',
 export function tileState(i) {
   const x = T(i), s = [];
   if (x.dmg) s.push({text: t('estado.danado'), bad: true});
-  if (x.contra) s.push({text: t('estado.contrafuerte')});
+  if (x.contra) s.push({text: t('estado.contrafuerte', {n: golpesContra(x), s: pl(golpesContra(x))})});
   if (x.reforzada) s.push({text: t('estado.granjaReforzada')});
   if (x.dique) s.push({text: x.t === 'M' ? t('estado.escollera') : t(x.cheap ? 'estado.diqueBarato' : 'estado.dique')});
   if (x.sacos) s.push({text: t('estado.sacos')});

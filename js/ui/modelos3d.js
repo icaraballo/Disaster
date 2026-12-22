@@ -176,9 +176,11 @@ export function crearModelos(THREE) {
       }
     }
     if (e.muro) add(malla(caja(0.9, 0.26, 0.13), mat(0x8E8A84), 0, h + 0.13, 0.22));
-    if (e.contra) {   // contrafuertes de piedra adosados a las esquinas del edificio
+    if (e.contra) {   // contrafuertes en las esquinas (más gordos si aguantan 2 golpes) y un escudo con los golpes que quedan
+      const g2 = e.contra > 1 ? 1.5 : 1;
+      const esc = escudo(e.contra); esc.position.set(0, h + 0.7, 0); add(esc);   // centrado sobre el tejado, para que se sepa de quién es
       [[-0.31, -0.27, 0.22], [0.31, -0.27, -0.22], [-0.31, 0.27, 0.22], [0.31, 0.27, -0.22]].forEach(([x, z, rz]) => {
-        add(malla(caja(0.1, 0.24, 0.1), mat(0x5E6E7E), x, h + 0.11, z, { rz }));
+        add(malla(caja(0.1, 0.24, 0.1), mat(0x5E6E7E), x, h + 0.11, z, { rz, sx: g2, sy: 1 + (g2 - 1) * 0.5, sz: g2 }));
       });
     }
     if (e.sacos) for (let k = 0; k < 4; k++) add(malla(esfera(0.07, 6, 4), mat(0xB99662), -0.3 + k * 0.2, h + 0.04 + (k % 2) * 0.06, 0.36 - (k % 2) * 0.05, { sy: 0.7, sz: 1.2 }));
@@ -237,6 +239,22 @@ export function crearModelos(THREE) {
     }
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturas.get(k), depthTest: false, transparent: true }));
     s.scale.set(0.8, 0.4, 1); s.renderOrder = 10;
+    return s;
+  }
+
+  // v15: escudo con los golpes que le quedan al contrafuerte. No recibe toques (los recibe la casilla).
+  function escudo(n) {
+    const k = 'escudo' + n;
+    if (!texturas.has(k)) {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 72;
+      const x = c.getContext('2d');
+      x.beginPath(); x.moveTo(32, 4); x.lineTo(59, 13); x.lineTo(59, 36); x.quadraticCurveTo(57, 57, 32, 68); x.quadraticCurveTo(7, 57, 5, 36); x.lineTo(5, 13); x.closePath();
+      x.fillStyle = n > 1 ? '#2F5F8A' : '#5E6E7E'; x.fill(); x.lineWidth = 5; x.strokeStyle = '#fff'; x.stroke();
+      x.fillStyle = '#fff'; x.font = '700 40px Rubik, Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 32, 36);
+      const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; texturas.set(k, tx);
+    }
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturas.get(k), depthTest: false, transparent: true }));
+    s.scale.set(0.36, 0.405, 1); s.renderOrder = 9; s.raycast = () => {};
     return s;
   }
 

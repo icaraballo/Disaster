@@ -20,7 +20,7 @@ import { RI, shuffle, pick } from './azar.js';
 import { cap, clamp, nb4, cheb, ao, pl } from './util.js';
 import { COLS, N } from '../data/casillas.js';
 import { RUINAS, SOLAR, TERRAPLEN, REFUGIO, familias, aRuinas, finDeImpacto, fotoInicio, nombreCasa, cobrarRefugio, vaciarRefugio, plazasLibres, evacuarCasa } from './casas.js';
-import { G, T, town, peligro, aytoIdx, aytoDown, aljibeOk, granjasReforzadasOk, healthy, ofName, tiene, nSanos, blancosTormenta, jefe, jefeMod } from './estado.js';
+import { G, T, town, peligro, aytoIdx, aytoDown, aljibeOk, granjasReforzadasOk, healthy, ofName, tiene, nSanos, blancosTormenta, jefe, jefeMod, golpesContra } from './estado.js';
 import { riskFor } from './riesgo.js';
 
 // T-19: lo que aguanta un pararrayos (con la herrería, un rayo más) y las médicas que cuentan (como mucho 2).
@@ -56,8 +56,8 @@ export function damage(i, cause, ctx) {
   }
   if (x.contra) {
     // T-19: el contrafuerte doble aguanta 2 golpes (x.contra = golpes que le quedan); el hormigón da moral
-    const queda = (x.contra === true ? 1 : x.contra) - 1; x.contra = queda > 0 ? queda : false; save('contrafuerte');
-    const out = [{text:t(queda > 0 ? 'log.contrafuerteQueda' : 'log.contrafuerte', {lugar: nm}), kind:'good', tiles:[[i,'ok']]}];
+    const queda = golpesContra(x) - 1; x.contra = queda > 0 ? queda : false; save('contrafuerte');
+    const out = [{text:t(queda > 0 ? 'log.contrafuerteQueda' : 'log.contrafuerte', {lugar: nm}), kind:'good', tiles:[[i,'ok']], contra:[i, queda]}];
     if (tiene('hormigon')) { r.moral = clamp(r.moral + HORMIGON_MORAL, 0, 100); out.push({text:t('log.hormigon', {n: HORMIGON_MORAL}), kind:'good'}); }
     return out;
   }
@@ -108,7 +108,7 @@ function waterFlood(srcList, p0, cause, ev, ctx, isRiver) {
   // T-19: con el dique escalonado de la ingeniera, el dique no empuja el agua río abajo
   const arrastre = tiene('escalonado') ? 0 : DIQUE_ARRASTRE;
   ctx.bombas = BOMBAS_SALVAN;
-  let carry = 0, arriba = false; const flooded = new Set(), held = [], failed = [], tapados = [], frena = new Set(), pasa = [];
+  let carry = 0, arriba = false; const flooded = new Set(), held = [], failed = [], rotos = [], tapados = [], frena = new Set(), pasa = [];
   // el agua llega a la casilla n desde s: se inunda y, si son ruinas o un solar, puede seguir
   const m = jefeMod();
   const llega = (s, n) => {
@@ -129,8 +129,8 @@ function waterFlood(srcList, p0, cause, ev, ctx, isRiver) {
   for (const s of srcList) {
     const x = T(s);
     // (jefe «mar de fondo»: las escolleras pueden ceder)
-    if (x.dique && isRiver && m.diqueCede && RI() < m.diqueCede) { x.dique = false; x.cheap = false; failed.push(s); }
-    if (x.dique && !isRiver && m.escolleraCede && RI() < m.escolleraCede) { x.dique = false; x.cheap = false; failed.push(s); }
+    if (x.dique && isRiver && m.diqueCede && RI() < m.diqueCede) { x.dique = false; x.cheap = false; rotos.push(s); }
+    if (x.dique && !isRiver && m.escolleraCede && RI() < m.escolleraCede) { x.dique = false; x.cheap = false; rotos.push(s); }
     if (x.dique && x.cheap && !tiene('granPresa') && RI() < DIQUE_BARATO_CEDE) { x.dique = false; x.cheap = false; failed.push(s); }
     if (x.dique) { if (isRiver) carry += p0 * arrastre; held.push(s); arriba = isRiver && tiene('escalonado'); continue; }
     // T-19: el dique escalonado frena también el tramo de río siguiente
@@ -144,6 +144,12 @@ function waterFlood(srcList, p0, cause, ev, ctx, isRiver) {
     });
   }
   if (failed.length) ev.push({text:failed.length === 1 ? t('log.diqueCede1') : t('log.diqueCedeN', {n: failed.length}), kind:'bad', tiles:failed.map(i => [i,'dmg'])});
+  // v15: los que rompe el jefe no son «baratos»: tienen su propio texto
+  if (rotos.length) {
+    const n = rotos.length;
+    const text = isRiver ? (n === 1 ? t('log.diqueRoto1') : t('log.diqueRotoN', {n})) : (n === 1 ? t('log.escolleraRota1') : t('log.escolleraRotaN', {n}));
+    ev.push({text, kind:'bad', tiles:rotos.map(i => [i,'dmg'])});
+  }
   if (held.length) {
     save(isRiver ? 'dique' : 'escollera', held.length);
     const clave = (isRiver ? 'log.dique' : 'log.escollera') + (held.length === 1 ? '1' : 'N');
@@ -289,7 +295,7 @@ export const RESOLVE = {
 // para que la vista los vaya contando. G.phase pasa a 'impact'.
 export function startImpact() {
   G.snap = JSON.parse(JSON.stringify(G.res));
-  G.snapTiles = G.tiles.map(x => ({t:x.t, dmg:x.dmg, fam:familias(x), contra:!!x.contra, reforzada:!!x.reforzada}));
+  G.snapTiles = G.tiles.map(x => ({t:x.t, dmg:x.dmg, fam:familias(x), contra:golpesContra(x), reforzada:!!x.reforzada}));
   const inicio = fotoInicio();
   G.res.heridos = 0;
   // DB-10 (decidido con Iñigo el 21-12): la herida dura también el desastre. Quien llega herido no

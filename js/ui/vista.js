@@ -10,7 +10,7 @@ import { TEMPORADA, VECINOS_MINIMOS, MEDALLA_PLATA, MEDALLA_ORO, MEMORIA_BONUS,
   TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR, LADERA_TALAR, LADERA_CANTERA, LADERA_CANTERO } from '../../data/balance.js';
 import { cap, esc, ao, pl, todayKey } from '../util.js';
 import { t, existe } from '../i18n.js';
-import { G, T, townName, ofName, aytoDown, obsOk, granjasOk, granjasReforzadasOk, availableWorkers, freeWorkers, W, jefe } from '../estado.js';
+import { G, T, townName, ofName, aytoDown, obsOk, granjasOk, granjasReforzadasOk, availableWorkers, freeWorkers, W, jefe, contraVisto, heridosTrabajan } from '../estado.js';
 import { familias, costeRefugio, plazasUsadas, plazasRefugio, refugioOk, idxRefugio } from '../casas.js';
 import { ACTIONS, costLabel, costLabelObra, planObra, construccion, nombreConstruccion } from '../acciones.js';
 import { production, puedeTrabajar, comidaReforzada } from '../turnos.js';
@@ -21,6 +21,7 @@ import { TEMAS } from '../../data/temas.js';
 import { AJUSTES, temaVisible } from './temas.js';
 import { leerResumenGuardado, falloGuardado } from '../guardado.js';
 import { CAPS } from '../ranking.js';
+import { VERSION } from '../../data/novedades.js';
 import { lineChart, barChart } from './graficos.js';
 
 // Estado de la pantalla (no es de la partida): qué pantalla, reglas desplegadas, elección en «Nueva temporada».
@@ -72,7 +73,8 @@ function mapHTML(mode) {
     const label = canPick ? ' aria-label="' + u('mapa.accionAqui', {accion: nombreConstruccion(construccion(G.sel, x))}) + '"' : ' aria-label="' + t('casillas.' + base.t + '.nombre') + '"';
     h += '<button class="' + cls + '" style="background:' + BG[base.t] + '" data-tile="' + i + '"' + (clickable ? '' : ' disabled') + label + '>';
     h += svg(base.t);
-    if (x.contra && mode !== 'impact') h += '<div class="contra"></div>';
+    const contra = BUILD.has(base.t) ? contraVisto(i) : 0;
+    if (contra) h += '<div class="contra' + (contra > 1 ? ' doble' : '') + '"></div><div class="badge b-contra">' + contra + '</div>';
     if (x.dique) h += '<div class="dique' + (x.cheap ? ' cheap' : '') + '"></div>';
     if (x.muro) h += '<div class="muro"></div>';
     if (x.sacos && mode !== 'impact') h += '<div class="sacos"></div>';
@@ -134,7 +136,7 @@ function warnings() {
   if (plazasUsadas()) { const c = G.tiles.reduce((s, x) => s + (x.evac ? costeRefugio(x) : 0), 0); w.push(u(c ? 'warn.refugio' : 'warn.refugioPagado', {n: plazasUsadas(), total: plazasRefugio(), comida: c})); }
   if (idxRefugio() >= 0 && !refugioOk()) w.push(u('warn.refugioDanado'));
   const inj = G.workers.filter(v => v.inj && !v.gone);
-  if (inj.length) w.push(u(G.alc === 'enfermera' ? 'warn.heridosEnfermera' : 'warn.heridos', {a: inj.length > 1 ? 'os' : ao(inj[0]), nombres: inj.map(v => v.name).join(', ')}));
+  if (inj.length) w.push(u(heridosTrabajan() ? 'warn.heridosTrabajan' : (G.alc === 'enfermera' ? 'warn.heridosEnfermera' : 'warn.heridos'), {a: inj.length > 1 ? 'os' : ao(inj[0]), nombres: inj.map(v => v.name).join(', ')}));
   const des = G.desanimados.map(W).filter(Boolean);
   if (des.length === 1) w.push(u('warn.desanimado', {nombre: des[0].name, a: ao(des[0])}));
   else if (des.length > 1) w.push(u('warn.desanimados', {nombres: des.map(s => s.name).join(t('ui.y'))}));
@@ -146,7 +148,7 @@ const heatLegend = () => G.heat ? '<div class="muted" style="font-size:12px;line
 
 function personStatus(w) {
   if (w.gone) return {code:'ido', text:u('persona.ido')};
-  if (w.inj && !(G.alc === 'enfermera' && G.turn >= 2 && G.phase === 'prep')) return {code:'fuera', text:u('persona.herido', {a: ao(w)})};
+  if (w.inj && !(heridosTrabajan() && G.phase === 'prep')) return {code:'fuera', text:u('persona.herido', {a: ao(w)})};
   if (G.desanimados.includes(w.id)) return {code:'fuera', text:u('persona.desanimado', {a: ao(w)})};
   if (w.id === G.paperworkId && G.turn === 1 && G.busy.includes(w.id)) return {code:'fuera', text:u('persona.papeleo')};
   for (const k in G.alloc) if (G.alloc[k].includes(w.id)) return {code:'trabaja', text:t('trabajando.' + k)};
@@ -214,7 +216,7 @@ const topOf = (o) => { const ks = Object.keys(o).filter(k => o[k] > 0).sort((a, 
 function menuHTML() {
   const dk = todayKey(), dia = retoDelDia(dk), dTown = dia.town, dAlc = ALCALDES.find(a => a.id === dia.alc);
   const sav = leerResumenGuardado();
-  let h = '<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px"><div class="label">' + u('menu.prototipo') + '</div><h1 style="font-size:34px">' + u('titulo') + '</h1><div class="muted" style="font-size:15px">' + u('menu.subtitulo', {n: TEMPORADA}) + '</div></div>';
+  let h = '<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px"><div class="label">' + u('menu.prototipo') + ' · v' + VERSION + '</div><h1 style="font-size:34px">' + u('titulo') + '</h1><div class="muted" style="font-size:15px">' + u('menu.subtitulo', {n: TEMPORADA}) + '</div></div>';
   if (falloGuardado) h += '<div class="warnline">' + (falloGuardado === 'guardar' ? u('menu.falloGuardar') : u('menu.falloCargar')) + '</div>';
   if (sav) {
     const sAlc = ALCALDES.find(a => a.id === sav.alc);

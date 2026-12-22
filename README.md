@@ -26,6 +26,9 @@ herido a un desastre ya no protege.
 Desde el 21-12 (v12) la dificultad está rehecha: tormentas más pequeñas (ya no arrasan el pueblo en
 el primer desastre), el **pararrayos se gasta** (aguanta 3 rayos), talar y picar piedra debilitan más
 la ladera y los desastres dobles respetan el carácter de cada pueblo.
+También del 21-12, cada alcalde tiene **dos caminos de mejoras** con su maestra (v13) y cada pueblo un
+**jefe final** visible desde el primer turno (v14). Desde el 22-12 (v15) el mapa enseña cuántos golpes le
+quedan a cada contrafuerte, y el juego cuenta las novedades de cada versión y avisa si hay otra más nueva.
 
 ## Cómo se juega
 

@@ -6,7 +6,7 @@ import { TOWNS } from '../../data/pueblos.js';
 import { OFICIOS } from '../../data/gente.js';
 import { BUILD, COLS, FILAS, N } from '../../data/casillas.js';
 import { ALTURA, AMBIENTE, FUERZA_AMBIENTE, EFECTOS, RIESGO, TIEMPOS, CAMARA } from '../../data/escena3d.js';
-import { G, T, W } from '../estado.js';
+import { G, T, W, contraVisto, availableWorkers } from '../estado.js';
 import { ACTIONS } from '../acciones.js';
 import { riskMap } from '../riesgo.js';
 import { t } from '../i18n.js';
@@ -120,7 +120,7 @@ export function alDibujar() {
 }
 
 // ---------------------------------------------------------------- sincronizar con el estado
-function firmaCasilla(e) { return [e.t, e.dmg ? 1 : 0, e.dique ? 1 : 0, e.cheap ? 1 : 0, e.muro ? 1 : 0, e.sacos ? 1 : 0, e.rayo ? 1 : 0, e.evac ? 1 : 0, e.contra ? 1 : 0, e.reforzada ? 1 : 0, e.fam >= 2 ? 1 : 0, e.evacN || 0].join(''); }
+function firmaCasilla(e) { return [e.t, e.dmg ? 1 : 0, e.dique ? 1 : 0, e.cheap ? 1 : 0, e.muro ? 1 : 0, e.sacos ? 1 : 0, e.rayo ? 1 : 0, e.evac ? 1 : 0, e.contra || 0, e.reforzada ? 1 : 0, e.fam >= 2 ? 1 : 0, e.evacN || 0].join(''); }
 
 function overlays() {
   const ov = {};
@@ -134,9 +134,9 @@ function estadoCasilla(i, modo, ov) {
     // T-12: lo que cae en ruinas o se queda en solar durante el impacto cambia en ese suceso
     const b = G.snapTiles[i], o = ov[i] || new Set();
     const tt = o.has('solar') ? 'V' : (o.has('ruinas') ? 'U' : b.t);
-    return { t: tt, dmg: tt === b.t && !!(b.dmg || o.has('dmg')), dique: x.dique, cheap: x.cheap, muro: x.muro, sacos: false, rayo: x.rayo, evac: false, contra: !!(b.contra && (x.contra || !o.has('ok'))), reforzada: !!x.reforzada, fam: (b.fam || 0) + (o.has('acogida') ? 1 : 0) };
+    return { t: tt, dmg: tt === b.t && !!(b.dmg || o.has('dmg')), dique: x.dique, cheap: x.cheap, muro: x.muro, sacos: false, rayo: x.rayo, evac: false, contra: contraVisto(i), reforzada: !!x.reforzada, fam: (b.fam || 0) + (o.has('acogida') ? 1 : 0) };
   }
-  return { t: x.t, dmg: x.dmg, dique: x.dique, cheap: x.cheap, muro: x.muro, sacos: x.sacos, rayo: x.rayo, evac: x.evac, contra: !!x.contra, reforzada: !!x.reforzada, fam: familias(x), evacN: x.t === 'H' ? plazasUsadas() : 0 };
+  return { t: x.t, dmg: x.dmg, dique: x.dique, cheap: x.cheap, muro: x.muro, sacos: x.sacos, rayo: x.rayo, evac: x.evac, contra: contraVisto(i), reforzada: !!x.reforzada, fam: familias(x), evacN: x.t === 'H' ? plazasUsadas() : 0 };
 }
 
 // T-15: al cambiar de tema, rehace la peana y todas las casillas con los colores nuevos
@@ -361,6 +361,8 @@ function sincronizarMunecos(modo) {
   // destinos de obra: se olvidan los de quien ya no está ocupado
   M.destinos.forEach((_, id) => { if (!G.busy.includes(id)) M.destinos.delete(id); });
   const ocupacion = new Map();
+  // v15: un herido que trabaja (enfermera) va a su tarea, con su marca de herido
+  const disponibles = new Set(modo === 'prep' ? availableWorkers().map(w => w.id) : []);
   vivos.forEach(w => {
     let m = M.munecos.get(w.id);
     if (!m) {
@@ -375,7 +377,7 @@ function sincronizarMunecos(modo) {
     if (modo !== 'impact') {
       for (const k in G.alloc) if (G.alloc[k].includes(w.id)) { tarea = k; destino = G.WORK[k] >= 0 ? G.WORK[k] : w.home; }
       if (!tarea && G.busy.includes(w.id)) { tarea = 'obra'; destino = M.destinos.has(w.id) ? M.destinos.get(w.id) : w.home; }
-      if (w.inj || G.desanimados.includes(w.id)) { tarea = null; destino = w.home; }
+      if ((w.inj || G.desanimados.includes(w.id)) && !disponibles.has(w.id)) { tarea = null; destino = w.home; }
     }
     const n = ocupacion.get(destino) || 0; ocupacion.set(destino, n + 1);
     m.tarea = tarea; m.destino = destino; m.slot = n; m.herido = !!w.inj && modo !== 'impact';

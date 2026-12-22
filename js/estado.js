@@ -29,6 +29,18 @@ export const healthy = (of) => G.workers.some(w => w.of === of && !w.gone && !w.
 // T-19 fase 2: el jefe de la temporada (o null) y sus modificadores, sólo en el último desastre.
 export const jefe = () => G && G.jefe ? (JEFES[G.town] || []).find(j => j.id === G.jefe) || null : null;
 export const jefeMod = () => { const j = jefe(); return j && G.idx === G.schedule.length - 1 ? j.mod : {}; };
+// v15: golpes que le quedan al contrafuerte de una casilla (0 si no tiene; las partidas viejas guardaban true).
+export const golpesContra = (x) => x.contra === true ? 1 : (x.contra || 0);
+// Los que se ven ahora en la casilla i: durante el impacto van bajando con los sucesos ya enseñados.
+export function contraVisto(i) {
+  if (G.phase !== 'impact' || !G.impact || !G.snapTiles) return golpesContra(T(i));
+  let n = golpesContra(G.snapTiles[i]);
+  G.impact.events.slice(0, G.impact.shown).forEach(e => {
+    if (e.contra && e.contra[0] === i) n = e.contra[1];
+    if ((e.tiles || []).some(([j, k]) => j === i && k === 'ruinas')) n = 0;
+  });
+  return n;
+}
 export const nSanos = (of) => G.workers.filter(w => w.of === of && !w.gone && !w.inj).length;
 // ¿Tiene la partida esta mejora? (T-19: las propias del alcalde se guardan en G.perks con su id)
 export const tiene = (id) => !!(G && G.perks && G.perks[id]);
@@ -59,9 +71,10 @@ export function newWorker(of, temp) {
 }
 
 // Gente que puede trabajar este turno (ni se ha ido, ni está desanimada, ni herida salvo la enfermera).
+// Los heridos de la enfermera trabajan desde el turno 2 (T-19: con el hospital de campaña, desde el 1).
+export const heridosTrabajan = () => G.alc === 'enfermera' && (G.turn >= 2 || tiene('hospitalCampana'));
 export function availableWorkers() {
-  // T-19: con el hospital de campaña, los heridos de la enfermera trabajan desde el turno 1.
-  const heridoTrabaja = G.alc === 'enfermera' && (G.turn >= 2 || tiene('hospitalCampana'));
+  const heridoTrabaja = heridosTrabajan();
   return G.workers.filter(w => !w.gone && !G.desanimados.includes(w.id) && (!w.inj || heridoTrabaja));
 }
 export const assigned = () => new Set([].concat(G.alloc.talar, G.alloc.cantera, G.alloc.granja, G.alloc.recaudar, G.busy));

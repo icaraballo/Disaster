@@ -1,4 +1,5 @@
 // Arranque y escuchas de clics. Une la lógica (js/*.js) con el dibujo (js/ui/vista.js).
+import './avisos.js';   // el primero: mira si ya se había jugado antes de que el juego guarde nada
 import { todayKey } from './util.js';
 import { cargarTextosWeb, t } from './i18n.js';
 import { cargarProgreso, PROG, saveProg, unlockedTown } from './progreso.js';
