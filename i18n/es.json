@@ -72,7 +72,7 @@
   "trabajos": {"talar": "Talar", "cantera": "Cantera", "granja": "Granja", "recaudar": "Recaudar"},
   "trabajando": {"talar": "talando", "cantera": "en la cantera", "granja": "en la granja", "recaudar": "recaudando"},
   "causas": {"agua": "las riadas", "mar": "el mar", "fuego": "el fuego", "rayo": "los rayos", "tierra": "los deslizamientos", "nieve": "los aludes", "hambre": "el hambre", "calor": "el calor"},
-  "salvaciones": {"dique": "los diques", "escollera": "las escolleras", "sacos": "los sacos", "pararrayos": "los pararrayos", "cortafuegos": "los cortafuegos", "muro": "los muros", "bosque": "el bosque, frenando aludes", "evacuar": "el refugio", "refugio": "el refugio del ayuntamiento", "aljibe": "el aljibe", "terraplen": "los terraplenes", "contrafuerte": "los contrafuertes", "granjaReforzada": "las granjas reforzadas", "bomba": "las bombas de achique"},
+  "salvaciones": {"dique": "los diques", "escollera": "las escolleras", "sacos": "los sacos", "pararrayos": "los pararrayos", "cortafuegos": "los cortafuegos", "muro": "los muros", "bosque": "el bosque, frenando aludes", "evacuar": "el refugio", "refugio": "el refugio del ayuntamiento", "aljibe": "el aljibe", "terraplen": "los terraplenes", "contrafuerte": "los contrafuertes", "granjaReforzada": "las granjas reforzadas", "bomba": "las bombas de achique", "solera": "la casa con solera"},
   "recursos": {"dinero": "dinero", "madera": "madera", "piedra": "piedra", "comida": "comida"},
 
   "construcciones": {
@@ -163,7 +163,33 @@
     "fondo": {"nombre": "Fondo de reconstrucción", "desc": "Maestra de Dejar caer y reconstruir. Las 2 primeras subcontratas de cada preparación son gratis."},
     "pazSocial": {"nombre": "Paz social", "desc": "Maestra de Comprar paz. Recaudar ya no baja la moral y, tras cada desastre, +8 de moral."},
     "evacuacionTotal": {"nombre": "Evacuación total", "desc": "Maestra de Nadie se queda fuera. Cuando llega el desastre, una brigada mete gratis en el refugio a todas las casas en peligro, aunque no haya plazas (las que no caben vuelven después)."},
-    "hospitalComarcal": {"nombre": "Hospital comarcal", "desc": "Maestra de Siempre en pie. Las casas dañadas sin evacuar ya no bajan la moral."}
+    "hospitalComarcal": {"nombre": "Hospital comarcal", "desc": "Maestra de Siempre en pie. Las casas dañadas sin evacuar ya no bajan la moral."},
+    "campana": {"nombre": "La campana vieja", "desc": "Todo el pueblo acude a la llamada: antes del jefe tienes un turno más, 6 de madera y 6 de piedra, y las obras cuestan la mitad."},
+    "noSeRinde": {"nombre": "El pueblo no se rinde", "desc": "Una vez en la temporada, si ibas a perder por falta de vecinos, el pueblo sigue con el mínimo (−15 de moral)."},
+    "hombro": {"nombre": "Arrimar el hombro", "desc": "En cada desastre, la primera casa que iba a caer en ruinas se queda sólo dañada."},
+    "tierraFirme": {"nombre": "Tierra firme", "desc": "El riesgo de la ladera nunca pasa del 30 %."},
+    "cobre": {"nombre": "Pararrayos de cobre", "desc": "Tus pararrayos ya no se queman."},
+    "escarmentados": {"nombre": "Escarmentados", "desc": "Un desastre que ya os ha golpeado llega mucho más flojo: 2 puntos menos de intensidad (el jefe, no)."},
+    "solera": {"nombre": "Casa con solera", "desc": "La casa que salves aguanta gratis el primer golpe de cada desastre."},
+    "trueque": {"nombre": "Trueque", "desc": "Tras cada desastre, cada 10 de comida que te queden traen 1 de madera."}
+  },
+  "regalos": {
+    "madera": {"nombre": "Leña del monte", "desc": "+{madera} de madera."},
+    "piedra": {"nombre": "Piedra de la cantera vieja", "desc": "+{piedra} de piedra."},
+    "dinero": {"nombre": "La hucha del pueblo", "desc": "+{dinero} de dinero."},
+    "persona": {"nombre": "Una mano más", "desc": "Llega una persona con oficio para trabajar."},
+    "animo": {"nombre": "Buen comienzo", "desc": "+{animo} de moral."},
+    "adelanto": {"nombre": "Promesa electoral", "desc": "Empiezas con «{mejora}» ya hecha. {mejoraDesc}", "precio": "A cambio: −{adelantoDinero} de dinero, porque ha salido cara."},
+    "observatorio": {"nombre": "El observatorio del abuelo", "desc": "El observatorio ya está en pie: la previsión es mejor desde el primer día.", "precio": "A cambio: −{observatorioDinero} de dinero para ponerlo a punto."},
+    "cuadrilla": {"nombre": "Una familia numerosa", "desc": "Llegan {cuadrillaPersonas} personas con oficio para trabajar.", "precio": "A cambio: −{cuadrillaComida} de comida. Vienen con hambre."},
+    "almacen": {"nombre": "Un camión de materiales", "desc": "+{almacenMadera} de madera, +{almacenPiedra} de piedra y +{almacenDinero} de dinero.", "precio": "A cambio: un turno menos para el primer desastre, mientras se descarga."}
+  },
+  "tratos": {
+    "casa": {"nombre": "La casa", "objetivo": "Que acabe sin daños.", "texto": "«Si {casa} sale entera de la próxima, el pueblo entero creerá en ti.» Está marcada en el mapa. Llevar a la familia al refugio la salva a ella, pero no a la casa."},
+    "rasguno": {"nombre": "Ni un rasguño", "objetivo": "Que se dañe {n} edificio como mucho.", "texto": "La comarca no se fía de vosotros. Demuestra que este pueblo sabe defenderse."},
+    "salvo": {"nombre": "Todos a salvo", "objetivo": "No perder ni un vecino.", "texto": "Las casas se levantan otra vez; la gente, no. Que nadie tenga que irse del pueblo."},
+    "ayuntamiento": {"nombre": "El ayuntamiento no cae", "objetivo": "Que acabe sin daños.", "texto": "Mientras siga en pie, el pueblo sigue en pie. Está marcado en el mapa."},
+    "puesto": {"nombre": "Con lo puesto", "objetivo": "Con un turno menos de preparación, que se dañen {n} edificios como mucho.", "texto": "Media comarca necesita ayuda y tu gente se ofrece. Volverán tarde para preparar lo vuestro."}
   },
   "jefes": {
     "veranoNegro": {"nombre": "Verano negro", "desc": "Sequía e incendio a la vez, con 5 focos de fuego más."},
@@ -340,6 +366,11 @@
     "plagaPierde": "Se pierden {n} de comida.",
     "deslizamiento": "¡Deslizamiento de tierra en la ladera!",
     "laderaCruje": "La ladera cruje, pero aguanta… por ahora.",
+    "tratoCumplido": "Trato cumplido, {nombre}: ganas «{premio}».",
+    "tratoFallido": "Trato sin cumplir, {nombre}. Esta vez no hay premio.",
+    "hombro": "Todos arriman el hombro: {lugar} no cae en ruinas y se queda dañada.",
+    "solera": "Es una casa con solera: {lugar} aguanta el primer golpe.",
+    "trueque": "Trueque con los pueblos vecinos: la comida que sobra trae {n} de madera.",
     "consume": "El pueblo consume {n} de comida y se sobrepone (+{moral} moral).",
     "hambre": "No hay comida para todos: la moral cae 15.",
     "alivio": "Ningún edificio dañado. El pueblo respira aliviado (+5 moral)."
@@ -387,6 +418,9 @@
     "diqueBarato": "Con dique (barato)",
     "sacos": "Con sacos",
     "pararrayos": "Con pararrayos (aguanta {n} {rayos} más)",
+    "pararrayosCobre": "Con pararrayos de cobre (no se quema)",
+    "trato": "★ La tienes que salvar (trato)",
+    "solera": "♥ Con solera (aguanta el primer golpe)",
     "muro": "Con muro",
     "evacuada": "En el refugio",
     "refugioCoste": "En el refugio · el próximo desastre: {n} de comida",
@@ -461,6 +495,7 @@
       "casas": "<b>Casas:</b> una casa dañada sigue con su familia, pero baja la moral. Si no la reparas antes del siguiente desastre cae en <b>ruinas</b>: su familia se muda a otra casa (como mucho dos familias por casa) y, si no hay sitio, se va del pueblo. Las ruinas quedan luego en <b>solar</b>; reconstruirlo devuelve a la familia. Junto al agua puedes hacer un <b>terraplén</b>: ruinas y solares dejan pasar el agua a la casilla de detrás.",
     "refugio": "<b>Refugio:</b> sin refugio no se puede evacuar. Las familias evacuadas se quedan hasta que las mandes a casa, y cada desastre allí cuesta más comida que el anterior.",
     "entre": "<b>Entre desastres:</b> eliges 1 mejora de 3 y a veces pasa algo en el pueblo que te obliga a decidir.",
+      "tratos": "<b>Tratos:</b> alguna vez te ofrecen un trato antes de saber qué viene: el desastre llega con más fuerza (o con un turno menos) y, si cumples el objetivo, ganas una mejora rara. Si no lo cumples, no pierdes nada más.",
       "pierdes": "Pierdes si quedan menos de {n} vecinos, la moral llega a 0 o no queda nadie para trabajar. Toca el mapa para ver qué es cada casilla y usa el mapa de riesgo.",
     "medallas": "<b>Medallas:</b> bronce por aguantar los 8 desastres; plata si acabas con {plata} vecinos y {plataMoral}% de moral; oro con {oro} vecinos, {oroMoral}% de moral y ninguna casa en ruinas ni solar."
     },
@@ -633,6 +668,17 @@
       "maestra": "maestra"
     },
     "evento": {"mientras": "Mientras tanto, en el pueblo…"},
+    "regalo": {"label": "Antes de empezar", "titulo": "Elige un regalo", "intro": "El pueblo te recibe con algo para empezar. Uno vale más que los otros, pero tiene un precio."},
+    "trato": {
+      "label": "Te ofrecen un trato", "consigue": "Consigue", "precio": "A cambio", "premio": "Ganas",
+      "precioFuerza": "El próximo desastre llega con más fuerza: más agua, más rayos y más fuego, y alguna defensa puede fallar.",
+      "precioTurno": "Un turno menos en la próxima preparación.",
+      "aceptar": "Aceptar", "rechazar": "Dejarlo pasar",
+      "nota": "El parte lo verás después de decidir. Si aceptas y no lo cumples, no pierdes nada más.",
+      "enMarcha": "Trato en marcha", "ganas": "Ganas «{premio}».",
+      "cumplido": "Trato cumplido · {nombre}", "fallido": "El trato «{nombre}» no ha salido. No pierdes nada más.",
+      "noSeRinde": "El pueblo no se rinde: quedabais muy pocos, pero nadie más se va. Esto sólo pasa una vez."
+    },
     "temas": {
       "boton": "Aspecto", "botonSub": "Tema: {tema} · {n} de {total} temas", "titulo": "Aspecto",
       "intro": "El tema sólo cambia cómo se ve el juego: las reglas y los números son los mismos. Los que faltan se consiguen jugando.",

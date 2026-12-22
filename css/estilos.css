@@ -142,6 +142,18 @@ ul.rules{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;f
 .contra.doble{border:4px double #2F5F8A}
 .b-contra{bottom:-4px;left:50%;margin-left:-8px;background:#5E6E7E;border-radius:3px 3px 9px 9px}
 .contra.doble+.b-contra{background:#2F5F8A}
+/* v16: regalo inicial y tratos */
+.b-trato{top:-4px;left:50%;margin-left:-8px;background:#C77F0A}
+.b-solera{top:-4px;left:-4px;background:#A8441A}
+.trato-marca{position:absolute;inset:0;border:3px solid #E8A317;border-radius:6px;pointer-events:none}
+.tratocard{display:flex;flex-direction:column;gap:8px;border:2px solid #E8A317}
+.trato-filas{display:flex;flex-direction:column;gap:7px;font-size:13.5px;line-height:1.45}
+.trato-filas>div{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px}
+.trato-filas .k{color:var(--muted);font-weight:600}
+.dos-btn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pbody>.msg,.panel>.msg{flex-shrink:0}
+.tratoline{font-size:12.5px;line-height:1.35;padding:0 2px}
+.precio{margin-top:4px;font-size:12.5px;font-weight:600;color:var(--bad)}
 /* v15: los avisos de versión (js/avisos-version.js) con los colores del tema */
 body{--av-fondo:var(--card);--av-texto:var(--ink);--av-acento:var(--pri);--av-acento-texto:var(--on-pri);--av-fuente:var(--f-b);--av-fuente-titulo:var(--f-t);--av-radio:var(--r);--av-bloqueo-fondo:var(--bg);--av-bloqueo-texto:var(--ink)}
 .b-ref{bottom:-4px;right:-4px;background:#3E7B45}

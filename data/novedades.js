@@ -1,9 +1,14 @@
 // La versión del juego y lo que cambia en cada una (lo que ve quien juega al abrir una versión nueva).
 // «+ » añadido, «~ » cambiado, «- » quitado; [] si no hay nada que contar. Al cerrar una versión se cambian
 // VERSION, su entrada aquí y version.json (lo comprueba tests/avisos.test.mjs).
-export const VERSION = '15';
+export const VERSION = '16';
 
 export const NOVEDADES = {
+  '16': [
+    '+ Regalo inicial: al empezar eliges 1 de 3, y uno vale más pero tiene un precio.',
+    '+ Tratos: a veces te ofrecen un reto en un desastre más fuerte. Si lo cumples, ganas una mejora rara.',
+    '+ 8 mejoras raras que sólo se consiguen con tratos.'
+  ],
   '15': [
     '+ El contrafuerte enseña en el mapa y en la ficha cuántos golpes le quedan.',
     '+ Al abrir una versión nueva, aquí verás lo que ha cambiado.',

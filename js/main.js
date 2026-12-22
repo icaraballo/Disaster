@@ -13,6 +13,7 @@ import { TIEMPOS } from '../data/escena3d.js';
 import { animarNumeros } from './ui/numeros.js';
 import { changeJob, endTurn } from './turnos.js';
 import { toResult, choosePerk, chooseEvent, finish } from './temporada.js';
+import { ofrecerRegalo, elegirRegalo, responderTrato } from './tratos.js';
 import { render, UI } from './ui/vista.js';
 import { AJUSTES, ALTURAS_PANEL, cargarAjustes, guardarAjustes, aplicarTema } from './ui/temas.js';
 
@@ -70,8 +71,8 @@ function irA(g) {
   if (g === 'menu') { guardarPartida(); UI.screen = 'menu'; setG(null); clearInterval(timer); timer = null; top(); return dibujar(); }
   if (g === 'aspecto') { UI.screen = 'aspecto'; UI.vistaTema = null; top(); return dibujar(); }
   if (g === 'howto') { UI.howto = !UI.howto; return dibujar(); }
-  if (g === 'start') { limpiarFalloGuardado(); newGame({town: UI.town, alc: UI.alc}); UI.screen = 'game'; guardarPartida(); top(); return dibujar(); }
-  if (g === 'daily') { limpiarFalloGuardado(); newGame({daily: todayKey()}); UI.screen = 'game'; guardarPartida(); top(); return dibujar(); }
+  if (g === 'start') { limpiarFalloGuardado(); newGame({town: UI.town, alc: UI.alc}); ofrecerRegalo(); UI.screen = 'game'; guardarPartida(); top(); return dibujar(); }
+  if (g === 'daily') { limpiarFalloGuardado(); newGame({daily: todayKey()}); ofrecerRegalo(); UI.screen = 'game'; guardarPartida(); top(); return dibujar(); }
   if (g === 'prep') { G.phase = 'prep'; G.msg = ''; guardarPartida(); top(); return dibujar(); }
   if (g === 'endturn') { endTurn(); guardarPartida(); return dibujar(); }
   if (g === 'result') { top(); toResult(); guardarPartida(); return dibujar(); }
@@ -101,6 +102,8 @@ function clic(e) {
   if (d.close) { UI.persona = null; G.insp = null; return dibujar(); }
   if (d.doat) { G.sel = d.doat; construir(G.insp); G.sel = null; return dibujar(); }
   if (d.perk) { top(); choosePerk(d.perk); guardarPartida(); return dibujar(); }
+  if (d.regalo) { top(); elegirRegalo(+d.regalo); guardarPartida(); return dibujar(); }
+  if (d.trato) { top(); responderTrato(d.trato === '1'); guardarPartida(); return dibujar(); }
   if (d.ev) { top(); chooseEvent(+d.ev); guardarPartida(); return dibujar(); }
 }
 

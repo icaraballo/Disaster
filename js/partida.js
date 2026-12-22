@@ -7,8 +7,10 @@ import { TEMPORADA, SEMILLA_RETO, PREVISION, MEMORIA_BONUS, ENFRIAMIENTO_DESASTR
   INGENIERA_PIEDRA_INI, AGRICULTOR_COMIDA_INI, TESORERO_DINERO_INI, TESORERO_MORAL_INI, ALERTA_COMIDA, BLINDAJE_CASAS } from '../data/balance.js';
 import { familias } from './casas.js';
 import { RS, RI, rnd, pick, shuffle, wpick, mulberry32, hashStr, azarLibre, azarConSemilla } from './azar.js';
-import { G, setG, town, aytoDown, obsLevel, obsOk, intensity, newWorker, computeGeo, cleanAlloc, freeWorkers, tiene } from './estado.js';
+import { G, setG, town, aytoDown, obsLevel, obsOk, intensity, newWorker, computeGeo, cleanAlloc, freeWorkers, tiene, tratoActivo } from './estado.js';
 import { JEFES } from '../data/jefes.js';
+import { CAMPANA_MATERIALES } from '../data/tratos.js';
+import { planTratos } from './tratos.js';
 
 // Desastres que ya han golpeado al pueblo esta temporada (memoria del pueblo, T-17).
 export function desastresVistos() {
@@ -111,6 +113,7 @@ export function newGame(opts) {
     const j = pick(jefes); G.jefe = j.id;
     const ult = G.schedule[TEMPORADA - 1]; ult.types = j.types.slice(); ult.decoy = j.types.slice(); ult.jefe = j.id;
   }
+  planTratos();   // v16: qué tratos habrá esta temporada (con su propio azar)
   newForecast();
 }
 
@@ -138,7 +141,11 @@ export function afinarPrevision() {
 
 // La previsión del próximo desastre: el real y un señuelo, con la probabilidad que da el observatorio.
 export function newForecast() {
-  G.maxTurns = Math.max(1, (aytoDown() ? 2 : 3) - G.lostTurn + (tiene('largoPlazo') ? 1 : 0)); G.lostTurn = 0;
+  G.maxTurns = Math.max(1, (aytoDown() ? 2 : 3) - G.lostTurn + (tiene('largoPlazo') ? 1 : 0)
+    + (tiene('campana') && G.idx === TEMPORADA - 1 ? 1 : 0)              // v16: la campana vieja, antes del jefe
+    - ((tratoActivo() || {}).id === 'puesto' ? 1 : 0));                  // v16: trato «con lo puesto»
+  G.lostTurn = 0;
+  if (tiene('campana') && G.idx === TEMPORADA - 1 && !G.campanaDada) { G.campanaDada = true; G.res.madera += CAMPANA_MATERIALES; G.res.piedra += CAMPANA_MATERIALES; }
   G.turn = 1; G.obraUrgente = false; G.alertaHecha = false; G.fondoUsado = 0;
   montarParte();
   // T-19, maestras: pronóstico perfecto (el sondeo se hace solo y gratis) y blindaje total (contrafuerte

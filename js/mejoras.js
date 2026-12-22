@@ -2,7 +2,7 @@
 // así que viven en código; sus nombres y textos están en i18n/es.json («mejoras» y «eventos»).
 import { clamp, ao } from './util.js';
 import { pick, shuffle, RS } from './azar.js';
-import { G, T, W, newWorker, ofName, obsLevel, aliveWorkers, tiene } from './estado.js';
+import { G, T, W, newWorker, ofName, obsLevel, aliveWorkers, tiene, topeLadera } from './estado.js';
 import { RUINAS, repararRuinas, elegirAcogida, nombreCasa, familias, refugioOk, plazasLibres, costeEntradaRefugio, evacuarCasa, volverACasa, idxRefugio } from './casas.js';
 import { VECINOS_FAMILIA_SE_VA, MORAL_REFUGIO_LLENO, OFERTA_PROPIAS, OFERTA_PESO_CAMINO, PRESTAMO_DINERO, VERBENA } from '../data/balance.js';
 import { ALCALDES } from '../data/alcaldes.js';
@@ -128,7 +128,7 @@ export const EVENTS = [
           {...op('mercado','verbena', {dinero: VERBENA.dinero, moral: VERBENA.moral}), ok:()=>tiene('mercadoFijo') && G.res.dinero>=VERBENA.dinero, a:()=>{G.res.dinero-=VERBENA.dinero; G.res.moral=clamp(G.res.moral+VERBENA.moral,0,100);}},
           {...op('mercado','nada'), a:()=>{}}]})},
   {id:'bosqueviejo', cond:()=>G.tiles.filter(x=>x.t==='B').length>=2, mk:()=>({...cabecera('bosqueviejo'),
-    opts:[{...op('bosqueviejo','vender'), a:()=>{ const b = G.tiles.map((x,i)=>x.t==='B'?i:-1).filter(i=>i>=0); T(pick(b)).t='X'; G.res.dinero+=40; G.res.madera+=3; G.res.riesgo=clamp(G.res.riesgo+8,0,95);}},
+    opts:[{...op('bosqueviejo','vender'), a:()=>{ const b = G.tiles.map((x,i)=>x.t==='B'?i:-1).filter(i=>i>=0); T(pick(b)).t='X'; G.res.dinero+=40; G.res.madera+=3; G.res.riesgo=clamp(G.res.riesgo+8,0,topeLadera());}},
           {...op('bosqueviejo','proteger'), a:()=>{G.res.moral=clamp(G.res.moral+5,0,100);}}]})},
   {id:'periodista', cond:()=>G.lastDmg>0, mk:()=>({...cabecera('periodista'),
     opts:[{...op('periodista','entrevista'), a:()=>{G.res.dinero+=35;}},{...op('periodista','no'), a:()=>{G.res.moral=clamp(G.res.moral+4,0,100);}}]})},

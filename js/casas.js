@@ -79,6 +79,11 @@ function seVaAcogida(casa, origen) {
 // casa de acogida o, sin sitio, se va.
 export function aRuinas(i, ev) {
   const x = T(i), nm = nombreCasa(i);
+  // v16, «arrimar el hombro»: en cada desastre, la primera casa que iba a caer se queda en dañada
+  if (tiene('hombro') && G.hombro !== undefined) {
+    if (G.hombro === i) return;
+    if (G.hombro === null) { G.hombro = i; x.dmg = true; ev.push({text: t('log.hombro', {lugar: nm}), kind: 'good', tiles: [[i, 'ok']]}); return; }
+  }
   const habia = x.propia, huespedes = (x.huespedes || []).slice();
   if (x.evac) volverACasa(i);
   ev.push({text: t('log.aRuinas', {lugar: cap(nm)}), kind: 'bad', tiles: [[i, 'ruinas']]});

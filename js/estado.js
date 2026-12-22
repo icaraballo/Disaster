@@ -6,6 +6,7 @@ import { N, BUILD } from '../data/casillas.js';
 import { INTENSIDAD, rayosTormenta } from '../data/balance.js';
 import { pick, mulberry32, hashStr } from './azar.js';
 import { JEFES } from '../data/jefes.js';
+import { TRATO_MOD, TIERRA_FIRME_TOPE, ESCARMIENTO } from '../data/tratos.js';
 import { t } from './i18n.js';
 
 export let G = null;
@@ -28,7 +29,17 @@ export const intensity = (idx) => INTENSIDAD(idx);
 export const healthy = (of) => G.workers.some(w => w.of === of && !w.gone && !w.inj);
 // T-19 fase 2: el jefe de la temporada (o null) y sus modificadores, sólo en el último desastre.
 export const jefe = () => G && G.jefe ? (JEFES[G.town] || []).find(j => j.id === G.jefe) || null : null;
-export const jefeMod = () => { const j = jefe(); return j && G.idx === G.schedule.length - 1 ? j.mod : {}; };
+// v16: el trato aceptado para el desastre actual (o null). El desastre del trato llega reforzado con las mismas
+// piezas que los jefes, así el mapa de riesgo lo cuenta igual.
+export const tratoActivo = () => G && G.trato && G.trato.idx === G.idx ? G.trato : null;
+export const jefeMod = () => {
+  const j = jefe(); if (j && G.idx === G.schedule.length - 1) return j.mod;
+  const tr = tratoActivo(); return tr && tr.id !== 'puesto' ? TRATO_MOD : {};
+};
+// v16, mejoras raras: tope de la ladera («tierra firme») e intensidad con la que llega un desastre
+// («escarmentados»: uno que ya ha golpeado llega más flojo; el jefe, no).
+export const topeLadera = () => tiene('tierraFirme') ? TIERRA_FIRME_TOPE : 95;
+export const intensidadDe = (k, I) => tiene('escarmentados') && G.idx < G.schedule.length - 1 && G.stats.hist.some(h => (h.types || []).includes(k)) ? Math.max(1, I - ESCARMIENTO) : I;
 // v15: golpes que le quedan al contrafuerte de una casilla (0 si no tiene; las partidas viejas guardaban true).
 export const golpesContra = (x) => x.contra === true ? 1 : (x.contra || 0);
 // Los que se ven ahora en la casilla i: durante el impacto van bajando con los sucesos ya enseñados.

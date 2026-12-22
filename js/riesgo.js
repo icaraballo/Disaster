@@ -5,14 +5,15 @@ import { BUILD, N } from '../data/casillas.js';
 import { SLIDE_MULT } from '../data/desastres.js';
 import { DIQUE_ARRASTRE, DIQUE_BARATO_CEDE, TERRAPLEN_ARRASTRE, PASA_AGUA, FAMILIAS_POR_CASA, riadaP, temporalP, aludP, deslizamientoP, deslizamientoCasillas, rayosTormenta, focosIncendio, PARARRAYOS_AGUANTA } from '../data/balance.js';
 import { clamp, nb4, cheb, pl } from './util.js';
-import { G, T, town, peligro, healthy, tiene, blancosTormenta, jefeMod, golpesContra } from './estado.js';
+import { G, T, town, peligro, healthy, tiene, blancosTormenta, jefeMod, golpesContra, intensidadDe, tratoActivo } from './estado.js';
 import { detras, aguantePararrayos, presa, presaSujeta } from './desastres.js';
 import { RUINAS, SOLAR, TERRAPLEN, REFUGIO, familias, elegirAcogida, nombreCasa, plazasUsadas, plazasRefugio, costeRefugio } from './casas.js';
 import { REFUGIO_PLAZAS } from '../data/balance.js';
 import { t } from './i18n.js';
 
 // Probabilidad (0-1) de que cada casilla sufra daños si llegan estos desastres con intensidad I.
-export function riskFor(types, I) {
+export function riskFor(types, fuerza) {
+  let I = fuerza;   // (v16: con «escarmentados», cada desastre puede llegar con menos fuerza)
   const fuentes = Array.from({length: N}, () => []);
   const sumarFuente = (sub) => { for (let i = 0; i < N; i++) if (sub[i] > 0) fuentes[i].push(sub[i]); };
   const nuevaSub = () => {
@@ -58,6 +59,7 @@ export function riskFor(types, I) {
   const riadaSrc = () => town().river, marSrc = () => G.tiles.map((x, i) => x.t === 'M' ? i : -1).filter(i => i >= 0);
   const pRiada = () => riadaP(I, town().riadaMult, false, peligro()) * presa(), pMar = () => temporalP(I, false, peligro()) * presa();
   types.forEach(k => {
+    I = intensidadDe(k, fuerza);
     const {sub, add} = nuevaSub();
     if (k === 'riada') water(riadaSrc(), pRiada(), true, add);
     if (k === 'temporal') water(marSrc(), pMar(), false, add);
@@ -108,6 +110,7 @@ export function riskFor(types, I) {
     }
     sumarFuente(sub);
   });
+  I = Math.max(...types.map(k => intensidadDe(k, fuerza)));
   // Riada y temporal a la vez: el primer golpe de agua se lleva los sacos y el segundo daña (DB-05).
   if (types.includes('riada') && types.includes('temporal')) {
     const a = nuevaSub(), b = nuevaSub(), {sub, add} = nuevaSub();
@@ -129,7 +132,7 @@ export function riskFor(types, I) {
   return fuentes.map((fs, i) => {
     if (!fs.length) return 0;
     // (y la casa evacuada con casas tapiadas, otro golpe más)
-    const aguanta = golpesContra(T(i)) + (T(i).t === 'C' && T(i).evac && tiene('casasTapiadas') ? 1 : 0);
+    const aguanta = golpesContra(T(i)) + (T(i).t === 'C' && T(i).evac && tiene('casasTapiadas') ? 1 : 0) + (T(i).t === 'C' && T(i).solera ? 1 : 0);
     let dist = [1];   // dist[k] = probabilidad de recibir k golpes
     fs.forEach(p => { const nd = new Array(dist.length + 1).fill(0); dist.forEach((v, k) => { nd[k] += v * (1 - p); nd[k + 1] += v * p; }); dist = nd; });
     return clamp(dist.slice(aguanta + 1).reduce((s, v) => s + v, 0), 0, 1);
@@ -210,7 +213,10 @@ export function tileState(i) {
   if (x.reforzada) s.push({text: t('estado.granjaReforzada')});
   if (x.dique) s.push({text: x.t === 'M' ? t('estado.escollera') : t(x.cheap ? 'estado.diqueBarato' : 'estado.dique')});
   if (x.sacos) s.push({text: t('estado.sacos')});
-  if (x.rayo) { const n = aguantePararrayos() - (x.cargas || 0); s.push({text: t('estado.pararrayos', {n, rayos: n === 1 ? 'rayo' : 'rayos'})}); }
+  if (tratoActivo() && tratoActivo().casa === i) s.push({text: t('estado.trato')});
+  if (x.t === 'C' && x.solera) s.push({text: t('estado.solera')});
+  if (x.rayo && tiene('cobre')) s.push({text: t('estado.pararrayosCobre')});
+  else if (x.rayo) { const n = aguantePararrayos() - (x.cargas || 0); s.push({text: t('estado.pararrayos', {n, rayos: n === 1 ? 'rayo' : 'rayos'})}); }
   if (x.muro) s.push({text: t('estado.muro')});
   if (x.evac) s.push({text: costeRefugio(x) ? t('estado.refugioCoste', {n: costeRefugio(x)}) : t('estado.refugioPagado')});
   if (x.t === REFUGIO) s.push({text: t('estado.plazas', {n: plazasUsadas(), total: plazasRefugio()})});

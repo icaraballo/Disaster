@@ -12,6 +12,7 @@ import { newGame } from '../js/partida.js';
 import { doAction } from '../js/acciones.js';
 import { endTurn } from '../js/turnos.js';
 import { toResult, choosePerk, chooseEvent, finish } from '../js/temporada.js';
+import { ofrecerRegalo, elegirRegalo, responderTrato } from '../js/tratos.js';
 import { render, UI } from '../js/ui/vista.js';
 
 cargarTextosDeDisco();
@@ -43,7 +44,7 @@ test('todas las pantallas de partidas completas, en todos los pueblos y con los 
   for (const town of Object.keys(TOWNS)) {
     for (const alc of ALCALDES.map(a => a.id)) {
       const bot = (alc.length + town.length) % 2 ? listo(3) : ingenuo(3);
-      newGame({town, alc, semilla: 21});
+      newGame({town, alc, semilla: 21}); ofrecerRegalo();
       let guard = 0;
       while (G.phase !== 'end' && guard++ < 600) {
         fases.add(G.phase);
@@ -51,6 +52,8 @@ test('todas las pantallas de partidas completas, en todos los pueblos y con los 
         G.insp = null; G.heat = false; dibuja(`${town}/${alc}/${G.phase}`);
         G.insp = guard % 56; G.heat = true; dibuja(`${town}/${alc}/${G.phase}+ficha`);
         G.insp = null; G.heat = false;
+        if (G.phase === 'regalo') { elegirRegalo(bot.regalo(G.regalos)); continue; }
+        if (G.phase === 'trato') { responderTrato(true); continue; }
         if (G.phase === 'forecast') { G.phase = 'prep'; continue; }
         if (G.phase === 'prep') { G.sel = 'sacos'; dibuja('prep con acción elegida'); G.sel = null; bot.preparar(); endTurn(); continue; }
         if (G.phase === 'impact') { const total = G.impact.events.length; for (G.impact.shown = 1; G.impact.shown <= total; G.impact.shown++) dibuja('impacto ' + G.impact.shown); G.impact.shown = total; toResult(); continue; }
@@ -61,5 +64,5 @@ test('todas las pantallas de partidas completas, en todos los pueblos y con los 
       dibuja(`${town}/${alc}/fin`);
     }
   }
-  for (const f of ['forecast', 'prep', 'impact', 'result', 'event', 'end']) assert.ok(fases.has(f), 'no se llegó a la fase ' + f);
+  for (const f of ['regalo', 'trato', 'forecast', 'prep', 'impact', 'result', 'event', 'end']) assert.ok(fases.has(f), 'no se llegó a la fase ' + f);
 });

@@ -2,7 +2,7 @@
 import { clamp } from './util.js';
 import { AGRICULTOR_GRANJA_BONUS, GRANJA_REFORZADA_COMIDA, LADERA_TALAR, LADERA_CANTERA, LADERA_CANTERO,
   TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR, TESORERO_MORAL_COMERCIANTE } from '../data/balance.js';
-import { G, W, granjasOk, granjasReforzadasOk, freeWorkers, cleanAlloc, hasType, tiene } from './estado.js';
+import { G, W, granjasOk, granjasReforzadasOk, freeWorkers, cleanAlloc, hasType, tiene, topeLadera } from './estado.js';
 import { MODELO_FACTOR } from '../data/balance.js';
 
 // T-19, granjas modelo (agricultor): la granja reforzada rinde el doble (comida aquí, moral tras comer).
@@ -56,7 +56,7 @@ export function changeJob(job, d) {
 export function endTurn() {
   const p = production(), r = G.res;
   r.madera += p.madera; r.piedra += p.piedra; r.comida += p.comida; r.dinero += p.dinero;
-  r.moral = clamp(r.moral + p.moral, 0, 100); r.riesgo = clamp(r.riesgo + p.riesgo, 0, 95);
+  r.moral = clamp(r.moral + p.moral, 0, 100); r.riesgo = clamp(r.riesgo + p.riesgo, 0, topeLadera());
   if (G.alloc.granja.some(id => W(id).of === 'agricultor')) G.lastAgri = true;
   const got = [];
   if (p.madera) got.push(t('msg.produccion.madera', {n: p.madera})); if (p.piedra) got.push(t('msg.produccion.piedra', {n: p.piedra}));

@@ -6,7 +6,7 @@ import { TOWNS } from '../../data/pueblos.js';
 import { OFICIOS } from '../../data/gente.js';
 import { BUILD, COLS, FILAS, N } from '../../data/casillas.js';
 import { ALTURA, AMBIENTE, FUERZA_AMBIENTE, EFECTOS, RIESGO, TIEMPOS, CAMARA } from '../../data/escena3d.js';
-import { G, T, W, contraVisto, availableWorkers } from '../estado.js';
+import { G, T, W, contraVisto, availableWorkers, tratoActivo } from '../estado.js';
 import { ACTIONS } from '../acciones.js';
 import { riskMap } from '../riesgo.js';
 import { t } from '../i18n.js';
@@ -439,6 +439,14 @@ function marco(color, tam) {
 }
 function sincronizarMarcas(modo) {
   M.grupoMarcas.clear(); M.marcas = [];
+  // v16: la casa (o el ayuntamiento) que hay que salvar en el trato, y las casas con solera
+  const o = G.tratoOferta || tratoActivo();
+  const insignia = (i, texto, color, dx) => { const c = centro(i), s = M.modelos.insignia(texto, color); s.position.set(c.x + dx, c.y + 0.98, c.z); M.grupoMarcas.add(s); };
+  if (o && o.casa != null && M.tiles[o.casa]) {
+    const m = marco(0xE8A317, 0.98), c = centro(o.casa); m.position.set(c.x, c.y + 0.035, c.z); M.grupoMarcas.add(m);
+    insignia(o.casa, '★', '#C77F0A', 0);
+  }
+  G.tiles.forEach((x, i) => { if (x.t === 'C' && x.solera && !(o && o.casa === i)) insignia(i, '♥', '#A8441A', 0); });
   if (modo === 'impact') return;
   if (G.insp != null && M.tiles[G.insp]) {
     const m = marco(0x23262B, 0.99), c = centro(G.insp); m.position.set(c.x, c.y + 0.03, c.z); M.grupoMarcas.add(m);

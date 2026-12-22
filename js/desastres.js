@@ -20,11 +20,14 @@ import { RI, shuffle, pick } from './azar.js';
 import { cap, clamp, nb4, cheb, ao, pl } from './util.js';
 import { COLS, N } from '../data/casillas.js';
 import { RUINAS, SOLAR, TERRAPLEN, REFUGIO, familias, aRuinas, finDeImpacto, fotoInicio, nombreCasa, cobrarRefugio, vaciarRefugio, plazasLibres, evacuarCasa } from './casas.js';
-import { G, T, town, peligro, aytoIdx, aytoDown, aljibeOk, granjasReforzadasOk, healthy, ofName, tiene, nSanos, blancosTormenta, jefe, jefeMod, golpesContra } from './estado.js';
+import { G, T, town, peligro, aytoIdx, aytoDown, aljibeOk, granjasReforzadasOk, healthy, ofName, tiene, nSanos, blancosTormenta, jefe, jefeMod, golpesContra, topeLadera, intensidadDe } from './estado.js';
 import { riskFor } from './riesgo.js';
+import { evaluarTrato } from './tratos.js';
+import { TRUEQUE_COMIDA } from '../data/tratos.js';
 
 // T-19: lo que aguanta un pararrayos (con la herrería, un rayo más) y las médicas que cuentan (como mucho 2).
-export const aguantePararrayos = () => PARARRAYOS_AGUANTA + (tiene('herreria') ? HERRERIA_AGUANTA : 0);
+// (v16: los de cobre no se queman nunca)
+export const aguantePararrayos = () => tiene('cobre') ? Infinity : PARARRAYOS_AGUANTA + (tiene('herreria') ? HERRERIA_AGUANTA : 0);
 const medicas = () => Math.min(2, nSanos('medico'));
 import { t } from './i18n.js';
 
@@ -54,6 +57,11 @@ export function damage(i, cause, ctx) {
     ctx.tapiadas.add(i); save('evacuar');
     return [{text:t('log.tapiada', {lugar: nm}), kind:'good', tiles:[[i,'ok']]}];
   }
+  // v16, casa con solera: la casa que salvaste en un trato aguanta el primer golpe de cada desastre
+  if (x.t === 'C' && x.solera && !(ctx.solera ||= new Set()).has(i)) {
+    ctx.solera.add(i); save('solera');
+    return [{text:t('log.solera', {lugar: nm}), kind:'good', tiles:[[i,'ok']]}];
+  }
   if (x.contra) {
     // T-19: el contrafuerte doble aguanta 2 golpes (x.contra = golpes que le quedan); el hormigón da moral
     const queda = golpesContra(x) - 1; x.contra = queda > 0 ? queda : false; save('contrafuerte');
@@ -61,7 +69,7 @@ export function damage(i, cause, ctx) {
     if (tiene('hormigon')) { r.moral = clamp(r.moral + HORMIGON_MORAL, 0, 100); out.push({text:t('log.hormigon', {n: HORMIGON_MORAL}), kind:'good'}); }
     return out;
   }
-  const already = x.dmg; x.dmg = true; ctx.dmg++; G.stats.cause[cause] = (G.stats.cause[cause] || 0) + 1;
+  const already = x.dmg; x.dmg = true; ctx.dmg++; (ctx.golpeadas ||= new Set()).add(i); G.stats.cause[cause] = (G.stats.cause[cause] || 0) + 1;
   if (x.t === 'C') {
     const fam = familias(x);
     if (x.evac) {
@@ -202,7 +210,7 @@ export const RESOLVE = {
     [...burned].forEach(i => { if (T(i).t === 'B') { T(i).t = 'Q'; trees++; } });
     [...burned].filter(i => BUILD.has(T(i).t)).forEach(i => damage(i, 'fuego', ctx).forEach(e => ev.push(e)));
     if (trees) {
-      const add = 3 * trees; G.res.riesgo = clamp(G.res.riesgo + add, 0, 95);
+      const add = 3 * trees; G.res.riesgo = clamp(G.res.riesgo + add, 0, topeLadera());
       ev.push({text:t('log.sinArboles', {n: add}), kind:'cascade'});
     }
   },
@@ -297,6 +305,7 @@ export function startImpact() {
   G.snap = JSON.parse(JSON.stringify(G.res));
   G.snapTiles = G.tiles.map(x => ({t:x.t, dmg:x.dmg, fam:familias(x), contra:golpesContra(x), reforzada:!!x.reforzada}));
   const inicio = fotoInicio();
+  G.hombro = null;   // v16, «arrimar el hombro»: la casa salvada en este desastre
   G.res.heridos = 0;
   // DB-10 (decidido con Iñigo el 21-12): la herida dura también el desastre. Quien llega herido no
   // protege (bombero, médica) y, si vuelve a herirse, se marcha; se cura al acabar el impacto.
@@ -319,12 +328,12 @@ export function startImpact() {
   }
   const j = jefe();
   if (j && G.idx === G.schedule.length - 1) ev.push({text:t('log.jefe', {nombre: t('jefes.' + j.id + '.nombre')}), kind:'title'});
-  types.forEach(k => RESOLVE[k](I, ev, ctx));
+  types.forEach(k => RESOLVE[k](intensidadDe(k, I), ev, ctx));
   if (pagos.length) ev.splice(1, 0, ...pagos);
   const slide = G.SLIDE.filter(i => BUILD.has(T(i).t)); // ruinas y solares no se dañan
   if (slide.length && !presaSujeta()) {
     const mult = Math.max(...types.map(k => SLIDE_MULT[k]));
-    const chance = deslizamientoP(G.res.riesgo, mult, I, peligro());
+    const chance = deslizamientoP(G.res.riesgo, mult, Math.max(...types.map(k => intensidadDe(k, I))), peligro());
     if (mult > 0 && RI() < chance) {
       ev.push({text:t('log.deslizamiento'), kind:'cascade', tiles:G.LADERA.map(i => [i,'slide'])});
       shuffle(slide, RI).slice(0, deslizamientoCasillas(I)).forEach(i => damage(i, 'tierra', ctx).forEach(e => ev.push(e)));
@@ -335,6 +344,7 @@ export function startImpact() {
   // T-19, refugio comunal (maestra del agricultor): las casas evacuadas dañadas se reparan solas
   if (tiene('refugioComunal')) G.tiles.forEach((x, i) => { if (x.t === 'C' && x.evac && x.dmg) { x.dmg = false; ev.push({text:t('log.refugioComunal', {lugar: nombreCasa(i)}), kind:'good', tiles:[[i,'ok']]}); } });
   finDeImpacto(inicio, ev);
+  const perdidos = G.snap.pop - G.res.pop;   // v16: los que se han ido en este desastre (para el trato)
   const need = Math.ceil(G.res.pop / 6), refG = granjasReforzadasOk();
   if (G.res.comida >= need) {
     G.res.comida -= need;
@@ -345,6 +355,7 @@ export function startImpact() {
   else { G.res.comida = 0; G.res.moral = clamp(G.res.moral - 15, 0, 100); G.stats.cause.hambre = (G.stats.cause.hambre || 0) + 1; ev.push({text:t('log.hambre'), kind:'bad'}); }
   if (ctx.dmg === 0) { G.res.moral = clamp(G.res.moral + 5, 0, 100); ev.push({text:t('log.alivio'), kind:'good'}); }
   trasElDesastre(ev);
+  evaluarTrato(ctx.golpeadas || new Set(), perdidos, ev);
   const nDes = desanimados(G.res.moral);
   if (nDes) ev.push({text:t(nDes === 1 ? 'log.desanimo1' : 'log.desanimoN', {n: nDes, moral: G.res.moral}), kind:'cascade'});
   // DB-07: el dique barato sigue siendo barato (puede ceder en cualquier riada); sólo se acaba la oferta.
@@ -362,6 +373,8 @@ export function startImpact() {
 function trasElDesastre(ev) {
   const r = G.res;
   if (tiene('cocina') && r.comida >= COCINA_COMIDA) { r.moral = clamp(r.moral + COCINA_MORAL, 0, 100); ev.push({text:t('log.cocina', {n: COCINA_MORAL}), kind:'good'}); }
+  // v16, trueque: la comida que queda atrae madera
+  if (tiene('trueque') && r.comida >= TRUEQUE_COMIDA) { const m = Math.floor(r.comida / TRUEQUE_COMIDA); r.madera += m; ev.push({text:t('log.trueque', {n: m}), kind:'good'}); }
   // premios por pieza
   const diques = G.tiles.filter(x => x.dique).length;
   const obras = diques + G.tiles.filter(x => x.muro).length;

@@ -29,6 +29,8 @@ la ladera y los desastres dobles respetan el carácter de cada pueblo.
 También del 21-12, cada alcalde tiene **dos caminos de mejoras** con su maestra (v13) y cada pueblo un
 **jefe final** visible desde el primer turno (v14). Desde el 22-12 (v15) el mapa enseña cuántos golpes le
 quedan a cada contrafuerte, y el juego cuenta las novedades de cada versión y avisa si hay otra más nueva.
+La v16 (22-12) añade un **regalo inicial** (1 de 3, uno con precio) y **tratos**: retos en un desastre más
+fuerte a cambio de mejoras raras (`node tools/tratos.mjs` mide si están equilibrados).
 
 ## Cómo se juega
 

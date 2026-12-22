@@ -20,6 +20,7 @@ import { CLAVE_PARTIDA, ESQUEMA_GUARDADO, guardarPartida, continuarPartida, leer
 import { render, UI } from '../js/ui/vista.js';
 
 cargarTextosDeDisco();
+import { ofrecerRegalo, elegirRegalo, responderTrato } from '../js/tratos.js';
 
 const RICO = {dinero: 500, madera: 60, piedra: 60, comida: 60};
 function preparar(alc = 'ingeniera', semilla = 2) {
@@ -212,7 +213,7 @@ test('guardado: guardar y continuar en cualquier fase da exactamente el mismo re
 
   // La misma partida guardando, borrando memoria y recargando en TODAS las fases (forecast, prep, impact, result, event)
   const bot = listo(42);
-  newGame({town: 'arrieta', alc: 'meteorologa', semilla: 42});
+  newGame({town: 'arrieta', alc: 'meteorologa', semilla: 42}); ofrecerRegalo();
   let vistas = new Set(), guard = 0;
   while (G.phase !== 'end' && guard++ < 600) {
     vistas.add(G.phase);
@@ -222,7 +223,9 @@ test('guardado: guardar y continuar en cualquier fase da exactamente el mismo re
     setG(null);
     assert.ok(continuarPartida(), `fallo al continuar en ${res.phase}`);
 
-    if (G.phase === 'forecast') { G.phase = 'prep'; G.msg = ''; }
+    if (G.phase === 'regalo') elegirRegalo(bot.regalo(G.regalos));
+    else if (G.phase === 'trato') responderTrato(bot.trato(G.tratoOferta));
+    else if (G.phase === 'forecast') { G.phase = 'prep'; G.msg = ''; }
     else if (G.phase === 'prep') { bot.preparar(); endTurn(); }
     else if (G.phase === 'impact') toResult();
     else if (G.phase === 'result') {

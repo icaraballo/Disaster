@@ -10,7 +10,7 @@ import { TEMPORADA, VECINOS_MINIMOS, MEDALLA_PLATA, MEDALLA_ORO, MEMORIA_BONUS,
   TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR, LADERA_TALAR, LADERA_CANTERA, LADERA_CANTERO } from '../../data/balance.js';
 import { cap, esc, ao, pl, todayKey } from '../util.js';
 import { t, existe } from '../i18n.js';
-import { G, T, townName, ofName, aytoDown, obsOk, granjasOk, granjasReforzadasOk, availableWorkers, freeWorkers, W, jefe, contraVisto, heridosTrabajan } from '../estado.js';
+import { G, T, townName, ofName, aytoDown, obsOk, granjasOk, granjasReforzadasOk, availableWorkers, freeWorkers, W, jefe, contraVisto, heridosTrabajan, tratoActivo } from '../estado.js';
 import { familias, costeRefugio, plazasUsadas, plazasRefugio, refugioOk, idxRefugio } from '../casas.js';
 import { ACTIONS, costLabel, costLabelObra, planObra, construccion, nombreConstruccion } from '../acciones.js';
 import { production, puedeTrabajar, comidaReforzada } from '../turnos.js';
@@ -21,6 +21,8 @@ import { TEMAS } from '../../data/temas.js';
 import { AJUSTES, temaVisible } from './temas.js';
 import { leerResumenGuardado, falloGuardado } from '../guardado.js';
 import { CAPS } from '../ranking.js';
+import { nombreTrato, objetivoTrato } from '../tratos.js';
+import { REGALO } from '../../data/tratos.js';
 import { VERSION } from '../../data/novedades.js';
 import { lineChart, barChart } from './graficos.js';
 
@@ -51,6 +53,8 @@ function ranking() {
 function svg(x) { return '<svg class="ic" viewBox="0 0 28 28" aria-hidden="true">' + ICON[x] + '</svg>'; }
 
 // Con el mapa 3D activo el HTML sólo deja un hueco: js/ui/mapa3d.js pone ahí su lienzo (que no se rehace).
+// v16: la casilla que hay que salvar en el trato (el ofrecido o el que está en marcha)
+export const objetivoEn = (i) => { const o = G.tratoOferta || tratoActivo(); return !!o && o.casa === i; };
 function mapHTML(mode) {
   if (UI.mapa3d) return '<div class="mapa3d" data-modo="' + mode + '"></div>';
   const ov = {};
@@ -75,6 +79,8 @@ function mapHTML(mode) {
     h += svg(base.t);
     const contra = BUILD.has(base.t) ? contraVisto(i) : 0;
     if (contra) h += '<div class="contra' + (contra > 1 ? ' doble' : '') + '"></div><div class="badge b-contra">' + contra + '</div>';
+    if (objetivoEn(i)) h += '<div class="trato-marca"></div><div class="badge b-trato">★</div>';
+    if (x.solera && base.t === 'C') h += '<div class="badge b-solera">♥</div>';
     if (x.dique) h += '<div class="dique' + (x.cheap ? ' cheap' : '') + '"></div>';
     if (x.muro) h += '<div class="muro"></div>';
     if (x.sacos && mode !== 'impact') h += '<div class="sacos"></div>';
@@ -227,7 +233,7 @@ function menuHTML() {
   h += ranking();
   h += '<button class="btn ghost" data-go="aspecto">' + u('temas.boton') + '<small>' + u('temas.botonSub', {tema: t('temas.' + temaVisible() + '.nombre'), n: TEMAS.filter(m => unlockedTema(m.id)).length, total: TEMAS.length}) + '</small></button>';
   h += '<button class="btn ghost" data-go="howto">' + u(UI.howto ? 'menu.ocultarReglas' : 'menu.comoSeJuega') + '</button>';
-  if (UI.howto) h += '<div class="card"><ul class="rules">' + ['aviso','prep','ojo','impacto','casas','refugio','entre','pierdes','medallas'].map(k => '<li>' + u('reglas.' + k, {n: VECINOS_MINIMOS, plata: MEDALLA_PLATA.vecinos, plataMoral: MEDALLA_PLATA.moral, oro: MEDALLA_ORO.vecinos, oroMoral: MEDALLA_ORO.moral}) + '</li>').join('') + '</ul></div>';
+  if (UI.howto) h += '<div class="card"><ul class="rules">' + ['aviso','prep','ojo','impacto','casas','refugio','entre','tratos','pierdes','medallas'].map(k => '<li>' + u('reglas.' + k, {n: VECINOS_MINIMOS, plata: MEDALLA_PLATA.vecinos, plataMoral: MEDALLA_PLATA.moral, oro: MEDALLA_ORO.vecinos, oroMoral: MEDALLA_ORO.moral}) + '</li>').join('') + '</ul></div>';
   const nT = Object.keys(TOWNS).filter(unlockedTown).length, nA = ALCALDES.filter(unlockedAlc).length;
   h += '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label">' + u('menu.progreso') + '</div><div style="font-size:14px;line-height:1.5">' + u('menu.progresoDatos', {pueblos: nT, pueblosTotal: Object.keys(TOWNS).length, alcaldes: nA, alcaldesTotal: ALCALDES.length, temporadas: PROG.seasons, mejor: PROG.best || 0}) + '</div>' +
     '<label class="toggle"><input type="checkbox" data-test="1"' + (PROG.test ? ' checked' : '') + '> ' + u('menu.modoPrueba') + '</label></div>';
@@ -297,8 +303,13 @@ function recursos(proj) {
 function lineaPrevision() {
   return '<div class="prevline"><span class="muted">' + u('prep.prevision') + '</span> ' + forecastOptions().map(([k, p, , , uT]) => optName(k, uT) + ' <b>' + p + '%</b>').join(' · ') + '</div>';
 }
+// v16: el trato en marcha, siempre a la vista mientras te preparas
+function lineaTrato() {
+  const o = tratoActivo(); if (!o) return '';
+  return '<div class="tratoline"><b>★ ' + esc(nombreTrato(o)) + ':</b> ' + esc(objetivoTrato(o)) + '</div>';
+}
 function zonaMapa(mode) {
-  const riesgo = mode === 'impact' ? '' : '<div class="mz-heat">' + heatBtn() + '</div>';
+  const riesgo = mode === 'impact' || G.phase === 'regalo' || G.phase === 'trato' ? '' : '<div class="mz-heat">' + heatBtn() + '</div>';
   return '<div class="mapzone">' + mapHTML(mode) + riesgo + '</div>';
 }
 function barraObra() {
@@ -348,7 +359,34 @@ function parteHTML() {
   h += '<div style="font-size:12.5px;line-height:1.45">' + precisionHTML() + '<br><span class="muted">' + (G.phase === 'prep' ? (G.turn < G.maxTurns && conf < 100 ? cap(u('prep.seAfina')) + '.' : '') : u('parte.seAfina')) + '</span></div>';
   if (vistos.length) h += '<div style="font-size:12.5px;line-height:1.45">' + u('parte.memoria', {lista: vistos.map(k => t('desastres.' + k + '.nombre')).join(', '), bonus: MEMORIA_BONUS}) + '</div>';
   if (G.alc === 'meteorologa' && G.schedule[G.idx + 1]) h += '<div style="font-size:12.5px;line-height:1.45">' + u('parte.intuye', {nombre: nombreAlc(ALCALDES.find(a => a.id === 'meteorologa')), que: optName(G.schedule[G.idx + 1].types)}) + '</div>';
-  return h + '</div>' + warnings() + heatLegend();
+  return h + '</div>' + tratoEnParte() + warnings() + heatLegend();
+}
+// v16: regalo inicial y tratos
+const tratoEnParte = () => { const o = tratoActivo(); return o ? '<div class="card tratocard"><div class="label">' + u('trato.enMarcha') + '</div><b>' + esc(nombreTrato(o)) + '</b><div style="font-size:13.5px;line-height:1.45">' + esc(objetivoTrato(o)) + ' ' + u('trato.ganas', {premio: t('mejoras.' + o.premio + '.nombre')}) + '</div></div>' : ''; };
+function regaloHTML() {
+  let h = '<div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="label">' + u('regalo.label') + '</div><h2 style="font-size:21px">' + u('regalo.titulo') + '</h2><div class="muted" style="font-size:13.5px;line-height:1.45">' + u('regalo.intro') + '</div></div>';
+  return h + '<div style="display:flex;flex-direction:column;gap:8px">' + G.regalos.map((r, k) => {
+    const v = {...REGALO, mejora: r.mejora ? t('mejoras.' + r.mejora + '.nombre') : '', mejoraDesc: r.mejora ? t('mejoras.' + r.mejora + '.desc') : ''};
+    const precio = existe('regalos.' + r.id + '.precio') ? '<div class="precio">' + esc(t('regalos.' + r.id + '.precio', v)) + '</div>' : '';
+    return '<button class="ev-opt" data-regalo="' + k + '"><div class="n">' + esc(t('regalos.' + r.id + '.nombre')) + '</div><div class="dd">' + esc(t('regalos.' + r.id + '.desc', v)) + '</div>' + precio + '</button>';
+  }).join('') + '</div>';
+}
+function tratoHTML() {
+  const o = G.tratoOferta;
+  let h = G.msg ? '<div class="goodline">' + G.msg + '</div>' : '';
+  h += '<div class="card tratocard"><div class="label">' + u('trato.label') + '</div><h2 style="font-size:21px">' + esc(nombreTrato(o)) + '</h2>'
+    + '<div style="font-size:14px;line-height:1.5">' + esc(t('tratos.' + o.id + '.texto', {casa: o.nombre || t('nombres.C')})) + '</div>'
+    + '<div class="trato-filas"><div><span class="k">' + u('trato.consigue') + '</span><span>' + esc(objetivoTrato(o)) + '</span></div>'
+    + '<div><span class="k">' + u('trato.precio') + '</span><span>' + u(o.id === 'puesto' ? 'trato.precioTurno' : 'trato.precioFuerza') + '</span></div>'
+    + '<div><span class="k">' + u('trato.premio') + '</span><span><b>' + t('mejoras.' + o.premio + '.nombre') + '.</b> ' + t('mejoras.' + o.premio + '.desc') + '</span></div></div></div>';
+  return h + '<div class="muted" style="font-size:12.5px;line-height:1.4">' + u('trato.nota') + '</div>';
+}
+// los dos botones, fijos abajo: siempre a la vista
+const tratoBotones = () => '<div class="dos-btn"><button class="btn ghost" data-trato="0">' + u('trato.rechazar') + '</button><button class="btn" data-trato="1">' + u('trato.aceptar') + '</button></div>';
+function tratoResultadoHTML() {
+  const o = tratoActivo(); if (!o || G.lost) return '';
+  if (!o.ok) return '<div class="warnline">' + u('trato.fallido', {nombre: esc(nombreTrato(o))}) + '</div>';
+  return '<div class="card tratocard"><div class="label">' + u('trato.cumplido', {nombre: esc(nombreTrato(o))}) + '</div><b style="font-size:17px">★ ' + t('mejoras.' + o.premio + '.nombre') + '</b><div style="font-size:13.5px;line-height:1.45">' + t('mejoras.' + o.premio + '.desc') + '</div></div>';
 }
 const nAvisos = () => (warnings().match(/class="warnline"/g) || []).length;
 // La ficha de la casilla tocada sustituye al contenido de la pestaña (con una persona elegida no: su casa sólo se marca).
@@ -377,6 +415,8 @@ function panelFase() {
     b += '<div class="log">' + G.impact.events.slice(0, G.impact.shown).map(e => '<div class="e k-' + e.kind + '"><div class="dot"></div><div>' + e.text + '</div></div>').reverse().join('') + '</div>';
     return {scroll: 'impact', body: b, foot: '<button class="btn" data-go="result"' + (done ? '' : ' disabled') + '>' + u(done ? 'impacto.ver' : 'impacto.espera') + '</button>'};
   }
+  if (G.phase === 'regalo') return {scroll: 'regalo', body: regaloHTML(), foot: ''};
+  if (G.phase === 'trato') return {scroll: 'trato', body: tratoHTML(), foot: tratoBotones()};
   if (G.phase === 'result') return {scroll: 'result', body: resultHTML(), foot: ''};
   return {scroll: 'event', body: eventHTML(), foot: ''};
 }
@@ -395,7 +435,7 @@ function partidaHTML() {
   // Altura del panel (T-15): plegado (sólo pestañas y botón; el mapa crece), normal o grande. Plegado
   // sólo en la preparación: en el resto de fases el panel tiene que dejar elegir y leer.
   const alt = grande ? 'normal' : (AJUSTES.panel === 'plegado' && !prep ? 'normal' : AJUSTES.panel);
-  let h = '<div class="shell p-' + alt + (grande ? ' big' : '') + (G.phase === 'impact' ? ' imp' : '') + '">' + cabecera() + recursos(prep ? production() : null) + (prep ? lineaPrevision() : '') + zonaMapa(mode) + '<div class="panel">';
+  let h = '<div class="shell p-' + alt + (grande ? ' big' : '') + (G.phase === 'impact' ? ' imp' : '') + '">' + cabecera() + recursos(prep ? production() : null) + (prep ? lineaPrevision() : '') + (prep || G.phase === 'impact' ? lineaTrato() : '') + zonaMapa(mode) + '<div class="panel">';
   if (prep) {
     if (G.sel) h += mensaje() + barraObra() + obrasHTML(true);
     else {
@@ -424,6 +464,8 @@ function resultHTML() {
     '<div class="stat"><div class="k">' + u('resultado.danados') + '</div><div class="v">' + G.tiles.filter(x => x.dmg).length + '</div></div>' +
     '<div class="stat"><div class="k">' + u('res.comida') + '</div><div class="v">' + r.comida + dl(r.comida, s.comida) + '</div></div>' +
     '<div class="stat"><div class="k">' + u('res.riesgo') + '</div><div class="v">' + r.riesgo + '%' + dl(r.riesgo, s.riesgo) + '</div></div></div>';
+  if (G.rendidoAhora) h += '<div class="goodline">' + u('trato.noSeRinde') + '</div>';
+  h += tratoResultadoHTML();
   if (G.lost) h += '<div class="warnline">' + G.lost + '</div><button class="btn" data-go="finish">' + u('resultado.informe') + '</button>';
   else if (G.idx === TEMPORADA - 1) h += '<div class="goodline">' + u('resultado.ultimo') + '</div><button class="btn" data-go="finish">' + u('resultado.informe') + '</button>';
   else {

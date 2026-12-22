@@ -10,6 +10,8 @@
 // más duro, en la franja que pedía T-19: el listo entre 45 y 60 % (DS-T19, «Que sea duro»). Con los jefes
 // (fase 2) el último desastre es el del pueblo; Arrieta y Errekalde suben de peligro (4,6 y 3,8) para que la
 // dificultad siga el orden de desbloqueo en la media de los cinco alcaldes.
+// v16 (22-12): el regalo inicial y los tratos suben la media del listo unos 4 puntos (62 · 55 · 52 · 48 %), sin
+// tocar el peligro; se deja así hasta que Iñigo lo juegue. Villarrío, el primer pueblo, sube su objetivo.
 // Uso: npm test   (o node --test tests/equilibrio.test.mjs)
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +29,7 @@ const medir = (nombre, bot, town, alc = 'ingeniera') => {
 
 // T-12 §B.8: dificultad progresiva en el orden de desbloqueo (% de temporadas ganadas).
 const OBJETIVO = {
-  villarrio: {listo: [55, 70], medio: [10, 25], ingenuo: [0, 5]},
+  villarrio: {listo: [58, 75], medio: [10, 25], ingenuo: [0, 5]},
   arrieta:   {listo: [42, 57], medio: [0, 15],  ingenuo: [0, 0]},
   altuzarra: {listo: [45, 60], medio: [0, 10],  ingenuo: [0, 0]},
   errekalde: {listo: [40, 55], medio: [15, 30], ingenuo: [0, 0]}

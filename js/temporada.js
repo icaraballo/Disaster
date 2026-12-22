@@ -8,6 +8,8 @@ import { RS, pick, shuffle } from './azar.js';
 import { G, townName, aliveWorkers, tiene } from './estado.js';
 import { newForecast } from './partida.js';
 import { PERKS, EVENTS, ofertaMejoras } from './mejoras.js';
+import { hayTrato, darPremio } from './tratos.js';
+import { NO_SE_RINDE_MORAL } from '../data/tratos.js';
 import { PROG, saveProg, cumple } from './progreso.js';
 import { borrarPartidaGuardada } from './guardado.js';
 import { submitDaily } from './ranking.js';
@@ -16,10 +18,13 @@ import { t } from './i18n.js';
 // Tras el impacto: comprueba si el pueblo ha caído y ofrece 3 mejoras.
 export function toResult() {
   const r = G.res;
+  // v16, «el pueblo no se rinde»: una vez, en lugar de perder por falta de vecinos, se queda en el mínimo
+  if (r.pop < VECINOS_MINIMOS && r.moral > 0 && tiene('noSeRinde') && !G.rendidoUsado) { G.rendidoUsado = true; r.pop = VECINOS_MINIMOS; r.moral = Math.max(1, r.moral - NO_SE_RINDE_MORAL); G.rendidoAhora = true; } else G.rendidoAhora = false;
   if (r.pop < VECINOS_MINIMOS) G.lost = t('fin.vacio', {pueblo: townName()});
   else if (r.moral <= 0) G.lost = t('fin.moral');
   else if (!aliveWorkers().length) G.lost = t('fin.nadie');
   G.stats.hist.push({n:G.idx + 1, types:G.fc.real.slice(), pop:r.pop, moral:r.moral, dmg:G.lastDmg});
+  if (!G.lost) darPremio();
   G.result = {offers: ofertaMejoras()};
   G.phase = 'result';
 }
@@ -29,6 +34,8 @@ export function choosePerk(id) {
   const p = PERKS.find(x => x.id === id); G.msg = ''; p.apply(); G.chosen.push(t('mejoras.' + p.id + '.nombre'));
   G.idx++;
   if (G.idx >= TEMPORADA) return finish();
+  // v16: si toca trato, sustituye al evento del pueblo
+  if (hayTrato()) { G.phase = 'trato'; return; }
   const cands = EVENTS.filter(e => e.id !== G.lastEvent && e.cond());
   // T-19: con el mercado fijo del tesorero, cuando no toca evento sale el mercado
   const hayEvento = RS() < 0.7 && cands.length;

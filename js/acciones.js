@@ -6,7 +6,7 @@ import { INGENIERA_REPARAR_EXTRA, INGENIERA_RUINAS_EXTRA, CONTRAFUERTE_COSTE,
   GRANJA_REFORZADA_COSTE, METEOROLOGA_OBRA_EXTRA, SONDEO_DINERO, SONDEO_DINERO_OBS,
   TESORERO_SACOS_DINERO, TESORERO_RAYO_DINERO, SUBCONTRATA_COSTE, PLAN_DESDE, MURO_LADERA, ESCALONADO_LADERA, VIVIENDAS_VECINOS, FONDO_GRATIS, HORMIGON_PIEDRA, TEMPORADA, PAN_COMIDA, CONSTRUCTORA_DESCUENTO, CAMPO_COSTE } from '../data/balance.js';
 import { clamp, nb4 } from './util.js';
-import { G, T, hasType, obsOk, freeWorkers, tiene } from './estado.js';
+import { G, T, hasType, obsOk, freeWorkers, tiene, topeLadera, tratoActivo } from './estado.js';
 import { RUINAS, SOLAR, REFUGIO, familias, repararRuinas, reconstruir, terraplen, plazasLibres, costeEntradaRefugio, evacuarCasa, volverACasa } from './casas.js';
 import { permutarDesastre } from './partida.js';
 import { t } from './i18n.js';
@@ -55,7 +55,7 @@ export const ACTIONS = {
   sacos:{cuad:1, cost:()=>({dinero: G.alc === 'tesorero' ? TESORERO_SACOS_DINERO : 8}), valid:(x)=>(BUILD.has(x.t) || x.t===RUINAS || x.t===SOLAR) && !x.sacos,
     apply:(x)=>{ x.sacos=true; }},
   cortafuegos:{cuad:1, cost:()=>({}), valid:(x)=>x.t==='B',
-    apply:(x)=>{ x.t='X'; G.res.madera+=2; G.res.riesgo=clamp(G.res.riesgo+5,0,95); }},
+    apply:(x)=>{ x.t='X'; G.res.madera+=2; G.res.riesgo=clamp(G.res.riesgo+5,0,topeLadera()); }},
   pararrayos:{cuad:1, cost:()=>({madera:2, dinero: G.alc === 'tesorero' ? TESORERO_RAYO_DINERO : (15 + (G.alc === 'enfermera' ? ENFERMERA_RAYO_EXTRA : 0))}), valid:(x)=>BUILD.has(x.t) && !x.rayo,
     apply:(x)=>{ x.rayo=true; x.cargas=0; }},
   muro:{cuad:2, cost:()=>({piedra: canteriaMayor(Math.max(0, 2 + extraMuroPiedra())), madera:2}), valid:(x)=>(x.t==='L'||x.t==='S') && !x.muro,
@@ -119,7 +119,7 @@ export const ACTIONS = {
   // T-19: ventana de calma (meteoróloga): una vez por temporada, el desastre que viene y el siguiente
   // cambian de orden (nunca el último). Se hace desde el ayuntamiento.
   ventanaCalma:{cuad:0, alc:'meteorologa', cost:()=>({}),
-    valid:(x)=>G.alc==='meteorologa' && x.t==='A' && tiene('ventanaCalma') && (G.calmaUsada || 0) < 2 && G.idx + 1 < TEMPORADA - 1 && G.turn === 1,
+    valid:(x)=>G.alc==='meteorologa' && x.t==='A' && tiene('ventanaCalma') && (G.calmaUsada || 0) < 2 && G.idx + 1 < TEMPORADA - 1 && G.turn === 1 && !tratoActivo(),   // (v16: con un trato en marcha, no)
     apply:()=>{ G.calmaUsada = (G.calmaUsada || 0) + 1; permutarDesastre(); }}
 };
 
@@ -158,7 +158,8 @@ export function planObra(clave, i) {
   const coste = {...a.cost(i != null ? T(i) : null, i)};
   // T-19: obra urgente (tras el sondeo, ese turno) y plan de emergencia (del turno 3 en adelante, así cada
   // turno de más vale más): las obras cuestan la mitad de materiales y dinero.
-  const mitad = (G.obraUrgente && clave !== 'sondeo') || (tiene('planEmergencia') && G.turn >= PLAN_DESDE);
+  const mitad = (G.obraUrgente && clave !== 'sondeo') || (tiene('planEmergencia') && G.turn >= PLAN_DESDE)
+    || (tiene('campana') && G.idx === TEMPORADA - 1);   // v16: la campana vieja, antes del jefe
   if (mitad) for (const k in coste) coste[k] = Math.floor(coste[k] / 2);
   const mats = ['piedra','madera'].filter(k => (coste[k] || 0) > 0).sort((p, q) => coste[q] - coste[p]);
   const ahorra = mats.length > 0 && mats.reduce((s, k) => s + coste[k], 0) >= 2;

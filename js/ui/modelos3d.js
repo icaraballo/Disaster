@@ -258,5 +258,20 @@ export function crearModelos(THREE) {
     return s;
   }
 
-  return { casilla, peana, muneco, etiqueta, mat, matUnico, caja, cono, cil, esfera, roca, malla, geo };
+  // v16: chapa redonda con un símbolo (★ la casa del trato, ♥ la casa con solera)
+  function insignia(texto, color) {
+    const k = 'insignia' + texto + color;
+    if (!texturas.has(k)) {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+      const x = c.getContext('2d');
+      x.beginPath(); x.arc(32, 32, 28, 0, Math.PI * 2); x.fillStyle = color; x.fill(); x.lineWidth = 5; x.strokeStyle = '#fff'; x.stroke();
+      x.fillStyle = '#fff'; x.font = '700 38px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(texto, 32, 34);
+      const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; texturas.set(k, tx);
+    }
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturas.get(k), depthTest: false, transparent: true }));
+    s.scale.set(0.4, 0.4, 1); s.renderOrder = 11; s.raycast = () => {};
+    return s;
+  }
+
+  return { casilla, peana, muneco, insignia, etiqueta, mat, matUnico, caja, cono, cil, esfera, roca, malla, geo };
 }

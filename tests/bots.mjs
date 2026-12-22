@@ -9,11 +9,12 @@ import { BUILD } from '../data/casillas.js';
 import { TEMPORADA } from '../data/balance.js';
 import { mulberry32 } from '../js/azar.js';
 import { cargarTextos } from '../js/i18n.js';
-import { G, T, obsOk, granjasReforzadasOk, freeWorkers, blancosTormenta } from '../js/estado.js';
+import { G, T, obsOk, granjasReforzadasOk, freeWorkers, blancosTormenta, tratoActivo } from '../js/estado.js';
 import { newGame } from '../js/partida.js';
 import { ACTIONS, planObra, doAction } from '../js/acciones.js';
 import { changeJob, endTurn } from '../js/turnos.js';
 import { toResult, choosePerk, chooseEvent, finish } from '../js/temporada.js';
+import { ofrecerRegalo, elegirRegalo, responderTrato } from '../js/tratos.js';
 import { riskMap, riskFor, pasaAgua } from '../js/riesgo.js';
 import { TOWNS } from '../data/pueblos.js';
 import { cheb, nb4 } from '../js/util.js';
@@ -36,7 +37,9 @@ export function ingenuo(seed) {
       while (freeWorkers().length && guard++ < 50) changeJob(TRABAJOS[Math.floor(R() * 4)], 1);
     },
     mejora: (ofertas) => ofertas[Math.floor(R() * ofertas.length)],
-    evento: (ev) => Math.floor(R() * ev.opts.filter(o => !o.ok || o.ok()).length)
+    evento: (ev) => Math.floor(R() * ev.opts.filter(o => !o.ok || o.ok()).length),
+    regalo: (rs) => Math.floor(R() * rs.length),
+    trato: () => R() < 0.5
   };
 }
 
@@ -161,6 +164,9 @@ export function listo(seed, opc = {}) {
     }
 
     const heat = riskMap();
+    // v16: con un trato en marcha, la casa (o el ayuntamiento) que hay que salvar va la primera
+    const tr = tratoActivo();
+    if (tr && tr.casa != null && heat[tr.casa] > 0.02) heat[tr.casa] = Math.min(1, heat[tr.casa] * 2 + 0.2);
     const edif = G.tiles.map((x, i) => i).filter(i => BUILD.has(T(i).t)).sort((a, b) => heat[b] - heat[a]);
 
     // 1. Reparar lo dañado: el tesorero subcontrata cuando falta madera o escasean las manos.
@@ -214,7 +220,7 @@ export function listo(seed, opc = {}) {
     if (!opc.sinEvacuar && (opc.impaciente || ultimo())) {
       // (T-19: si las familias del refugio dan moral, se evacúa más y se quedan dentro)
       const piezaRefugio = (propio('enfermera') && G.perks.agradecidos) || (propio('agricultor') && G.perks.huerta);
-      const umbral = opc.gente || piezaRefugio ? 0.06 : 0.12;
+      const umbral = opc.gente || piezaRefugio || (tr && tr.id === 'salvo') ? 0.06 : 0.12;
       const topeComida = propio('agricultor') ? 5 : (piezaRefugio ? 5 : 3);
       G.tiles.forEach((x, i) => { if (x.evac && (heat[i] < umbral || costeRefugio(x) > topeComida)) construir('volverCasa', i); });
       edif.filter(i => T(i).t === 'C' && familias(T(i)) > 0 && !T(i).evac && heat[i] >= umbral)
@@ -345,6 +351,16 @@ export function listo(seed, opc = {}) {
       const f = EVENTO_ELIGE[G.lastEvent];
       const k = validas.indexOf(ev.opts[f ? f() : 0]);
       return k >= 0 ? k : validas.length - 1;
+    },
+    // v16: el regalo que más falta hace (madera y piedra pesan al principio) y tratos con criterio
+    regalo(rs) {
+      const val = {adelanto: 7, almacen: 6, madera: 5, piedra: 5, observatorio: 4, cuadrilla: 4, persona: 3.5, dinero: G.town === 'errekalde' ? 5.5 : 3, animo: 1};
+      return rs.map((r, k) => [val[r.id], k]).sort((a, b) => b[0] - a[0] || a[1] - b[1])[0][1];
+    },
+    trato() {
+      if (opc.tratos === 'siempre') return true;
+      if (opc.tratos === 'nunca') return false;
+      return G.res.pop >= 36 && G.res.moral >= 35 && G.tiles.filter(x => x.dmg).length <= 1;
     }
   };
 }
@@ -367,10 +383,13 @@ export const sacrificio = (seed) => listo(seed, {sinReparar: true, terraplenSiem
 // ---------- bucle de una partida sin pantalla ----------
 export function jugar(opts, bot) {
   newGame(opts);
+  if (!opts.sinRegalo) ofrecerRegalo();
   let guard = 0, moralMin = G.res.moral;
   while (G.phase !== 'end' && guard++ < 600) {
     moralMin = Math.min(moralMin, G.res.moral);
-    if (G.phase === 'forecast') { G.phase = 'prep'; G.msg = ''; }
+    if (G.phase === 'regalo') elegirRegalo(bot.regalo(G.regalos));
+    else if (G.phase === 'trato') responderTrato(bot.trato(G.tratoOferta));
+    else if (G.phase === 'forecast') { G.phase = 'prep'; G.msg = ''; }
     else if (G.phase === 'prep') { bot.preparar(); endTurn(); }
     else if (G.phase === 'impact') toResult();
     else if (G.phase === 'result') {
@@ -383,7 +402,7 @@ export function jugar(opts, bot) {
   if (G.phase !== 'end') throw new Error('La partida no ha terminado');
   moralMin = Math.min(moralMin, G.res.moral);
   return {ganada: !G.lost, desastre: G.lost ? G.idx + 1 : TEMPORADA, puntos: G.final, town: G.town, alc: G.alc,
-    vecinos: G.res.pop, moralMin, medalla: G.medalla || null};
+    vecinos: G.res.pop, moralMin, tratos: G.stats.tratos || [], raras: G.tratos.filter(x => G.perks[x.premio]).map(x => x.premio), regalo: G.regalo, medalla: G.medalla || null};
 }
 
 const cuantil = (a, q) => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.min(b.length - 1, Math.floor(q * b.length))] : 0; };
