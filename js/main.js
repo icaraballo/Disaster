@@ -15,6 +15,7 @@ import { changeJob, endTurn } from './turnos.js';
 import { toResult, choosePerk, chooseEvent, finish } from './temporada.js';
 import { ofrecerRegalo, elegirRegalo, responderTrato } from './tratos.js';
 import { render, UI } from './ui/vista.js';
+import { escucharAtras } from './ui/atras.js';
 import { AJUSTES, ALTURAS_PANEL, cargarAjustes, guardarAjustes, aplicarTema } from './ui/temas.js';
 
 let timer = null;
@@ -126,6 +127,7 @@ async function arrancar() {
     if (e.target.dataset && e.target.dataset.nocheauto) { AJUSTES.nocheAuto = e.target.checked; guardarAjustes(); dibujar(); }
   });
   app.addEventListener('click', clic);
+  escucharAtras(dibujar, irA);
   dibujar();
   initCaps();
   activar3d();

@@ -1,0 +1,28 @@
+{
+  "name": "disaster-android",
+  "version": "19.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Disaster como app de Android (Capacitor). La web de la carpeta de arriba es el original: aquí sólo se copia y se empaqueta.",
+  "scripts": {
+    "copiar": "node copiar-web.mjs",
+    "preparar": "node copiar-web.mjs && npx cap sync android",
+    "apk": "node construir.mjs apk",
+    "aab": "node construir.mjs aab",
+    "fuentes": "node fuentes.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.0",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.0",
+    "@capawesome/capacitor-app-update": "8.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "8.6.0"
+  },
+  "overrides": {
+    "uuid": "^11.1.1",
+    "tar": "^8.1.0"
+  }
+}

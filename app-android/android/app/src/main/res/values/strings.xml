@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Disaster</string>
+    <string name="title_activity_main">Disaster</string>
+    <string name="package_name">icaraballo.disaster</string>
+    <string name="custom_url_scheme">icaraballo.disaster</string>
+</resources>

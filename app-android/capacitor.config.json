@@ -1,0 +1,13 @@
+{
+  "appId": "icaraballo.disaster",
+  "appName": "Disaster",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#F3ECDD"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "LIGHT"
+    }
+  }
+}
