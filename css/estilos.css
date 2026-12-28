@@ -181,11 +181,16 @@ body.juego{overflow:hidden;overscroll-behavior:none}
 .hd-alc{font-size:11px;overflow:hidden;text-overflow:ellipsis}
 .hd .menubtn{min-height:30px;padding:4px 12px}
 .shell .season div{height:4px}
-.resmini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
-.resmini>div{background:var(--card);border-radius:8px;padding:3px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:4px;min-width:0}
+.resmini{display:grid;grid-template-columns:minmax(0,1.55fr) repeat(3,minmax(0,1fr));gap:3px}
+.resmini>div{background:var(--card);border-radius:8px;padding:3px 5px;display:flex;justify-content:space-between;align-items:baseline;gap:4px;min-width:0}
 .resmini .k{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .resmini .v{font-weight:700;font-size:12.5px;white-space:nowrap}
 .resmini i{font-style:normal;font-size:10px;margin-left:2px}
+.resmini i.min{font-weight:500;color:var(--muted);margin-left:3px}
+.singuardar{padding:5px 10px;font-size:12px}
+/* Pregunta antes de perder la temporada a medias (v17) */
+.modal{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,12,16,.6)}
+.modal-c{width:100%;max-width:420px;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px}
 .prevline{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mapzone{position:relative;flex:0 0 40%;min-height:0;border-radius:14px;overflow:hidden;background:var(--soft2)}
 .shell.big .mapzone{flex:1 1 auto}

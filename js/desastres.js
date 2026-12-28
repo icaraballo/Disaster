@@ -13,9 +13,9 @@ export const presa = () => (tiene('granPresa') ? PRESA_FACTOR : 1) * (jefeMod().
 // (y con 2 muros en la ladera, ya no hay deslizamientos)
 export const presaSujeta = () => tiene('granPresa') && G.LADERA.filter(i => T(i).muro).length >= PRESA_MUROS;
 // (T-19: con el hospital de campaña de la enfermera, una casa dañada sin evacuar pierde 1 vecino menos)
-const vecinosCasaDanada = () => VECINOS_CASA_DANADA - (tiene('hospitalCampana') ? 1 : 0);
+export const vecinosCasaDanada = () => VECINOS_CASA_DANADA - (tiene('hospitalCampana') ? 1 : 0);
 // (y con el hospital comarcal, maestra, la casa dañada no baja la moral)
-const moralCasaDanada = () => tiene('hospitalComarcal') ? 0 : MORAL_DANO_CASA;
+export const moralCasaDanada = () => tiene('hospitalComarcal') ? 0 : MORAL_DANO_CASA;
 import { RI, shuffle, pick } from './azar.js';
 import { cap, clamp, nb4, cheb, ao, pl } from './util.js';
 import { COLS, N } from '../data/casillas.js';
@@ -160,8 +160,11 @@ function waterFlood(srcList, p0, cause, ev, ctx, isRiver) {
   }
   if (held.length) {
     save(isRiver ? 'dique' : 'escollera', held.length);
-    const clave = (isRiver ? 'log.dique' : 'log.escollera') + (held.length === 1 ? '1' : 'N');
-    ev.push({text:t(clave, {n: held.length}), kind:'good', tiles:held.map(i => [i,'ok'])});
+    // (v17: con las obras escalonadas el dique no empuja el agua, así que no se dice)
+    const uno = held.length === 1;
+    const text = !isRiver ? t(uno ? 'log.escollera1' : 'log.escolleraN', {n: held.length})
+      : arrastre ? t(uno ? 'log.dique1' : 'log.diqueN', {n: held.length}) : t(uno ? 'log.diqueQuieto1' : 'log.diqueQuietoN', {n: held.length});
+    ev.push({text, kind:'good', tiles:held.map(i => [i,'ok'])});
   }
   if (frena.size) { save('terraplen', frena.size); ev.push({text:t('log.terraplenFrena'), kind:'good', tiles:[...frena].map(i => [i,'ok'])}); }
   if (flooded.size) ev.push({text:t(isRiver ? 'log.inundaRio' : 'log.inundaMar', {n: flooded.size, s: pl(flooded.size)}), kind:'warn', tiles:[...flooded].map(i => [i,'flood'])});
@@ -172,6 +175,33 @@ function waterFlood(srcList, p0, cause, ev, ctx, isRiver) {
 }
 
 const idxDe = (tipo) => G.tiles.map((x, i) => x.t === tipo ? i : -1).filter(i => i >= 0);
+
+// Cómo se propaga el fuego. Lo usan el incendio de verdad y el mapa de riesgo (js/riesgo.js), así los dos
+// siguen siempre las mismas reglas (v17). Ruinas, solar y terraplén arden como un prado, sin dañarse.
+const ARDE = {B:.7, P:.3, L:.15, C:.45, A:.45, G:.45, O:.45, W:.2, H:.45, U:.3, V:.3, E:.3};
+const FUEGO_TOPE = 26;
+export const LADERA_POR_BOSQUE = 3;   // lo que se desgasta la ladera por cada bosque quemado
+// Casillas donde puede empezar un incendio: los bosques y, si no queda ninguno, los prados.
+export const origenFuego = () => { const b = idxDe('B'); return b.length ? b : idxDe('P'); };
+export const nFocos = (I) => focosIncendio(I, peligro()) + (jefeMod().focos || 0);
+export const modFuego = (seco) => (seco ? 0.15 : 0) - (G.perks.bomberos ? 0.2 : 0) - (healthy('bombero') ? 0.12 : 0);
+// Probabilidad de que el fuego pase a cada casilla desde una vecina que arde (-1: un claro, que lo corta).
+export const mapaArder = (mod) => G.tiles.map(x => { if (x.t === 'X') return -1; const p = x.t === 'G' && x.reforzada ? 0.2 : (ARDE[x.t] || 0); return p + (p > 0 ? mod : 0); });
+const VECINAS = Array.from({length: N}, (_, i) => nb4(i));
+// arder: lo que da mapaArder. azar(c, k): la tirada para que el fuego pase de la casilla c a su vecina número k.
+export function propagarFuego(starts, arder, azar) {
+  const burned = new Set(starts), blocked = new Set(), q = starts.slice();
+  while (q.length && burned.size < FUEGO_TOPE) {
+    const c = q.shift(), vs = VECINAS[c];
+    for (let k = 0; k < vs.length; k++) {
+      const n = vs[k];
+      if (burned.has(n)) continue;
+      if (arder[n] < 0) { blocked.add(n); continue; }
+      if (azar(c, k) < arder[n]) { burned.add(n); q.push(n); }
+    }
+  }
+  return {burned, blocked};
+}
 
 // Una función por desastre. I = intensidad (1-3); ev = lista de sucesos; ctx = {dmg, dry}.
 export const RESOLVE = {
@@ -185,23 +215,8 @@ export const RESOLVE = {
     waterFlood(sea, temporalP(I, false, peligro()) * presa(), 'mar', ev, ctx, false);
   },
   incendio(I, ev, ctx) {
-    let src = idxDe('B');
-    if (!src.length) src = idxDe('P');
-    const starts = shuffle(src, RI).slice(0, focosIncendio(I, peligro()) + (jefeMod().focos || 0));
-    const PR = {B:.7, P:.3, L:.15, C:.45, A:.45, G:.45, O:.45, W:.2, H:.45, U:.3, V:.3, E:.3}; // ruinas, solar y terraplén arden como un prado, sin dañarse
-    const mod = (ctx.dry ? 0.15 : 0) - (G.perks.bomberos ? 0.2 : 0) - (healthy('bombero') ? 0.12 : 0);
-    const burned = new Set(starts), blocked = new Set(), q = starts.slice();
-    while (q.length && burned.size < 26) {
-      const c = q.shift();
-      for (const n of nb4(c)) {
-        if (burned.has(n)) continue;
-        const tt = T(n).t;
-        if (tt === 'X') { blocked.add(n); continue; }
-        const basePr = (tt === 'G' && T(n).reforzada) ? 0.2 : (PR[tt] || 0);
-        const pr = basePr + (basePr > 0 ? mod : 0);
-        if (RI() < pr) { burned.add(n); q.push(n); }
-      }
-    }
+    const starts = shuffle(origenFuego(), RI).slice(0, nFocos(I));
+    const {burned, blocked} = propagarFuego(starts, mapaArder(modFuego(ctx.dry)), () => RI());
     ev.push({text:t(ctx.dry ? 'log.incendioSeco' : 'log.incendio'), kind:'title', tiles:starts.map(i => [i,'fire'])});
     if (healthy('bombero')) { const b = G.workers.find(w => w.of === 'bombero' && !w.gone && !w.inj); ev.push({text:t('log.bombero', {nombre: b.name, oficio: ofName(b)}), kind:'good'}); }
     ev.push({text:t('log.llamas', {n: burned.size}), kind:'warn', tiles:[...burned].map(i => [i,'fire'])});
@@ -210,7 +225,7 @@ export const RESOLVE = {
     [...burned].forEach(i => { if (T(i).t === 'B') { T(i).t = 'Q'; trees++; } });
     [...burned].filter(i => BUILD.has(T(i).t)).forEach(i => damage(i, 'fuego', ctx).forEach(e => ev.push(e)));
     if (trees) {
-      const add = 3 * trees; G.res.riesgo = clamp(G.res.riesgo + add, 0, topeLadera());
+      const add = LADERA_POR_BOSQUE * trees; G.res.riesgo = clamp(G.res.riesgo + add, 0, topeLadera());
       ev.push({text:t('log.sinArboles', {n: add}), kind:'cascade'});
     }
   },
@@ -299,6 +314,11 @@ export const RESOLVE = {
   }
 };
 
+// Probabilidad (0-1) de que la ladera se deslice con estos desastres y este desgaste. La usan el impacto y todo
+// lo que enseña la pantalla (v17: antes se enseñaba el desgaste como si fuera la probabilidad).
+export const probLadera = (types, I, desgaste = G.res.riesgo) =>
+  clamp(deslizamientoP(desgaste, Math.max(...types.map(k => SLIDE_MULT[k])), Math.max(...types.map(k => intensidadDe(k, I))), peligro()), 0, 1);
+
 // Resuelve el desastre previsto: lo calcula todo de golpe y deja los sucesos en G.impact
 // para que la vista los vaya contando. G.phase pasa a 'impact'.
 export function startImpact() {
@@ -332,8 +352,7 @@ export function startImpact() {
   if (pagos.length) ev.splice(1, 0, ...pagos);
   const slide = G.SLIDE.filter(i => BUILD.has(T(i).t)); // ruinas y solares no se dañan
   if (slide.length && !presaSujeta()) {
-    const mult = Math.max(...types.map(k => SLIDE_MULT[k]));
-    const chance = deslizamientoP(G.res.riesgo, mult, Math.max(...types.map(k => intensidadDe(k, I))), peligro());
+    const mult = Math.max(...types.map(k => SLIDE_MULT[k])), chance = probLadera(types, I);
     if (mult > 0 && RI() < chance) {
       ev.push({text:t('log.deslizamiento'), kind:'cascade', tiles:G.LADERA.map(i => [i,'slide'])});
       shuffle(slide, RI).slice(0, deslizamientoCasillas(I)).forEach(i => damage(i, 'tierra', ctx).forEach(e => ev.push(e)));
@@ -363,7 +382,7 @@ export function startImpact() {
   heridosAntes.forEach(w => { if (!w.gone) w.inj = 0; });
   G.workers = G.workers.filter(w => !w.temp);
   for (const k in G.alloc) G.alloc[k] = G.alloc[k].filter(id => G.workers.some(w => w.id === id));
-  G.lastDmg = ctx.dmg;
+  G.lastDmg = ctx.golpeadas ? ctx.golpeadas.size : 0;   // v17: edificios dañados, no golpes
   G.insp = null; G.heat = false;
   G.impact = {events:ev, shown:1};
   G.phase = 'impact'; G.msg = '';

@@ -31,6 +31,8 @@ También del 21-12, cada alcalde tiene **dos caminos de mejoras** con su maestra
 quedan a cada contrafuerte, y el juego cuenta las novedades de cada versión y avisa si hay otra más nueva.
 La v16 (22-12) añade un **regalo inicial** (1 de 3, uno con precio) y **tratos**: retos en un desastre más
 fuerte a cambio de mejoras raras (`node tools/tratos.mjs` mide si están equilibrados).
+En la v17 (28-12) el **mapa de riesgo** calcula el fuego y la ladera con las mismas reglas que el desastre de
+verdad, el mínimo de vecinos está siempre a la vista y en el **reto diario** sólo cuenta el primer intento del día.
 
 ## Cómo se juega
 

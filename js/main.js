@@ -2,8 +2,8 @@
 import './avisos.js';   // el primero: mira si ya se había jugado antes de que el juego guarde nada
 import { todayKey } from './util.js';
 import { cargarTextosWeb, t } from './i18n.js';
-import { cargarProgreso, PROG, saveProg, unlockedTown } from './progreso.js';
-import { guardarPartida, continuarPartida, verificarGuardadoInicial, limpiarFalloGuardado } from './guardado.js';
+import { cargarProgreso, PROG, saveProg, unlockedTown, empezarReto } from './progreso.js';
+import { guardarPartida, continuarPartida, verificarGuardadoInicial, limpiarFalloGuardado, leerResumenGuardado } from './guardado.js';
 import { ganchos, initCaps } from './ranking.js';
 import { G, setG, T, W, ofName } from './estado.js';
 import { OFICIOS } from '../data/gente.js';
@@ -63,8 +63,11 @@ function tocarCasilla(i) {
   G.insp = G.insp === i ? null : i; return dibujar();
 }
 
-function irA(g) {
-  UI.persona = null;
+// seguro: ya ha dicho que sí a perder la temporada que tenía a medias (v17: antes se pisaba sin preguntar).
+function irA(g, seguro) {
+  UI.persona = null; UI.confirma = null;
+  if ((g === 'start' || g === 'daily') && !seguro && leerResumenGuardado()) { UI.confirma = g; return dibujar(); }
+  if (g === 'cerrarconfirma') return dibujar();
   const top = () => window.scrollTo(0, 0);
   if (g === 'continue') { if (continuarPartida()) { UI.screen = 'game'; top(); } return dibujar(); }
   if (g === 'setup') { UI.screen = 'setup'; if (!unlockedTown(UI.town)) UI.town = 'villarrio'; top(); return dibujar(); }
@@ -72,7 +75,7 @@ function irA(g) {
   if (g === 'aspecto') { UI.screen = 'aspecto'; UI.vistaTema = null; top(); return dibujar(); }
   if (g === 'howto') { UI.howto = !UI.howto; return dibujar(); }
   if (g === 'start') { limpiarFalloGuardado(); newGame({town: UI.town, alc: UI.alc}); ofrecerRegalo(); UI.screen = 'game'; guardarPartida(); top(); return dibujar(); }
-  if (g === 'daily') { limpiarFalloGuardado(); newGame({daily: todayKey()}); ofrecerRegalo(); UI.screen = 'game'; guardarPartida(); top(); return dibujar(); }
+  if (g === 'daily') { limpiarFalloGuardado(); const hoy = todayKey(); newGame({daily: hoy}); G.retoCuenta = empezarReto(hoy); ofrecerRegalo(); UI.screen = 'game'; guardarPartida(); top(); return dibujar(); }
   if (g === 'prep') { G.phase = 'prep'; G.msg = ''; guardarPartida(); top(); return dibujar(); }
   if (g === 'endturn') { endTurn(); guardarPartida(); return dibujar(); }
   if (g === 'result') { top(); toResult(); guardarPartida(); return dibujar(); }
@@ -83,7 +86,7 @@ function clic(e) {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const top = () => window.scrollTo(0, 0);
   const d = b.dataset;
-  if (d.go) return irA(d.go);
+  if (d.go) return irA(d.go, !!d.seguro);
   if (d.speed) { UI.velImpacto = +d.speed; clearInterval(timer); timer = null; return dibujar(); }
   if (d.skip) { if (G && G.impact) { G.impact.shown = G.impact.events.length; clearInterval(timer); timer = null; guardarPartida(); } return dibujar(); }
   if (d.town) { UI.town = d.town; return dibujar(); }

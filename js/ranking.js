@@ -49,12 +49,12 @@ export async function loadBoard() {
 
 export async function submitDaily(score) {
   if (!CAPS.db || !CAPS.uid) return;
-  const ref = CAPS.db.doc('scores/' + CAPS.uid);
+  const ref = CAPS.db.doc('scores/' + CAPS.uid), fecha = G.daily;   // v17: el día del reto, no el día en que se acaba
   try {
     const s = await ref.get();
     const prev = s.exists ? s.data() : null;
-    if (prev && prev.date === todayKey() && prev.score >= score) { loadBoard(); return; }
-    await ref.set({date:todayKey(), score, idx:G.idx, won:!G.lost, town:G.town, alc:G.alc});
+    if (prev && prev.date === fecha && prev.score >= score) { loadBoard(); return; }
+    await ref.set({date:fecha, score, idx:G.idx, won:!G.lost, town:G.town, alc:G.alc});
     G.submitted = true;
   } catch (e) { G.submitFail = true; }
   loadBoard();

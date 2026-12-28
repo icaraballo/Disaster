@@ -10,9 +10,12 @@ import { riesgoHabitual } from './riesgo.js';
 import { aytoIdx } from './estado.js';
 import { t } from './i18n.js';
 
+// «Fulano se une al pueblo»: el aviso de que ha llegado alguien.
+export const seUne = (w) => t('msg.seUne', {nombre: w.name, oficio: ofName(w)});
+
 // ok() dice si la mejora tiene sentido ahora (para no ofrecer lo que no sirve).
 export const PERKS = [
-  {id:'voluntarios', sw:'#4E7A4F', ok:()=>true, apply:()=>{ const w = newWorker(); G.msg = t('msg.seUne', {nombre: w.name, oficio: ofName(w)}); }},
+  {id:'voluntarios', sw:'#4E7A4F', ok:()=>true, apply:()=>nuevo()},
   {id:'radar', sw:'#7A5A9E', ok:()=>obsLevel()<3, apply:()=>G.perks.radar++},
   {id:'bomba', sw:'#2A62A0', ok:()=>!G.perks.bomba, apply:()=>G.perks.bomba=true},
   {id:'bomberos', sw:'#C2531F', ok:()=>!G.perks.bomberos, apply:()=>G.perks.bomberos=true},
@@ -39,7 +42,7 @@ export const PERKS = [
   ...propia('tesorero', 'caer', ['seguro', 'constructora', 'viviendas']),
   ...propia('tesorero', 'paz', [['prestamo', () => { G.res.dinero += PRESTAMO_DINERO; }], 'mecenazgo', 'mercadoFijo']),   // pieza: dinero guardado
   ...propia('enfermera', 'fuera', ['segundoRefugio', 'agradecidos', 'casasTapiadas']),   // pieza: familia en el refugio
-  ...propia('enfermera', 'pie', [['voluntaria', () => nuevo('medico')], 'cuidados', 'hospitalCampana']),   // pieza: casa dañada atendida
+  ...propia('enfermera', 'pie', [['voluntaria', () => nuevo('medico', 'f')], 'cuidados', 'hospitalCampana']),   // pieza: casa dañada atendida
   // Maestras: sólo se ofrecen al tener las 3 mejoras de su camino (y entonces, siempre).
   ...maestra('ingeniera', 'rio', 'granPresa'), ...maestra('ingeniera', 'blindado', 'blindajeTotal'),
   ...maestra('agricultor', 'despensa', 'abundancia'), ...maestra('agricultor', 'refugio', 'refugioComunal'),
@@ -63,7 +66,7 @@ function propia(alc, camino, lista) {
     return {id, alc, camino, sw: color, ok: () => !tiene(id), apply: () => { G.perks[id] = true; if (extra) extra(); }};
   });
 }
-function nuevo(of) { const w = newWorker(of); G.msg = t('msg.seUne', {nombre: w.name, oficio: ofName(w)}); }
+function nuevo(of, g) { G.msg = seUne(newWorker(of, false, g)); }
 
 // Las 3 mejoras que se ofrecen tras un desastre: 2 de tu alcalde (si quedan) y el resto comunes.
 // La maestra de un camino completo sale siempre; las de un camino ya empezado salen más (OFERTA_PESO_CAMINO),
@@ -108,7 +111,7 @@ export const EVENTS = [
       opts:[{...op('refugiados','acoger', {n: VECINOS_FAMILIA_SE_VA, casa: nombreCasa(casa)}), a:()=>{
         G.res.pop+=VECINOS_FAMILIA_SE_VA; G.res.comida-=6;
         G.refugiados = (G.refugiados || 0) + 1; T(casa).huespedes.push(-G.refugiados);   // origen propio, fuera del mapa
-        const w = newWorker(); w.home = casa; w.familia = -G.refugiados; }},
+        const w = newWorker(); w.home = casa; w.familia = -G.refugiados; G.msg = seUne(w); }},
         {...op('refugiados','no'), a:()=>{G.res.moral=clamp(G.res.moral-8,0,100);}}]}; }},
   // el refugio está lleno y una familia en peligro pide entrar: ¿a quién mandas a casa?
   {id:'refugioLleno', cond:()=>refugioLlenoPeticion() != null, mk:()=>{

@@ -5,18 +5,19 @@ import { ALCALDES } from '../../data/alcaldes.js';
 import { DIS } from '../../data/desastres.js';
 import { OFICIOS, JOBS } from '../../data/gente.js';
 import { BUILD, BG, ICON } from '../../data/casillas.js';
-import { TEMPORADA, VECINOS_MINIMOS, MEDALLA_PLATA, MEDALLA_ORO, MEMORIA_BONUS,
+import { TEMPORADA, VECINOS_MINIMOS, VECINOS_CASA_DANADA, VECINOS_INICIO, MURO_LADERA, ESCALONADO_LADERA, MEDALLA_PLATA, MEDALLA_ORO, MEMORIA_BONUS,
   AGRICULTOR_GRANJA_BONUS, GRANJA_REFORZADA_COMIDA,
   TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR, LADERA_TALAR, LADERA_CANTERA, LADERA_CANTERO } from '../../data/balance.js';
 import { cap, esc, ao, pl, todayKey } from '../util.js';
 import { t, existe } from '../i18n.js';
-import { G, T, townName, ofName, aytoDown, obsOk, granjasOk, granjasReforzadasOk, availableWorkers, freeWorkers, W, jefe, contraVisto, heridosTrabajan, tratoActivo } from '../estado.js';
-import { familias, costeRefugio, plazasUsadas, plazasRefugio, refugioOk, idxRefugio } from '../casas.js';
+import { G, T, townName, ofName, aytoDown, obsOk, granjasOk, granjasReforzadasOk, availableWorkers, freeWorkers, W, jefe, contraVisto, heridosTrabajan, tratoActivo, tiene } from '../estado.js';
+import { familias, costeRefugio, plazasUsadas, plazasRefugio, plazasUno, refugioOk, idxRefugio } from '../casas.js';
+import { aguantePararrayos, vecinosCasaDanada } from '../desastres.js';
 import { ACTIONS, costLabel, costLabelObra, planObra, construccion, nombreConstruccion } from '../acciones.js';
 import { production, puedeTrabajar, comidaReforzada } from '../turnos.js';
-import { riskMap, tileRisks, tileState } from '../riesgo.js';
+import { riskMap, tileRisks, tileState, riesgoLaderaParte } from '../riesgo.js';
 import { retoDelDia, desastresVistos } from '../partida.js';
-import { PROG, unlockedTown, unlockedAlc, unlockedTema } from '../progreso.js';
+import { PROG, unlockedTown, unlockedAlc, unlockedTema, retoSinGastar } from '../progreso.js';
 import { TEMAS } from '../../data/temas.js';
 import { AJUSTES, temaVisible } from './temas.js';
 import { leerResumenGuardado, falloGuardado } from '../guardado.js';
@@ -27,7 +28,7 @@ import { VERSION } from '../../data/novedades.js';
 import { lineChart, barChart } from './graficos.js';
 
 // Estado de la pantalla (no es de la partida): qué pantalla, reglas desplegadas, elección en «Nueva temporada».
-export const UI = {screen:'menu', howto:false, town:'villarrio', alc:'ingeniera', persona:null, mapa3d:false, velImpacto:1, tab:'obras', vistaTema:null};
+export const UI = {screen:'menu', howto:false, town:'villarrio', alc:'ingeniera', persona:null, mapa3d:false, velImpacto:1, tab:'obras', vistaTema:null, confirma:null};
 
 const u = (k, v) => t('ui.' + k, v);
 const nombreAlc = (a) => t('alcaldes.' + a.id + '.nombre');
@@ -98,9 +99,12 @@ function mapHTML(mode) {
   return h + '</div>';
 }
 
+// El parte es seguro: por un sondeo o porque llega el jefe, que está anunciado.
+const parteSeguro = () => (G.fc.pFav ?? 0) >= 100;
+// (v17: lo que tiene un 0 % no se enseña: con el jefe salía el mismo desastre dos veces, al 100 % y al 0 %)
 function forecastOptions() {
   const f = G.fc, uT = f.uTexto || [0, 0];
-  return [[f.real, f.pReal, f.hist[0], true, uT[0]], [f.decoy, 100 - f.pReal, 100 - f.hist[0], false, uT[1]]].sort((a, b) => b[1] - a[1]);
+  return [[f.real, f.pReal, f.hist[0], true, uT[0]], [f.decoy, 100 - f.pReal, 100 - f.hist[0], false, uT[1]]].filter(o => o[1] > 0).sort((a, b) => b[1] - a[1]);
 }
 // «55 % → 70 %» si la previsión ya se ha afinado desde el primer turno.
 const pctAfinado = (p, p0) => (p0 != null && p0 !== p ? p0 + '% → ' : '') + p + '%';
@@ -111,7 +115,8 @@ function precisionHTML() {
 }
 function comentarioParte() {
   const f = G.fc, conf = f.pFav ?? Math.max(f.pReal, 100 - f.pReal);
-  if (G.sondeoHecho || conf >= 100) return u('parte.comentario.sondeo');
+  if (G.sondeoHecho) return u('parte.comentario.sondeo');
+  if (conf >= 100) return u('parte.comentario.jefe');
   if (!obsOk() && f.lvl === 1) return u('parte.comentario.sinObs');
   if (conf < 65) return u('parte.comentario.duda');
   if (conf < 80) return u('parte.comentario.media');
@@ -129,12 +134,20 @@ function forecastBars() {
   }).join('');
 }
 
+const LADERA_AVISO = 0.2;   // desde qué probabilidad de deslizamiento se avisa
+const CASAS_AVISO = 3;      // y a cuántas casas dañadas de perder
+// Cuántas casas dañadas sin evacuar bastan para quedarse por debajo del mínimo de vecinos.
+const casasHastaPerder = () => Math.floor(Math.max(0, G.res.pop - VECINOS_MINIMOS) / vecinosCasaDanada()) + 1;
 function warnings() {
   const w = [];
+  // v17: por qué se pierde casi siempre, avisado antes de que pase
+  const casas = casasHastaPerder();
+  if (casas <= CASAS_AVISO) w.push(u(casas <= 1 ? 'warn.vecinos1' : 'warn.vecinos', {n: G.res.pop, minimo: VECINOS_MINIMOS, casas}));
   if (aytoDown()) w.push(u('warn.ayto'));
   const dm = G.tiles.filter(x => x.dmg).length;
   if (dm) w.push(u('warn.danados', {n: dm, s: pl(dm)}));
-  if (G.res.riesgo >= 30 && G.SLIDE.some(i => BUILD.has(G.tiles[i].t))) w.push(u('warn.ladera', {n: G.res.riesgo}));
+  const pLadera = G.fc ? riesgoLaderaParte() : 0;   // v17: la probabilidad de verdad, y avisa antes
+  if (pLadera >= LADERA_AVISO) w.push(u('warn.ladera', {n: Math.round(pLadera * 100)}));
   if (G.res.comida < Math.ceil(G.res.pop / 6)) w.push(u('warn.comida'));
   if (G.dry) w.push(u('warn.seca'));
   if (G.dryFarm) w.push(u('warn.granjas'));
@@ -229,15 +242,24 @@ function menuHTML() {
     h += '<button class="btn" data-go="continue">' + u('menu.continuar') + '<small>' + u('menu.continuarSub', {pueblo: t('pueblos.' + sav.town + '.nombre'), alcalde: tituloAlc(sAlc), n: Math.min(sav.idx + 1, TEMPORADA), total: TEMPORADA}) + (sav.daily ? u('suf.reto') : '') + '</small></button>';
   }
   h += '<button class="btn' + (sav ? ' ghost' : '') + '" data-go="setup">' + u('menu.nueva') + '<small>' + u('menu.nuevaSub') + '</small></button>';
-  h += '<button class="btn ghost" data-go="daily">' + u('menu.reto') + '<small>' + u('menu.retoSub', {pueblo: t('pueblos.' + dTown + '.nombre'), alcalde: tituloAlc(dAlc)}) + '</small></button>';
+  h += '<button class="btn ghost" data-go="daily">' + u('menu.reto') + '<small>' + u(retoSinGastar(dk) ? 'menu.retoSub' : 'menu.retoPractica', {pueblo: t('pueblos.' + dTown + '.nombre'), alcalde: tituloAlc(dAlc)}) + '</small></button>';
   h += ranking();
   h += '<button class="btn ghost" data-go="aspecto">' + u('temas.boton') + '<small>' + u('temas.botonSub', {tema: t('temas.' + temaVisible() + '.nombre'), n: TEMAS.filter(m => unlockedTema(m.id)).length, total: TEMAS.length}) + '</small></button>';
   h += '<button class="btn ghost" data-go="howto">' + u(UI.howto ? 'menu.ocultarReglas' : 'menu.comoSeJuega') + '</button>';
-  if (UI.howto) h += '<div class="card"><ul class="rules">' + ['aviso','prep','ojo','impacto','casas','refugio','entre','tratos','pierdes','medallas'].map(k => '<li>' + u('reglas.' + k, {n: VECINOS_MINIMOS, plata: MEDALLA_PLATA.vecinos, plataMoral: MEDALLA_PLATA.moral, oro: MEDALLA_ORO.vecinos, oroMoral: MEDALLA_ORO.moral}) + '</li>').join('') + '</ul></div>';
+  if (UI.howto) h += '<div class="card"><ul class="rules">' + ['aviso','prep','ojo','impacto','casas','refugio','entre','tratos','pierdes','medallas'].map(k => '<li>' + u('reglas.' + k, {n: VECINOS_MINIMOS, inicio: VECINOS_INICIO, vecinosCasa: VECINOS_CASA_DANADA, plata: MEDALLA_PLATA.vecinos, plataMoral: MEDALLA_PLATA.moral, oro: MEDALLA_ORO.vecinos, oroMoral: MEDALLA_ORO.moral}) + '</li>').join('') + '</ul></div>';
   const nT = Object.keys(TOWNS).filter(unlockedTown).length, nA = ALCALDES.filter(unlockedAlc).length;
   h += '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label">' + u('menu.progreso') + '</div><div style="font-size:14px;line-height:1.5">' + u('menu.progresoDatos', {pueblos: nT, pueblosTotal: Object.keys(TOWNS).length, alcaldes: nA, alcaldesTotal: ALCALDES.length, temporadas: PROG.seasons, mejor: PROG.best || 0}) + '</div>' +
     '<label class="toggle"><input type="checkbox" data-test="1"' + (PROG.test ? ' checked' : '') + '> ' + u('menu.modoPrueba') + '</label></div>';
   return h;
+}
+
+// v17: empezar otra temporada borra la que está a medias; se pregunta antes.
+function confirmaHTML() {
+  const s = UI.confirma && leerResumenGuardado(); if (!s) return '';
+  const alc = tituloAlc(ALCALDES.find(a => a.id === s.alc));
+  return '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="conf-t"><div class="card modal-c"><div class="row"><h2 id="conf-t" style="font-size:20px">' + u('confirma.titulo') + '</h2><button class="x" data-go="cerrarconfirma" aria-label="' + u('confirma.cerrar') + '">✕</button></div>'
+    + '<div style="font-size:14.5px;line-height:1.5">' + u('confirma.texto', {n: Math.min(s.idx + 1, TEMPORADA), total: TEMPORADA, pueblo: t('pueblos.' + s.town + '.nombre'), alcalde: alc.charAt(0).toLowerCase() + alc.slice(1)}) + (s.retoCuenta && s.daily === todayKey() ? ' <b>' + u('confirma.retoCuenta') + '</b>' : '') + '</div>'
+    + '<button class="btn" data-go="continue">' + u('confirma.seguir') + '</button><button class="btn ghost" data-go="' + UI.confirma + '" data-seguro="1">' + u('confirma.perder') + '</button></div></div>';
 }
 
 function setupHTML() {
@@ -295,9 +317,10 @@ function cabecera() {
 function recursos(proj) {
   const r = G.res, p = proj || {};
   const d = (k, bad) => { const v = p[k]; if (!v) return ''; const isBad = bad ? v > 0 : v < 0; return '<i class="' + (isBad ? 'neg' : 'pos') + '">' + (v > 0 ? '+' : '') + v + '</i>'; };
-  const cells = [['vecinos', r.pop + (r.heridos ? '<i class="neg">' + u('res.her', {n: r.heridos}) + '</i>' : '')], ['moral', r.moral + '%' + d('moral')], ['dinero', r.dinero + d('dinero')],
+  // v17: el mínimo de vecinos, siempre a la vista; en rojo cuando ya no aguanta más que un par de casas dañadas
+  const cells = [['vecinos', (casasHastaPerder() <= CASAS_AVISO ? '<span class="neg">' + r.pop + '</span>' : r.pop) + '<i class="min">' + u('res.minimo', {n: VECINOS_MINIMOS}) + '</i>'], ['moral', r.moral + '%' + d('moral')], ['dinero', r.dinero + d('dinero')],
     ['libres', (G.phase === 'prep' ? freeWorkers().length + '/' : '') + availableWorkers().length], ['madera', r.madera + d('madera')], ['piedra', r.piedra + d('piedra')],
-    ['comida', r.comida + d('comida')], ['ladera', r.riesgo + '%' + d('riesgo', true)]];
+    ['comida', r.comida + d('comida')], ['ladera', r.riesgo + d('riesgo', true)]];
   return '<div class="resmini">' + cells.map(c => '<div><span class="k">' + f_('res.' + c[0]) + '</span><span class="v">' + c[1] + '</span></div>').join('') + '</div>';
 }
 function lineaPrevision() {
@@ -315,6 +338,12 @@ function zonaMapa(mode) {
 function barraObra() {
   return '<div class="selbar"><div><b>' + t('acciones.' + G.sel + '.nombre') + '</b> <span class="muted">· ' + costLabelObra(G.sel) + '</span><div class="muted" style="font-size:11.5px">' + f_('tocaCasilla') + '</div></div><button class="cancel" data-cancel="1">' + f_('cancelar') + '</button></div>';
 }
+// v17: la descripción de cada obra lleva los números de esta partida (las mejoras los cambian).
+function descObra(k) {
+  if (k === 'pararrayos' && tiene('cobre')) return t('acciones.pararrayos.descCobre');
+  return t('acciones.' + k + '.desc', {rayos: aguantePararrayos(), ladera: tiene('escalonado') ? ESCALONADO_LADERA : MURO_LADERA,
+    plazas: plazasUno(), cuantos: u(tiene('segundoRefugio') ? 'formato.refugioDos' : 'formato.refugioUno'), vecinos: vecinosCasaDanada()});
+}
 function obrasHTML(tira) {
   const alcColor = (ALCALDES.find(a => a.id === G.alc) || {}).color || '#7A5A9E';
   let h = '<div class="acts' + (tira ? ' strip' : '') + '">';
@@ -327,7 +356,7 @@ function obrasHTML(tira) {
       + (plan.albanil ? '<span class="d">' + u('prep.ahorra', {nombre: esc(plan.albanil.name), material: t('recursos.' + plan.material)}) + '</span>' : '') + '</button>';
   }
   h += '</div>';
-  if (G.sel) h += '<div class="hint">' + t('acciones.' + G.sel + '.desc') + (G.workers.some(w => w.of === 'albanil' && !w.gone) && ['piedra','madera'].some(m => (ACTIONS[G.sel].cost()[m] || 0) > 0) ? ' ' + u('prep.albanil') : '') + '</div>';
+  if (G.sel) h += '<div class="hint">' + descObra(G.sel) + (G.workers.some(w => w.of === 'albanil' && !w.gone) && ['piedra','madera'].some(m => (ACTIONS[G.sel].cost()[m] || 0) > 0) ? ' ' + u('prep.albanil') : '') + '</div>';
   else if (!tira) h += '<div class="muted" style="font-size:11.5px">' + f_('ayudaObras') + '</div>';
   return h;
 }
@@ -350,13 +379,14 @@ function producirHTML() {
 }
 function parteHTML() {
   const f = G.fc, conf = f.pFav ?? Math.max(f.pReal, 100 - f.pReal), vistos = [...desastresVistos()];
-  let h = '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="row"><div class="label">' + u('parte.titulo') + '</div><div class="chip" style="background:#C2531F">' + u('parte.llegaEn', {n: G.maxTurns, s: pl(G.maxTurns)}) + '</div></div>';
+  const quedan = Math.max(1, G.maxTurns - G.turn + 1), seguro = parteSeguro();   // v17: los turnos que quedan, contando este
+  let h = '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="row"><div class="label">' + u('parte.titulo') + '</div><div class="chip" style="background:#C2531F">' + (quedan === 1 && G.phase === 'prep' ? u('parte.llegaYa') : u('parte.llegaEn', {n: quedan, s: pl(quedan)})) + '</div></div>';
   const jf = jefe(), esJefe = jf && G.idx === TEMPORADA - 1;
   h += '<h2 style="font-size:19px">' + (esJefe ? u('jefe.llega', {nombre: t('jefes.' + jf.id + '.nombre')}) : u('parte.aviso.' + f.I)) + '</h2>' + forecastBars();
   if (jf) h += '<div style="font-size:12.5px;line-height:1.45">' + u(esJefe ? 'jefe.esteEs' : 'jefe.aviso', {nombre: t('jefes.' + jf.id + '.nombre'), desc: t('jefes.' + jf.id + '.desc'), n: TEMPORADA - G.idx - 1}) + '</div>';
   h += '<div style="font-size:13px;line-height:1.45">' + comentarioParte() + '</div>';
-  h += '<div class="muted" style="font-size:12.5px;line-height:1.45">' + u('parte.intensidad', {puntos: '●'.repeat(f.I) + '○'.repeat(3 - f.I), precision: u('parte.precision.' + f.lvl)}) + '</div>';
-  h += '<div style="font-size:12.5px;line-height:1.45">' + precisionHTML() + '<br><span class="muted">' + (G.phase === 'prep' ? (G.turn < G.maxTurns && conf < 100 ? cap(u('prep.seAfina')) + '.' : '') : u('parte.seAfina')) + '</span></div>';
+  h += '<div class="muted" style="font-size:12.5px;line-height:1.45">' + (seguro ? u('parte.intensidadSola', {puntos: '●'.repeat(f.I) + '○'.repeat(3 - f.I)}) : u('parte.intensidad', {puntos: '●'.repeat(f.I) + '○'.repeat(3 - f.I), precision: u('parte.precision.' + f.lvl)})) + '</div>';
+  if (!seguro) h += '<div style="font-size:12.5px;line-height:1.45">' + precisionHTML() + '<br><span class="muted">' + (G.phase === 'prep' ? (G.turn < G.maxTurns && conf < 100 ? cap(u('prep.seAfina')) + '.' : '') : u('parte.seAfina')) + '</span></div>';
   if (vistos.length) h += '<div style="font-size:12.5px;line-height:1.45">' + u('parte.memoria', {lista: vistos.map(k => t('desastres.' + k + '.nombre')).join(', '), bonus: MEMORIA_BONUS}) + '</div>';
   if (G.alc === 'meteorologa' && G.schedule[G.idx + 1]) h += '<div style="font-size:12.5px;line-height:1.45">' + u('parte.intuye', {nombre: nombreAlc(ALCALDES.find(a => a.id === 'meteorologa')), que: optName(G.schedule[G.idx + 1].types)}) + '</div>';
   return h + '</div>' + tratoEnParte() + warnings() + heatLegend();
@@ -402,7 +432,7 @@ function seccion(k) {
 
 // Contenido del panel y botón fijo de cada fase.
 function panelFase() {
-  if (G.phase === 'forecast') return {scroll: 'forecast', body: (fichaAbierta() ? infoHTML() : '') + parteHTML(), foot: '<button class="btn" data-go="prep">' + u('parte.empezar') + '</button>'};
+  if (G.phase === 'forecast') return {scroll: 'forecast', body: (G.msg ? '<div class="goodline">' + G.msg + '</div>' : '') + (fichaAbierta() ? infoHTML() : '') + parteHTML(), foot: '<button class="btn" data-go="prep">' + u('parte.empezar') + '</button>'};
   if (G.phase === 'impact') {
     const types = G.fc.real, done = G.impact.shown >= G.impact.events.length;
     const prevTxt = u(G.fc.pReal < 50 ? 'impacto.sorpresa' : 'impacto.previsto', {p: G.fc.pReal});
@@ -435,7 +465,7 @@ function partidaHTML() {
   // Altura del panel (T-15): plegado (sólo pestañas y botón; el mapa crece), normal o grande. Plegado
   // sólo en la preparación: en el resto de fases el panel tiene que dejar elegir y leer.
   const alt = grande ? 'normal' : (AJUSTES.panel === 'plegado' && !prep ? 'normal' : AJUSTES.panel);
-  let h = '<div class="shell p-' + alt + (grande ? ' big' : '') + (G.phase === 'impact' ? ' imp' : '') + '">' + cabecera() + recursos(prep ? production() : null) + (prep ? lineaPrevision() : '') + (prep || G.phase === 'impact' ? lineaTrato() : '') + zonaMapa(mode) + '<div class="panel">';
+  let h = '<div class="shell p-' + alt + (grande ? ' big' : '') + (G.phase === 'impact' ? ' imp' : '') + '">' + cabecera() + recursos(prep ? production() : null) + (prep ? lineaPrevision() : '') + (prep || G.phase === 'impact' ? lineaTrato() : '') + (falloGuardado === 'guardar' ? '<div class="warnline singuardar">' + u('menu.falloGuardarJugando') + '</div>' : '') + zonaMapa(mode) + '<div class="panel">';
   if (prep) {
     if (G.sel) h += mensaje() + barraObra() + obrasHTML(true);
     else {
@@ -458,12 +488,12 @@ function resultHTML() {
   const dl = (a, b) => { const v = a - b; return v ? ' <span style="font-size:13px" class="' + (v > 0 ? 'pos' : 'neg') + '">' + (v > 0 ? '+' : '') + v + '</span>' : ''; };
   let h = '<div><div class="label" style="color:' + (G.lost ? 'var(--bad)' : 'var(--ok)') + '">' + u(G.lost ? 'resultado.cae' : 'resultado.superado', {n: G.idx + 1}) + '</div><h2 style="font-size:26px">' + u(G.lost ? 'resultado.caeTitulo' : 'resultado.aguantaTitulo', {pueblo: townName()}) + '</h2></div>';
   h += '<div class="grid2">' +
-    '<div class="stat"><div class="k">' + u('res.vecinos') + '</div><div class="v">' + r.pop + dl(r.pop, s.pop) + '</div></div>' +
+    '<div class="stat"><div class="k">' + u('res.vecinos') + ' · ' + u('res.minimo', {n: VECINOS_MINIMOS}) + '</div><div class="v">' + r.pop + dl(r.pop, s.pop) + '</div></div>' +
     '<div class="stat"><div class="k">' + u('res.moral') + '</div><div class="v">' + r.moral + '%' + dl(r.moral, s.moral) + '</div></div>' +
     '<div class="stat"><div class="k">' + u('resultado.heridos') + '</div><div class="v">' + r.heridos + '</div></div>' +
     '<div class="stat"><div class="k">' + u('resultado.danados') + '</div><div class="v">' + G.tiles.filter(x => x.dmg).length + '</div></div>' +
     '<div class="stat"><div class="k">' + u('res.comida') + '</div><div class="v">' + r.comida + dl(r.comida, s.comida) + '</div></div>' +
-    '<div class="stat"><div class="k">' + u('res.riesgo') + '</div><div class="v">' + r.riesgo + '%' + dl(r.riesgo, s.riesgo) + '</div></div></div>';
+    '<div class="stat"><div class="k">' + u('res.riesgo') + '</div><div class="v">' + r.riesgo + dl(r.riesgo, s.riesgo) + '</div></div></div>';
   if (G.rendidoAhora) h += '<div class="goodline">' + u('trato.noSeRinde') + '</div>';
   h += tratoResultadoHTML();
   if (G.lost) h += '<div class="warnline">' + G.lost + '</div><button class="btn" data-go="finish">' + u('resultado.informe') + '</button>';
@@ -489,12 +519,14 @@ function eventHTML() {
 function endHTML() {
   const won = !G.lost, hist = G.stats.hist;
   let h = '<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px"><div class="label">' + u('fin.titulo') + (G.daily ? u('suf.reto') : '') + '</div><h1 style="font-size:30px">' + u(won ? 'fin.sobrevive' : 'fin.noAguanta', {pueblo: townName()}) + '</h1><div class="muted" style="font-size:15px">' + u(won ? 'fin.superado' : 'fin.llegaste', {total: TEMPORADA, n: G.idx + 1}) + '</div></div>';
-  if (G.medalla) h += '<div class="card row medalla m-' + G.medalla + '"><div><div class="label">' + u('fin.medalla') + '</div><div style="font-family:var(--f-t);font-weight:700;font-size:24px">' + u('medallas.' + G.medalla) + '</div><div class="muted" style="font-size:13px">' + u('medallas.' + G.medalla + 'Por', {plata: MEDALLA_PLATA.vecinos, plataMoral: MEDALLA_PLATA.moral, oro: MEDALLA_ORO.vecinos, oroMoral: MEDALLA_ORO.moral}) + '</div></div><div style="text-align:right;font-size:13px">' + (G.medallaNueva ? '<b style="color:var(--ok)">' + u('fin.medallaNueva') + '</b>' : u('fin.medallaMejor', {medalla: u('medallas.' + ((PROG.medallas || {})[G.town] || G.medalla))})) + '</div></div>';
+  if (G.lost) h += '<div class="warnline">' + G.lost + '</div>';
+  if (G.practica) h += '<div class="warnline">' + u('fin.practica') + '</div>';
+  if (G.medalla) h += '<div class="card row medalla m-' + G.medalla + '"><div><div class="label">' + u('fin.medalla') + '</div><div style="font-family:var(--f-t);font-weight:700;font-size:24px">' + u('medallas.' + G.medalla) + '</div><div class="muted" style="font-size:13px">' + u('medallas.' + G.medalla + 'Por', {plata: MEDALLA_PLATA.vecinos, plataMoral: MEDALLA_PLATA.moral, oro: MEDALLA_ORO.vecinos, oroMoral: MEDALLA_ORO.moral}) + '</div></div><div style="text-align:right;font-size:13px">' + (G.practica ? '' : G.medallaNueva ? '<b style="color:var(--ok)">' + u('fin.medallaNueva') + '</b>' : u('fin.medallaMejor', {medalla: u('medallas.' + ((PROG.medallas || {})[G.town] || G.medalla))})) + '</div></div>';
   h += '<div class="card row"><div><div class="label">' + u('fin.puntuacion') + '</div><div style="font-family:var(--f-t);font-weight:700;font-size:34px">' + G.final + '</div></div><div style="text-align:right;font-size:13px" class="muted">' + (G.record ? '<b style="color:var(--ok)">' + u('fin.record') + '</b>' : u('fin.recordActual', {n: PROG.best})) + '</div></div>';
   if (G.unlocked && G.unlocked.length) h += '<div class="goodline"><b>' + u('fin.desbloqueado') + '</b> ' + G.unlocked.join(' · ') + '</div>';
   if (G.daily) { h += G.submitted ? '<div class="goodline">' + u('fin.enRanking') + '</div>' : (G.submitFail ? '<div class="warnline">' + u('fin.rankingFallo') + '</div>' : ''); h += ranking(); }
   const pops = [G.stats.startPop || 40].concat(hist.map(x => x.pop)), morals = [G.stats.startMoral || 70].concat(hist.map(x => x.moral));
-  h += '<div class="card chart"><div class="label" style="margin-bottom:6px">' + u('fin.graficaVecinos') + '</div>' + lineChart(pops, '#2A62A0', u('res.vecinos'), 50) + '</div>';
+  h += '<div class="card chart"><div class="label" style="margin-bottom:6px">' + u('fin.graficaVecinos') + '</div>' + lineChart(pops, '#2A62A0', u('res.vecinos'), Math.max(50, Math.ceil(Math.max(...pops) / 20) * 20)) + '</div>';
   h += '<div class="card chart"><div class="label" style="margin-bottom:6px">' + u('fin.graficaMoral') + '</div>' + lineChart(morals, '#7A5A9E', u('res.moral'), 100) + '</div>';
   h += '<div class="card chart"><div class="label" style="margin-bottom:6px">' + u('fin.graficaDanados') + '</div>' + barChart(hist.map(x => x.dmg)) + '<div class="muted" style="font-size:12px;margin-top:6px">' + hist.map(x => x.n + ': ' + nombreDesastres(x.types)).join(' · ') + '</div></div>';
   const tc = topOf(G.stats.cause), ts = topOf(G.stats.saves), tb = topOf(G.stats.builds);
@@ -518,6 +550,7 @@ export function render() {
   else if (UI.screen === 'aspecto') h = aspectoHTML();
   else if (G.phase === 'end') h = endHTML();
   else h = partidaHTML();
+  h += confirmaHTML();
   const fija = UI.screen === 'game' && !!G && G.phase !== 'end';
   // El panel se rehace en cada clic: se guarda y se recupera su scroll si sigue siendo el mismo.
   const scroll = {};

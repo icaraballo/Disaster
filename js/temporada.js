@@ -20,7 +20,7 @@ export function toResult() {
   const r = G.res;
   // v16, «el pueblo no se rinde»: una vez, en lugar de perder por falta de vecinos, se queda en el mínimo
   if (r.pop < VECINOS_MINIMOS && r.moral > 0 && tiene('noSeRinde') && !G.rendidoUsado) { G.rendidoUsado = true; r.pop = VECINOS_MINIMOS; r.moral = Math.max(1, r.moral - NO_SE_RINDE_MORAL); G.rendidoAhora = true; } else G.rendidoAhora = false;
-  if (r.pop < VECINOS_MINIMOS) G.lost = t('fin.vacio', {pueblo: townName()});
+  if (r.pop < VECINOS_MINIMOS) G.lost = t('fin.vacio', {pueblo: townName(), n: Math.max(0, r.pop), minimo: VECINOS_MINIMOS});
   else if (r.moral <= 0) G.lost = t('fin.moral');
   else if (!aliveWorkers().length) G.lost = t('fin.nadie');
   G.stats.hist.push({n:G.idx + 1, types:G.fc.real.slice(), pop:r.pop, moral:r.moral, dmg:G.lastDmg});
@@ -44,12 +44,14 @@ export function choosePerk(id) {
     const ctx = {id: e.id}; G.eventCtx = ctx;
     G.event = e.mk(ctx); G.phase = 'event'; return;
   }
-  newForecast(); G.phase = 'forecast';
+  siguienteParte();
 }
+// Pasa al parte sin perder el aviso de quien acaba de llegar (v17: newForecast lo borraba).
+function siguienteParte() { const msg = G.msg; newForecast(); G.msg = msg; G.phase = 'forecast'; }
 
 export function chooseEvent(k) {
-  const o = G.event.opts.filter(x => !x.ok || x.ok())[k]; o.a();
-  G.event = null; G.eventCtx = null; newForecast(); G.phase = 'forecast';
+  const o = G.event.opts.filter(x => !x.ok || x.ok())[k]; G.msg = ''; o.a();
+  G.event = null; G.eventCtx = null; siguienteParte();
 }
 
 export function score() {
@@ -68,13 +70,15 @@ export function medalla() {
 export function finish() {
   G.phase = 'end'; G.final = score();
   borrarPartidaGuardada();
+  G.medalla = medalla();
+  // v17: en el reto diario sólo cuenta el primer intento; los demás son práctica y no tocan el progreso
+  if (G.daily && G.retoCuenta === false) { G.practica = true; G.unlocked = []; return; }
   const before = JSON.parse(JSON.stringify(PROG));
   const reached = G.lost ? G.idx : TEMPORADA - 1;
   PROG.total += G.lost ? G.idx : TEMPORADA;
   PROG.seasons += 1;
   PROG.maxIdx[G.town] = Math.max(PROG.maxIdx[G.town] || 0, reached);
   if (!G.lost) { PROG.wins[G.town] = (PROG.wins[G.town] || 0) + 1; PROG.winsAlc = {...(PROG.winsAlc || {}), [G.alc]: ((PROG.winsAlc || {})[G.alc] || 0) + 1}; }
-  G.medalla = medalla();
   if (G.daily && G.medalla === 'oro') PROG.retoOro = (PROG.retoOro || 0) + 1;
   G.medallaNueva = !!G.medalla && MEDALLAS.indexOf(G.medalla) > MEDALLAS.indexOf((PROG.medallas || {})[G.town]);
   if (G.medallaNueva) PROG.medallas = {...(PROG.medallas || {}), [G.town]: G.medalla};

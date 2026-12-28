@@ -3,6 +3,7 @@
 import { clamp } from '../js/util.js';
 
 export const TEMPORADA = 8;          // desastres por temporada
+export const VECINOS_INICIO = 40;    // con los que empieza la temporada
 export const VECINOS_MINIMOS = 30;   // por debajo, el pueblo se vacía (22 en la v3; 30 desde T-12)
 export const DIQUE_ARRASTRE = 0.6;   // parte de la riada que un dique empuja río abajo
 export const DIQUE_BARATO_CEDE = 0.35;

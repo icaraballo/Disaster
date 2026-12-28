@@ -3,7 +3,7 @@ import { TOWNS } from '../data/pueblos.js';
 import { ALCALDES } from '../data/alcaldes.js';
 import { PAIRS } from '../data/desastres.js';
 import { OFICIOS_INICIALES } from '../data/gente.js';
-import { TEMPORADA, SEMILLA_RETO, PREVISION, MEMORIA_BONUS, ENFRIAMIENTO_DESASTRE, desanimados, COMBO_DESDE, COMBO_P, COMBO_P_ULTIMO,
+import { TEMPORADA, VECINOS_INICIO, SEMILLA_RETO, PREVISION, MEMORIA_BONUS, ENFRIAMIENTO_DESASTRE, desanimados, COMBO_DESDE, COMBO_P, COMBO_P_ULTIMO,
   INGENIERA_PIEDRA_INI, AGRICULTOR_COMIDA_INI, TESORERO_DINERO_INI, TESORERO_MORAL_INI, ALERTA_COMIDA, BLINDAJE_CASAS } from '../data/balance.js';
 import { familias } from './casas.js';
 import { RS, RI, rnd, pick, shuffle, wpick, mulberry32, hashStr, azarLibre, azarConSemilla } from './azar.js';
@@ -43,13 +43,13 @@ export function newGame(opts) {
     daily: daily || null, town: townKey, alc,
     phase:'forecast', idx:0, turn:1, maxTurns:3,
     tiles: TOWNS[townKey].map.join('').split('').map(x => ({t:x, dmg:false, dique:false, cheap:false, sacos:false, rayo:false, cargas:0, muro:false, evac:false, contra:false, reforzada:false, ...(x === 'C' ? {propia:true, huespedes:[]} : {})})),
-    res:{pop:40, heridos:0, moral:moralIni, dinero:60, madera:4, piedra:3, comida:12, riesgo:10},
+    res:{pop:VECINOS_INICIO, heridos:0, moral:moralIni, dinero:60, madera:4, piedra:3, comida:12, riesgo:10},
     workers:[], nextId:1,
     alloc:{talar:[], cantera:[], granja:[], recaudar:[]}, busy:[], sel:null, msg:'', insp:null, heat:false,
     perks:{voluntarios:0, radar:0, bomba:false, bomberos:false, carpinteros:false, muros:false},
     chosen:[], fc:null, impact:null, result:null, lost:null, event:null, eventCtx:null,
     dry:false, dryFarm:false, cheapDique:false, lostTurn:0, paperwork:false, desanimados:[], lastAgri:false, sondeoHecho:false,
-    stats:{cause:{}, saves:{}, builds:{}, hist:[], startPop:40, startMoral:moralIni}, lastEvent:null
+    stats:{cause:{}, saves:{}, builds:{}, hist:[], startPop:VECINOS_INICIO, startMoral:moralIni}, lastEvent:null
   });
   computeGeo();
   if (alc === 'ingeniera') G.res.piedra += INGENIERA_PIEDRA_INI;

@@ -8,7 +8,7 @@ import { mulberry32, hashStr, pick, shuffle, wpick } from './azar.js';
 import { clamp, cap } from './util.js';
 import { G, T, aytoIdx, newWorker, tiene, tratoActivo } from './estado.js';
 import { newForecast } from './partida.js';
-import { PERKS } from './mejoras.js';
+import { PERKS, seUne } from './mejoras.js';
 import { riskFor } from './riesgo.js';
 import { familias, nombreCasa } from './casas.js';
 import { t } from './i18n.js';
@@ -28,7 +28,7 @@ const DAR = {
   madera: () => { G.res.madera += REGALO.madera; },
   piedra: () => { G.res.piedra += REGALO.piedra; },
   dinero: () => { G.res.dinero += REGALO.dinero; },
-  persona: () => { newWorker(); },
+  persona: () => { G.msg = seUne(newWorker()); },
   animo: () => { G.res.moral = clamp(G.res.moral + REGALO.animo, 0, 100); },
   adelanto: (r) => { G.res.dinero -= REGALO.adelantoDinero; PERKS.find(p => p.id === r.mejora).apply(); G.chosen.push(t('mejoras.' + r.mejora + '.nombre')); },
   observatorio: () => {
@@ -39,15 +39,15 @@ const DAR = {
     const seguro = prados.filter(i => !agua(i) && !G.SLIDE.includes(i) && !G.NIEVE.some(s => s % 7 === i % 7));
     T((seguro.length ? seguro : prados)[0]).t = 'O';
   },
-  cuadrilla: () => { G.res.comida -= REGALO.cuadrillaComida; for (let k = 0; k < REGALO.cuadrillaPersonas; k++) newWorker(); },
+  cuadrilla: () => { G.res.comida -= REGALO.cuadrillaComida; G.msg = Array.from({length: REGALO.cuadrillaPersonas}, () => seUne(newWorker())).join(' '); },
   almacen: () => { G.res.madera += REGALO.almacenMadera; G.res.piedra += REGALO.almacenPiedra; G.res.dinero += REGALO.almacenDinero; G.lostTurn = 1; }
 };
 export function elegirRegalo(k) {
   const r = G.regalos[k];
   if (!r) return;
-  DAR[r.id](r);
+  G.msg = ''; DAR[r.id](r);
   G.regalo = r.id; G.regalos = null;
-  newForecast();   // el parte se rehace: el observatorio, el turno de menos y la moral ya cuentan
+  const msg = G.msg; newForecast(); G.msg = msg;   // el parte se rehace: el observatorio, el turno de menos y la moral ya cuentan
   G.phase = 'forecast';
 }
 

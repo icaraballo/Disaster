@@ -8,7 +8,8 @@ import { subirProgreso } from './ranking.js';
 const CLAVE = 'villarrio-progress';
 
 // winsAlc: victorias con cada alcalde; retoOro: retos diarios ganados con oro (los dos desbloquean temas, T-15).
-export const defaultProg = () => ({wins:{}, maxIdx:{}, total:0, seasons:0, test:false, best:0, medallas:{}, winsAlc:{}, retoOro:0});
+// retoDia: fecha del último reto diario empezado (v17: sólo cuenta el primer intento de cada día).
+export const defaultProg = () => ({wins:{}, maxIdx:{}, total:0, seasons:0, test:false, best:0, medallas:{}, winsAlc:{}, retoOro:0, retoDia:''});
 export let PROG = defaultProg();
 export function setProg(p) { PROG = p; }
 
@@ -27,6 +28,7 @@ export function mergeProg(a, b) {
   for (const k of new Set([...Object.keys(a.maxIdx || {}), ...Object.keys(b.maxIdx || {})])) o.maxIdx[k] = Math.max((a.maxIdx || {})[k] || 0, (b.maxIdx || {})[k] || 0);
   for (const k of new Set([...Object.keys(a.winsAlc || {}), ...Object.keys(b.winsAlc || {})])) o.winsAlc[k] = Math.max((a.winsAlc || {})[k] || 0, (b.winsAlc || {})[k] || 0);
   o.retoOro = Math.max(a.retoOro || 0, b.retoOro || 0);
+  o.retoDia = [a.retoDia || '', b.retoDia || ''].sort()[1];
   // la mejor medalla de cada pueblo
   for (const k of new Set([...Object.keys(a.medallas || {}), ...Object.keys(b.medallas || {})])) {
     const ma = (a.medallas || {})[k], mb = (b.medallas || {})[k];
@@ -38,6 +40,15 @@ export function mergeProg(a, b) {
 export function saveProg() {
   try { if (typeof localStorage !== 'undefined') localStorage.setItem(CLAVE, JSON.stringify(PROG)); } catch (e) { /* idem */ }
   subirProgreso(PROG);
+}
+
+// ¿Queda por gastar el intento del reto de esa fecha? empezarReto lo gasta y dice si este intento cuenta. Se gasta
+// al empezar, no al acabar: si no, bastaría con dejarlo a medias para repetirlo.
+export const retoSinGastar = (fecha) => (PROG.retoDia || '') !== fecha;
+export function empezarReto(fecha) {
+  const cuenta = retoSinGastar(fecha);
+  if (cuenta) { PROG.retoDia = fecha; saveProg(); }
+  return cuenta;
 }
 
 // Condiciones de desbloqueo de los datos (data/pueblos.js, data/alcaldes.js).

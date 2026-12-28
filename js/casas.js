@@ -146,7 +146,7 @@ export const idxRefugio = () => G.tiles.findIndex(x => x.t === REFUGIO);
 // T-19: la enfermera puede tener un segundo refugio; las plazas son las de los refugios sanos.
 export const refugioOk = () => G.tiles.some(x => x.t === REFUGIO && !x.dmg);
 export const plazasUsadas = () => G.tiles.reduce((s, x) => s + (x.evac ? familias(x) : 0), 0);
-const plazasUno = () => REFUGIO_PLAZAS + (G.alc === 'enfermera' ? 1 : 0) + (tiene('refugioAmpliado') ? REFUGIO_AMPLIADO : 0) + (tiene('refugioComunal') ? COMUNAL_PLAZAS : 0);   // la enfermera: una plaza más
+export const plazasUno = () => REFUGIO_PLAZAS + (G.alc === 'enfermera' ? 1 : 0) + (tiene('refugioAmpliado') ? REFUGIO_AMPLIADO : 0) + (tiene('refugioComunal') ? COMUNAL_PLAZAS : 0);   // la enfermera: una plaza más
 export const plazasRefugio = () => plazasUno() * Math.max(1, G.tiles.filter(x => x.t === REFUGIO && !x.dmg).length);
 export const plazasLibres = () => refugioOk() ? plazasRefugio() - plazasUsadas() : 0;
 // DB-01: comida que cuesta meter a las familias de la casa x en el refugio (1 por familia; mitad con agricultor).

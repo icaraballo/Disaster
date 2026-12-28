@@ -70,9 +70,10 @@ export function computeGeo() {
   G.WORK = {talar:first('B'), cantera:first('L'), granja:first('G'), recaudar:aytoIdx()};
 }
 
-export function newWorker(of, temp) {
+export function newWorker(of, temp, g0) {
   const used = new Set(G.workers.map(w => w.name));
-  const free = NAMES.filter(n => !used.has(n[0]));
+  let free = NAMES.filter(n => !used.has(n[0]));
+  if (g0 && free.some(n => n[1] === g0)) free = free.filter(n => n[1] === g0);   // (la «voluntaria» es una médica)
   const [name, g] = free.length ? pick(free) : [t('ui.vecino', {n: G.workers.length + 1}), 'm'];
   const houses = G.tiles.map((x, i) => x.t === 'C' ? i : -1).filter(i => i >= 0);
   const w = {id:'w' + (G.nextId++), name, g, of: of || pick(Object.keys(OFICIOS).filter(k => k !== 'peon')), home: pick(houses), inj:0, gone:false, temp:!!temp};
