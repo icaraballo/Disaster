@@ -34,8 +34,8 @@
 
   "pueblos": {
     "villarrio": {"nombre": "Villarrío", "tipo": "Valle con río", "desc": "Un pueblo tranquilo junto al río. Riadas que a veces llegan a la segunda fila de casas, tormentas, sequías y un monte que arde con facilidad."},
-    "arrieta": {"nombre": "Arrieta", "tipo": "Costa", "desc": "Pueblo pesquero. Los temporales del mar golpean las casas del puerto, y a menudo el agua llega a las de detrás.", "desbloqueo": "Gana una temporada en Villarrío"},
-    "altuzarra": {"nombre": "Altuzarra", "tipo": "Alta montaña", "desc": "Entre neveros y laderas. Los aludes bajan por las columnas con tanta fuerza que ni muros ni bosques los paran siempre.", "desbloqueo": "Llega al desastre 6 en Arrieta"},
+    "arrieta": {"nombre": "Arrieta", "tipo": "Costa", "desc": "Pueblo pesquero. Los temporales del mar golpean las casas del puerto, y a menudo el agua llega a las de detrás o más adentro.", "desbloqueo": "Gana una temporada en Villarrío"},
+    "altuzarra": {"nombre": "Altuzarra", "tipo": "Alta montaña", "desc": "Entre neveros y laderas. Los aludes bajan por las columnas con tanta fuerza que ni muros ni bosques los paran siempre, y a veces alcanzan dos edificios.", "desbloqueo": "Llega al desastre 6 en Arrieta"},
     "errekalde": {"nombre": "Errekalde", "tipo": "Ría", "desc": "Casas a los dos lados de una ría ancha que desemboca en el mar. Riadas muy duras.", "desbloqueo": "Gana una temporada en Altuzarra"}
   },
 
@@ -81,7 +81,7 @@
     "repararRuinas": "Reparar ruinas", "reconstruir": "Reconstruir", "terraplen": "Terraplén", "terraplenSolar": "Terraplén",
     "volverCasa": "Volver a casa", "refugio": "Refugio",
     "contrafuerte": "Contrafuerte", "evacuacionRapida": "Evacuación rápida", "granjaReforzada": "Granja reforzada",
-    "sondeo": "Sondeo", "subcontrata": "Subcontrata", "subcontrataTerraplen": "Subcontrata (terraplén)", "ventanaCalma": "Ventana de calma", "campo": "Granja nueva"
+    "sondeo": "Sondeo", "subcontrata": "Subcontrata", "subcontrataTerraplen": "Subcontrata (terraplén)", "ventanaCalma": "Ventana de calma", "verbena": "Verbena", "campo": "Granja nueva"
   },
   "acciones": {
     "dique": {"nombre": "Dique / escollera", "desc": "Toca un tramo de río (dique) o de mar (escollera). Frena el agua ahí, pero en el río la empuja río abajo."},
@@ -107,6 +107,7 @@
     "subcontrata": {"nombre": "Subcontrata", "desc": "Exclusivo del tesorero. Toca un edificio dañado, unas ruinas o un solar: una cuadrilla externa lo repara o reconstruye pagando solo dinero y sin gastar a tu gente."},
     "subcontrataTerraplen": {"nombre": "Subcontrata (terraplén)", "desc": "Exclusivo del tesorero. Toca unas ruinas o un solar junto al agua: una cuadrilla externa levanta el terraplén pagando solo dinero y sin gastar a tu gente."},
     "campo": {"nombre": "Granja nueva", "desc": "Mejora del agricultor (nuevos campos). Toca un prado para convertirlo en granja, que luego puedes reforzar."},
+    "verbena": {"nombre": "Pagar una verbena", "desc": "Mercado fijo del tesorero, una vez por preparación. Toca el ayuntamiento: +{moral} de moral a cambio de dinero, sin gastar a tu gente."},
     "ventanaCalma": {"nombre": "Ventana de calma", "desc": "Mejora de la meteoróloga, dos veces por temporada y sólo en el turno 1. Toca el ayuntamiento: el desastre que viene y el siguiente cambian de orden (cada puesto conserva su fuerza). Nunca mueve el último."}
   },
 
@@ -148,7 +149,7 @@
     "viviendas": {"nombre": "Viviendas de protección", "desc": "Cada casa que arregla la subcontrata trae 2 vecinos nuevos."},
     "prestamo": {"nombre": "Préstamo", "desc": "+100 de dinero ahora; después pagas 10 tras cada desastre (si no puedes, −4 de moral)."},
     "mecenazgo": {"nombre": "Mecenazgo", "desc": "Tras cada desastre, +2 de moral por cada 20 de dinero que tengas guardado (como mucho +10)."},
-    "mercadoFijo": {"nombre": "Mercado fijo", "desc": "Cuando no pasa nada entre desastres, hay mercado; en el mercado la piedra da 2 más y puedes pagar una verbena (25 de dinero: +15 de moral). Encargar piedra te cuesta la mitad."},
+    "mercadoFijo": {"nombre": "Mercado fijo", "desc": "Una vez por preparación puedes pagar una verbena desde el ayuntamiento (30 de dinero: +20 de moral). Además, encargar piedra te cuesta la mitad y, cuando no pasa nada entre desastres, hay mercado."},
     "segundoRefugio": {"nombre": "Segundo refugio", "desc": "Puedes construir otro refugio en otro prado, con sus plazas; los refugios cuestan la mitad y quedarse no sube de precio (1 comida por familia)."},
     "casasTapiadas": {"nombre": "Casas tapiadas", "desc": "Antes de irse al refugio, las familias tapian su casa: una casa evacuada aguanta el primer golpe de cada desastre."},
     "agradecidos": {"nombre": "Vecinos agradecidos", "desc": "Tras cada desastre, cada familia que está en el refugio da +2 de moral y trae 1 de comida."},
@@ -162,7 +163,7 @@
     "pronostico": {"nombre": "Pronóstico perfecto", "desc": "Maestra de Golpe justo. Al empezar cada preparación el sondeo se hace solo y gratis (con su descuento)."},
     "largoPlazo": {"nombre": "Previsión a largo plazo", "desc": "Maestra de Ganar tiempo. Cada preparación tiene un turno más."},
     "fondo": {"nombre": "Fondo de reconstrucción", "desc": "Maestra de Dejar caer y reconstruir. Las 2 primeras subcontratas de cada preparación son gratis."},
-    "pazSocial": {"nombre": "Paz social", "desc": "Maestra de Comprar paz. Recaudar ya no baja la moral y, tras cada desastre, +4 de moral."},
+    "pazSocial": {"nombre": "Paz social", "desc": "Maestra de Comprar paz. Recaudar baja la moral la mitad y empiezas cada preparación con +4 de moral."},
     "evacuacionTotal": {"nombre": "Evacuación total", "desc": "Maestra de Nadie se queda fuera. Cuando llega el desastre, una brigada mete gratis en el refugio a todas las casas en peligro, aunque no haya plazas (las que no caben vuelven después)."},
     "hospitalComarcal": {"nombre": "Hospital comarcal", "desc": "Maestra de Siempre en pie. Las casas dañadas sin evacuar ya no bajan la moral."},
     "campana": {"nombre": "La campana vieja", "desc": "Todo el pueblo acude a la llamada: antes del jefe tienes un turno más, 6 de madera y 6 de piedra, y las obras cuestan la mitad."},
@@ -193,11 +194,11 @@
     "puesto": {"nombre": "Con lo puesto", "objetivo": "Con un turno menos de preparación, que se dañen {n} edificios como mucho.", "texto": "Media comarca necesita ayuda y tu gente se ofrece. Volverán tarde para preparar lo vuestro."}
   },
   "jefes": {
-    "veranoNegro": {"nombre": "Verano negro", "desc": "Sequía e incendio a la vez, con 5 focos de fuego más."},
+    "veranoNegro": {"nombre": "Verano negro", "desc": "Sequía e incendio a la vez, con 5 focos de fuego más; el fuego pasa con mucha más facilidad de una casilla a otra y llega más lejos."},
     "plagaSiglo": {"nombre": "La plaga del siglo", "desc": "Una plaga que se come el triple y daña todas las granjas, con incendios en los campos (2 focos más)."},
     "galerna": {"nombre": "Galerna", "desc": "Temporal con un 50 % más de agua que a veces llega una casilla más lejos, y tormenta con 5 rayos más."},
-    "marDeFondo": {"nombre": "Mar de fondo", "desc": "Temporal con el doble de agua que llega una casilla más lejos; escolleras y sacos ceden 2 de cada 3 veces."},
-    "granAlud": {"nombre": "El gran alud", "desc": "Baja todo el nevero a la vez, y muros y bosques sólo lo frenan 2 de cada 10 veces."},
+    "marDeFondo": {"nombre": "Mar de fondo", "desc": "El mar tapona el río: temporal y riada a la vez, con el doble de agua que llega más lejos. Se lleva todos los sacos y puede romper escolleras (2 de cada 3) y diques (la mitad)."},
+    "granAlud": {"nombre": "El gran alud", "desc": "Baja todo el nevero a la vez, muros y bosques sólo lo frenan 2 de cada 10 veces y no se para en el primer edificio: alcanza dos en cada columna."},
     "tormentaMontana": {"nombre": "Tormenta de montaña", "desc": "Alud y tormenta a la vez, con 6 rayos más."},
     "riadaSiglo": {"nombre": "La riada del siglo", "desc": "Riada con un 50 % más de agua que llega una casilla más lejos; se lleva 2 de cada 3 sacos y cada dique puede romperse (1 de cada 3)."},
     "riadaTemporal": {"nombre": "Riada y temporal", "desc": "Riada y temporal a la vez, con un 30 % más de agua que a menudo llega una casilla más lejos; los sacos ceden la mitad de las veces."}
@@ -283,7 +284,6 @@
     "huerta": "Las familias del refugio cuidan la huerta: +{n} de moral.",
     "refugioComunal": "Los vecinos del refugio arreglan {lugar} al volver.",
     "abundancia": "La abundancia del campo atrae a {n} vecinos nuevos.",
-    "pazSocial": "Paz social: +{n} de moral.",
     "prestamoImpago": "No hay dinero para la cuota del préstamo: −{n} de moral.",
     "evacuada": "{lugar} queda dañada, pero su familia está en el refugio: nadie herido.",
     "heridosComa": ", {n} herido{s}",
@@ -406,6 +406,9 @@
     "cercaRio": "Riada: está junto al río.",
     "cercaMar": "Temporal: está junto al mar.",
     "segundaFila": "Agua: está en segunda fila. A veces el agua llega hasta aquí; unos sacos en la casilla de delante la cortan.",
+    "terceraFila": "Agua: está en tercera fila. Con mucha fuerza, el agua puede llegar hasta aquí; unos sacos en las casillas de delante la cortan.",
+    "aludDos": "Alud: a veces no se para en el primer edificio de la columna y alcanza también al siguiente.",
+    "aludDosSiempre": "Alud: este no se para en el primer edificio de la columna; alcanza también al siguiente.",
     "muroCede": "Aquí los aludes bajan con mucha fuerza: cada muro o bosque los para {n} de cada 10 veces.",
     "cercaFuego": "Incendio: tiene bosque o prado al lado.",
     "bajoLadera": "Deslizamiento: está justo debajo de la ladera.",

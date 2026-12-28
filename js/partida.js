@@ -4,7 +4,7 @@ import { ALCALDES } from '../data/alcaldes.js';
 import { PAIRS } from '../data/desastres.js';
 import { OFICIOS_INICIALES } from '../data/gente.js';
 import { TEMPORADA, VECINOS_INICIO, SEMILLA_RETO, PREVISION, MEMORIA_BONUS, ENFRIAMIENTO_DESASTRE, desanimados, COMBO_DESDE, COMBO_P, COMBO_P_ULTIMO,
-  INGENIERA_PIEDRA_INI, AGRICULTOR_COMIDA_INI, TESORERO_DINERO_INI, TESORERO_MORAL_INI, ALERTA_COMIDA, BLINDAJE_CASAS } from '../data/balance.js';
+  INGENIERA_PIEDRA_INI, AGRICULTOR_COMIDA_INI, TESORERO_DINERO_INI, TESORERO_MORAL_INI, ALERTA_COMIDA, BLINDAJE_CASAS, PAZ_SOCIAL_MORAL } from '../data/balance.js';
 import { familias } from './casas.js';
 import { RS, RI, rnd, pick, shuffle, wpick, mulberry32, hashStr, azarLibre, azarConSemilla } from './azar.js';
 import { G, setG, town, aytoDown, obsLevel, obsOk, intensity, newWorker, computeGeo, cleanAlloc, freeWorkers, tiene, tratoActivo } from './estado.js';
@@ -154,7 +154,8 @@ export function newForecast() {
     - ((tratoActivo() || {}).id === 'puesto' ? 1 : 0));                  // v16: trato «con lo puesto»
   G.lostTurn = 0;
   if (tiene('campana') && G.idx === TEMPORADA - 1 && !G.campanaDada) { G.campanaDada = true; G.res.madera += CAMPANA_MATERIALES; G.res.piedra += CAMPANA_MATERIALES; }
-  G.turn = 1; G.obraUrgente = false; G.alertaHecha = false; G.fondoUsado = 0; G.encargos = 0;
+  G.turn = 1; G.obraUrgente = false; G.alertaHecha = false; G.fondoUsado = 0; G.encargos = 0; G.verbenaHecha = false;
+  if (tiene('pazSocial')) G.res.moral = Math.min(100, G.res.moral + PAZ_SOCIAL_MORAL);   // v19: aquí, y no tras el desastre
   montarParte();
   // T-19, maestras: pronóstico perfecto (el sondeo se hace solo y gratis) y blindaje total (contrafuerte
   // en la casa con más familias por 1 de piedra; aguanta un golpe, aunque tengas el contrafuerte doble)

@@ -101,7 +101,7 @@ function valorMejora(id) {
 const EVENTO_ELIGE = {
   constructor: () => 1, fiestas: () => G.res.moral < 60 ? 0 : 1, refugiados: () => G.res.comida >= 14 ? 0 : 1,
   // (T-19: la 3 es la verbena del mercado fijo y la 4, no comprar nada)
-  mercado: () => (G.res.comida < 12 && G.res.dinero >= 20 ? 1 : (G.res.piedra < 4 && G.res.dinero >= 45 ? 0 : (G.res.moral < 50 && G.res.dinero >= 45 ? 3 : 4))),
+  mercado: () => (G.res.comida < 12 && G.res.dinero >= 20 ? 1 : (G.res.piedra < 4 && G.res.dinero >= 45 ? 0 : (G.res.moral < (G.perks.mercadoFijo ? 80 : 50) && G.res.dinero >= 45 ? 3 : 4))),
   bosqueviejo: () => 1, periodista: () => G.res.moral < 50 ? 1 : 0,
   hospital: () => 0, miedo: () => 0, montaneros: () => 0, subvencion: () => 0, refugioLleno: () => 0
 };
@@ -213,6 +213,9 @@ export function listo(seed, opc = {}) {
       const p = G.tiles.map((x, i) => i).filter(i => T(i).t === 'P' && !juntoAgua(i) && !G.SLIDE.includes(i) && !G.NIEVE.some(s => s % 7 === i % 7));
       if (p.length) construir('aljibe', p[0]);
     }
+
+    // 2a-bis. v19: con el mercado fijo, una verbena por preparación si hay dinero y la moral no va sobrada.
+    if (G.perks.mercadoFijo && G.res.moral < 88 && G.res.dinero >= 60) construir('verbena', G.tiles.findIndex(x => x.t === 'A'));
 
     // 2b. Observatorio (con previsión honesta compensa construirlo pronto para reducir sorpresas).
     if (!opc.sinObservatorio && G.res.madera >= 2 && libres() >= 2) {

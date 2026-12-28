@@ -5,7 +5,7 @@ import { INGENIERA_REPARAR_EXTRA, INGENIERA_RUINAS_EXTRA, CONTRAFUERTE_COSTE,
   ENFERMERA_MURO_EXTRA, ENFERMERA_RAYO_EXTRA, ENFERMERA_REFUGIO_COSTE, EVAC_RAPIDA_DINERO,
   GRANJA_REFORZADA_COSTE, METEOROLOGA_OBRA_EXTRA, SONDEO_DINERO, SONDEO_DINERO_OBS,
   TESORERO_SACOS_DINERO, TESORERO_RAYO_DINERO, SUBCONTRATA_COSTE, PLAN_DESDE, MURO_LADERA, ESCALONADO_LADERA, VIVIENDAS_VECINOS, FONDO_GRATIS, HORMIGON_PIEDRA, TEMPORADA, PAN_COMIDA, CONSTRUCTORA_DESCUENTO, CAMPO_COSTE,
-  OBSERVATORIO_COSTE, ALJIBE_COSTE, ENCARGO_PIEDRA, ENCARGO_DINERO, ENCARGO_SUBE, EVAC_RAPIDA_EXTRA } from '../data/balance.js';
+  OBSERVATORIO_COSTE, ALJIBE_COSTE, ENCARGO_PIEDRA, ENCARGO_DINERO, ENCARGO_SUBE, EVAC_RAPIDA_EXTRA, VERBENA_PREP } from '../data/balance.js';
 import { clamp, nb4 } from './util.js';
 import { G, T, hasType, obsOk, freeWorkers, tiene, topeLadera, tratoActivo } from './estado.js';
 import { RUINAS, SOLAR, REFUGIO, familias, repararRuinas, reconstruir, terraplen, plazasLibres, refugioOk, costeEntradaRefugio, evacuarCasa, volverACasa } from './casas.js';
@@ -122,6 +122,10 @@ export const ACTIONS = {
   subcontrataTerraplen:{cuad:0, alc:'tesorero', casa:true, cost:()=>({dinero: fondo() ? 0 : conConstructora(SUBCONTRATA_COSTE.terraplen)}),
     valid:(x, i)=>G.alc==='tesorero' && (x.t===RUINAS || x.t===SOLAR) && junto_agua(i),
     apply:(x, i)=>{ if (fondo()) G.fondoUsado = (G.fondoUsado || 0) + 1; terraplen(i); }},
+  // v19, mercado fijo (tesorero): una verbena por preparación, desde el ayuntamiento: dinero por moral
+  verbena:{cuad:0, alc:'tesorero', cost:()=>({dinero: VERBENA_PREP.dinero}),
+    valid:(x)=>G.alc==='tesorero' && x.t==='A' && !x.dmg && tiene('mercadoFijo') && !G.verbenaHecha,
+    apply:()=>{ G.verbenaHecha = true; G.res.moral = clamp(G.res.moral + VERBENA_PREP.moral, 0, 100); }},
   // T-19: ventana de calma (meteoróloga): una vez por temporada, el desastre que viene y el siguiente
   // cambian de orden (nunca el último). Se hace desde el ayuntamiento.
   ventanaCalma:{cuad:0, alc:'meteorologa', cost:()=>({}),
@@ -144,7 +148,7 @@ export function costLabel(a, x) {
   return parts.length ? parts.join(' · ') : t('ui.gratis');
 }
 
-const SIN_REBAJA = ['sondeo', 'encargo'];   // no son obras: nunca van a mitad de precio
+const SIN_REBAJA = ['sondeo', 'encargo', 'verbena'];   // no son obras: nunca van a mitad de precio
 const rankBuild = (w) => w.of === 'albanil' ? 0 : (['peon','bombero','medico'].includes(w.of) ? 1 : 2);
 const rankSinAhorro = (w) => ['peon','bombero','medico'].includes(w.of) ? 0 : (w.of === 'albanil' ? 2 : 1);
 const rankSondeo =(w) => ['peon','bombero','medico'].includes(w.of) ? 0 : (w.of === 'albanil' ? 2 : 1);

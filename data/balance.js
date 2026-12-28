@@ -153,6 +153,8 @@ export const VIVIENDAS_VECINOS = 2;             // vecinos que vuelven con cada 
 export const PRESTAMO_DINERO = 100, PRESTAMO_CUOTA = 10, PRESTAMO_IMPAGO_MORAL = 4;
 export const MECENAZGO_CADA = 20, MECENAZGO_MORAL = 2, MECENAZGO_TOPE = 10;   // moral por cada 20 de dinero guardado
 export const VERBENA = {dinero: 25, moral: 15};
+// v19, con el mercado fijo: una verbena por preparación, desde el ayuntamiento (dinero por moral)
+export const VERBENA_PREP = {dinero: 30, moral: 20};
 // Enfermera (pieza: familia en el refugio / persona trabajando)
 export const AGRADECIDOS_MORAL = 2, AGRADECIDOS_COMIDA = 1;   // tras cada desastre, por cada familia en el refugio
 export const CUIDADOS_CASAS = 2;                // casas recién dañadas que atiende cada médica sana (1 vecino cada una)
@@ -160,6 +162,8 @@ export const CUIDADOS_CASAS = 2;                // casas recién dañadas que at
 export const PRESA_FACTOR = 0.25;               // riadas y temporales inundan la cuarta parte
 export const BLINDAJE_CASAS = 1;                // contrafuertes gratis por preparación
 export const ABUNDANCIA_VECINOS = 2;            // por granja reforzada sana tras cada desastre
-export const PAZ_SOCIAL_MORAL = 4;              // tras cada desastre
+// v19: la moral llega al empezar cada preparación (antes, tras el desastre: con la moral a 0 te salvaba de perder,
+// y por eso valía el doble que las demás maestras) y recaudar quita la mitad (antes, nada).
+export const PAZ_SOCIAL_MORAL = 4, PAZ_SOCIAL_RECAUDAR = 0.5;
 export const FONDO_GRATIS = 2;                  // subcontratas gratis por preparación
 export const COMUNAL_PLAZAS = 3;                // plazas de más del refugio comunal

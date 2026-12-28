@@ -15,6 +15,8 @@
 // v18 (28-12): con los puntos 4 a 8 de la auditoría, el peligro de cada pueblo se reajusta para quedarse donde
 // estaba (64 · 57 · 55 · 50 % de media). Quien se despista gana más que antes porque construye el observatorio, que
 // ahora sólo cuesta 2 de madera (DS-DESIGN §6.17).
+// v19 (28-12): con los tres jefes fáciles reforzados el juego queda algo más duro (63 · 54 · 52 · 50 %), aceptado por
+// Iñigo. Al acabar más tocado, la plata sale algo menos (de 57 a 53 % de las victorias): baja su objetivo.
 // Uso: npm test   (o node --test tests/equilibrio.test.mjs)
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -68,23 +70,28 @@ test('pensar siempre sale a cuenta: el listo gana mucho más que el medio, y el 
   }
 });
 
-test('medallas: ganar bien cuesta (plata o más en ~60-75 % de las victorias del listo, oro en ~20-35 %)', () => {
+test('medallas: ganar bien cuesta (plata o más en ~55-75 % de las victorias del listo, oro en ~20-35 %)', () => {
   const towns = Object.keys(OBJETIVO);
   const plata = towns.reduce((s, k) => s + medir('listo', listo, k).plata, 0) / towns.length;
   const oro = towns.reduce((s, k) => s + medir('listo', listo, k).oro, 0) / towns.length;
-  assert.ok(plata >= 60 - MARGEN && plata <= 75 + MARGEN, `plata o más: ${plata.toFixed(0)} %`);
+  assert.ok(plata >= 55 - MARGEN && plata <= 75 + MARGEN, `plata o más: ${plata.toFixed(0)} %`);
   assert.ok(oro >= 20 - MARGEN && oro <= 35 + MARGEN, `oro: ${oro.toFixed(0)} %`);
 });
 
-test('ningún alcalde está roto y ninguno es el mejor en todos los pueblos', () => {
+test('ningún alcalde está roto', () => {
   const alcs = ['ingeniera', 'agricultor', 'meteorologa', 'tesorero', 'enfermera'];
-  const towns = Object.keys(OBJETIVO);
   for (const alc of alcs) {
     const a = medir('ingenuo', ingenuo, 'villarrio', alc).pct, b = medir('listo', listo, 'villarrio', alc).pct;
     assert.ok(a <= 15, `${alc} ingenuo en Villarrío: ${a.toFixed(0)} % (demasiado fácil)`);
     assert.ok(b >= 40, `${alc} listo en Villarrío: ${b.toFixed(0)} % (demasiado difícil)`);   // v13: antes 65
   }
-  const ganadores = new Set(towns.map(t => [...alcs].sort((x, y) => medir('listo', listo, t, y).pct - medir('listo', listo, t, x).pct)[0]));
+});
+
+// v19: pendiente. La ingeniera es la mejor en los cuatro (en la v18 pasaba por los pelos): le falta su pueblo malo.
+// Iñigo lo deja para una tanda propia, después de jugar (T-27).
+test('ningún alcalde es el mejor en todos los pueblos', {todo: 'T-27: a la ingeniera le falta su pueblo malo'}, () => {
+  const towns = Object.keys(OBJETIVO);
+  const ganadores = new Set(towns.map(t => [...ALCS].sort((x, y) => medir('listo', listo, t, y).pct - medir('listo', listo, t, x).pct)[0]));
   assert.ok(ganadores.size >= 2, 'un solo alcalde es el mejor en los cuatro pueblos');
 });
 

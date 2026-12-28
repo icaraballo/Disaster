@@ -1,9 +1,15 @@
 // La versión del juego y lo que cambia en cada una (lo que ve quien juega al abrir una versión nueva).
 // «+ » añadido, «~ » cambiado, «- » quitado; [] si no hay nada que contar. Al cerrar una versión se cambian
 // VERSION, su entrada aquí y version.json (lo comprueba tests/avisos.test.mjs).
-export const VERSION = '18';
+export const VERSION = '19';
 
 export const NOVEDADES = {
+  '19': [
+    '~ Tres jefes más duros: el Verano negro extiende más el fuego, el Mar de fondo desborda también el río y el gran alud alcanza dos edificios por columna.',
+    '~ Arrieta: más temporales, y el mar a veces entra más adentro. Altuzarra: más aludes, que a veces no se paran en el primer edificio.',
+    '~ El tesorero: con Paz social, recaudar baja la mitad de moral y cada preparación empieza con algo más.',
+    '+ El tesorero, con Mercado fijo, puede pagar una verbena en cada preparación desde el ayuntamiento.'
+  ],
   '18': [
     '~ El parte ya no se puede adivinar: puede cambiar de favorito y equivocarse igual, y lo que dice es lo que acierta.',
     '~ El observatorio es muy barato y, si el parte acierta, avisa al pueblo: se marcha menos gente.',

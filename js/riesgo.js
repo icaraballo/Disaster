@@ -22,7 +22,7 @@ const cacheFuego = new Map();
 // {p: probabilidad de arder de cada casilla, bosques: cuántos se queman en cada simulación}
 export function simularFuego(I, seco) {
   const arder = mapaArder(modFuego(seco));
-  const clave = arder.join() + '|' + G.tiles.map(x => x.t === 'B' ? 'B' : (x.t === 'P' ? 'P' : '')).join() + '|' + nFocos(I);
+  const clave = arder.join() + '|' + G.tiles.map(x => x.t === 'B' ? 'B' : (x.t === 'P' ? 'P' : '')).join() + '|' + nFocos(I) + '|' + (jefeMod().fuegoTope || 0);
   const ya = cacheFuego.get(clave); if (ya) return ya;
   if (!tiradas) { const f = mulberry32(20261228); tiradas = Float64Array.from({length: SIMS * N * 5}, () => f()); }
   const p = new Array(N).fill(0), bosques = [];
@@ -88,7 +88,10 @@ export function riskFor(types, fuerza) {
         if (tt === TERRAPLEN) { if (river) carry += p0 * TERRAPLEN_ARRASTRE; return; }
         moja(n, pt);
         // (jefe «la riada del siglo»: el agua llega una casilla más lejos)
-        if (m.dosCasillas && !T(n).sacos) { const j = detras(s, n); if (j != null && T(j).t !== TERRAPLEN && !T(j).sacos) moja(j, pt * m.dosCasillas); }
+        if (m.dosCasillas && !T(n).sacos) { const j = detras(s, n); if (j != null && T(j).t !== TERRAPLEN && !T(j).sacos) {
+          moja(j, pt * m.dosCasillas);
+          if (m.tresCasillas) { const j2 = detras(n, j); if (j2 != null && T(j2).t !== TERRAPLEN && !T(j2).sacos) moja(j2, pt * m.dosCasillas * m.tresCasillas); }
+        } }
         let de = s, cur = n, p = pt;
         while ((T(cur).t === RUINAS || T(cur).t === SOLAR) && !T(cur).sacos) {
           const j = detras(de, cur);
@@ -141,14 +144,14 @@ export function riskFor(types, fuerza) {
       // (con el gran alud, cada muro deja pasar el alud con probabilidad muroCede)
       const pasa = m.muroCede || 0;
       Object.values(cols).forEach(s => {
-        let p = pT;
+        let p = pT, alcanzados = 0;
         if (T(s).muro) { p *= pasa; if (!p) return; }
         for (let j = s + 7; j < N; j += 7) {
           const x = T(j);
           if (x.t === 'S') { if (x.muro) { p *= pasa; if (!p) return; } continue; }
           if (x.muro) { p *= pasa; if (!p) return; continue; }
           if (x.t === 'B') { p *= pasa; if (!p) return; continue; }
-          if (BUILD.has(x.t)) { add(j, p); return; }
+          if (BUILD.has(x.t)) { add(j, p); if (alcanzados++ || !m.alcanzaDos) return; p *= m.alcanzaDos; }
         }
       });
     }
@@ -191,6 +194,9 @@ export function riskMap() {
 // ¿Hay agua (río o mar) justo al otro lado de la vecina k de la casilla i?
 const n2 = (i, k, agua) => nb4(k).some(j => j !== i && j - k === k - i && T(j).t === agua && detras(j, k) === i);
 
+// ¿Y dos casillas más allá, siguiendo la misma dirección? (v19)
+const terceraFila = (i, k) => { const a = detras(i, k), b = a == null ? -1 : 2 * a - k; return a != null && nb4(a).includes(b) && ['R', 'M'].includes(T(b).t); };
+
 // Qué le puede pasar a la casilla i: lista de [gravedad, texto].
 export function tileRisks(i) {
   const x = T(i), n = nb4(i), out = [];
@@ -219,9 +225,10 @@ export function tileRisks(i) {
     if (nearSea) out.push(['bad', t('riesgos.cercaMar')]);
     // v18: segunda fila, donde el agua llega a veces (Villarrío, Arrieta y algunos jefes)
     if (!nearRiver && !nearSea && jefeMod().dosCasillas && n.some(k => ['R', 'M'].some(a => n2(i, k, a)))) out.push(['warn', t('riesgos.segundaFila')]);
+    else if (!nearRiver && !nearSea && jefeMod().tresCasillas && n.some(k => terceraFila(i, k))) out.push(['warn', t('riesgos.terceraFila')]);
     if (nearFire) out.push(['warn', t('riesgos.cercaFuego')]);
     if (G.SLIDE.includes(i)) out.push(['bad', t('riesgos.bajoLadera')]);
-    if (G.NIEVE.length) { const c = i % 7; if (G.NIEVE.some(s => s % 7 === c && s < i)) out.push(['warn', t('riesgos.cercaAlud')]); }
+    if (G.NIEVE.length) { const c = i % 7; if (G.NIEVE.some(s => s % 7 === c && s < i)) out.push(['warn', t('riesgos.cercaAlud')], ...(jefeMod().alcanzaDos ? [['warn', t(jefeMod().alcanzaDos === 1 ? 'riesgos.aludDosSiempre' : 'riesgos.aludDos')]] : [])); }
     out.push(rayoCover ? ['good', t('riesgos.rayoProtegido')] : ['warn', t('riesgos.rayoRiesgo')]);
   }
   // v17: lo que más hace perder, dicho donde toca

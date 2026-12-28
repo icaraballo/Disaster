@@ -7,14 +7,14 @@ import { OFICIOS, JOBS } from '../../data/gente.js';
 import { BUILD, BG, ICON } from '../../data/casillas.js';
 import { TEMPORADA, VECINOS_MINIMOS, VECINOS_CASA_DANADA, VECINOS_INICIO, MURO_LADERA, ESCALONADO_LADERA, HERIDO_DINERO, TALAR_BOSQUE, ENCARGO_PIEDRA, EVAC_RAPIDA_EXTRA, REPOBLAR_BOSQUES, VOLUNTARIOS_LADERA, MEDALLA_PLATA, MEDALLA_ORO, MEMORIA_BONUS,
   AGRICULTOR_GRANJA_BONUS, GRANJA_REFORZADA_COMIDA,
-  TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR, LADERA_TALAR, LADERA_CANTERA, LADERA_CANTERO } from '../../data/balance.js';
+  TESORERO_RECAUDAR_BONUS, VERBENA_PREP, LADERA_TALAR, LADERA_CANTERA, LADERA_CANTERO } from '../../data/balance.js';
 import { cap, esc, ao, pl, todayKey } from '../util.js';
 import { t, existe } from '../i18n.js';
 import { G, T, townName, ofName, aytoDown, obsOk, granjasOk, granjasReforzadasOk, availableWorkers, freeWorkers, W, jefe, contraVisto, heridosTrabajan, tratoActivo, tiene } from '../estado.js';
 import { familias, costeRefugio, plazasUsadas, plazasRefugio, plazasUno, refugioOk, idxRefugio } from '../casas.js';
 import { aguantePararrayos, vecinosCasaDanada } from '../desastres.js';
 import { ACTIONS, costLabel, costLabelObra, planObra, construccion, nombreConstruccion } from '../acciones.js';
-import { production, puedeTrabajar, maderaTalar, comidaReforzada } from '../turnos.js';
+import { production, moralRecaudar, puedeTrabajar, maderaTalar, comidaReforzada } from '../turnos.js';
 import { riskMap, tileRisks, tileState, riesgoLaderaParte } from '../riesgo.js';
 import { retoDelDia, desastresVistos } from '../partida.js';
 import { PROG, unlockedTown, unlockedAlc, unlockedTema, retoSinGastar } from '../progreso.js';
@@ -345,7 +345,7 @@ function barraObra() {
 function descObra(k) {
   if (k === 'pararrayos' && tiene('cobre')) return t('acciones.pararrayos.descCobre');
   return t('acciones.' + k + '.desc', {rayos: aguantePararrayos(), ladera: tiene('escalonado') ? ESCALONADO_LADERA : MURO_LADERA,
-    plazas: plazasUno(), piedra: ENCARGO_PIEDRA, extra: EVAC_RAPIDA_EXTRA, cuantos: u(tiene('segundoRefugio') ? 'formato.refugioDos' : 'formato.refugioUno'), vecinos: vecinosCasaDanada()});
+    plazas: plazasUno(), piedra: ENCARGO_PIEDRA, moral: VERBENA_PREP.moral, extra: EVAC_RAPIDA_EXTRA, cuantos: u(tiene('segundoRefugio') ? 'formato.refugioDos' : 'formato.refugioUno'), vecinos: vecinosCasaDanada()});
 }
 function obrasHTML(tira) {
   const alcColor = (ALCALDES.find(a => a.id === G.alc) || {}).color || '#7A5A9E';
@@ -370,7 +370,7 @@ function producirHTML() {
   const rindeTalar = maderaTalar() + (G.perks.carpinteros ? 1 : 0);
   const rindeGranja = bGranja > 0 ? bGranja + (G.alc === 'agricultor' ? AGRICULTOR_GRANJA_BONUS : 0) + gRef * comidaReforzada() : 0;
   const rindeDinero = 15 + (G.alc === 'tesorero' ? TESORERO_RECAUDAR_BONUS : 0);
-  const rindeMoral = G.alc === 'tesorero' ? TESORERO_MORAL_RECAUDAR : 2;
+  const rindeMoral = moralRecaudar();   // (v19: con Paz social seguía diciendo −4)
   const yields = {talar:puedeTrabajar('talar') ? u(maderaTalar() < TALAR_BOSQUE ? 'prep.rinde.lena' : 'prep.rinde.talar', {n: rindeTalar, ladera: LADERA_TALAR}) : u('prep.rinde.sinBosques'), cantera:u('prep.rinde.cantera', {ladera: LADERA_CANTERA, cantero: LADERA_CANTERO}), granja:u('prep.rinde.granja', {n: rindeGranja, sequia: G.dryFarm && !gRef ? u('prep.rinde.sequia') : ''}), recaudar:u('prep.rinde.recaudar', {dinero: rindeDinero, moral: rindeMoral})};
   JOBS.forEach(k => {
     const n = t('trabajos.' + k), who = G.alloc[k].map(id => W(id).name).join(', '), cnt = G.alloc[k].length;

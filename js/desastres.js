@@ -7,7 +7,7 @@ import { DIQUE_ARRASTRE, DIQUE_BARATO_CEDE, TERRAPLEN_ARRASTRE, PASA_AGUA, VECIN
   desanimados, riadaP, temporalP, aludP, deslizamientoP, deslizamientoCasillas, rayosTormenta, focosIncendio, PARARRAYOS_AGUANTA,
   BOMBAS_SALVAN, MANTENIMIENTO_DINERO, MANTENIMIENTO_LADERA, PRESA_MUROS, HERRERIA_AGUANTA, HORMIGON_MORAL, AGRADECIDOS_MORAL, COCINA_COMIDA, COCINA_MORAL,
   FERIA_MORAL, FERIA_DINERO, MODELO_FACTOR, MECENAZGO_CADA, MECENAZGO_MORAL, MECENAZGO_TOPE, AGRADECIDOS_COMIDA, CUIDADOS_CASAS,
-  PRESTAMO_CUOTA, PRESTAMO_IMPAGO_MORAL, HUERTA_MORAL, PRESA_FACTOR, ABUNDANCIA_VECINOS, PAZ_SOCIAL_MORAL } from '../data/balance.js';
+  PRESTAMO_CUOTA, PRESTAMO_IMPAGO_MORAL, HUERTA_MORAL, PRESA_FACTOR, ABUNDANCIA_VECINOS } from '../data/balance.js';
 // T-19, gran presa (maestra de la ingeniera): riadas y temporales inundan la mitad y el dique barato no cede.
 export const presa = () => (tiene('granPresa') ? PRESA_FACTOR : 1) * (jefeMod().agua || 1);   // (y el jefe, más agua)
 // (y con 2 muros en la ladera, ya no hay deslizamientos)
@@ -128,7 +128,11 @@ function waterFlood(srcList, p0, cause, ev, ctx, isRiver) {
     flooded.add(n);
     // T-19, jefe «la riada del siglo»: el agua llega una casilla más lejos
     // (v18: unos sacos en la primera casilla la cortan ahí)
-    if (m.dosCasillas && !T(n).sacos && RI() < m.dosCasillas) { const j = detras(s, n); if (j != null && T(j).t !== TERRAPLEN && !T(j).sacos) flooded.add(j); }
+    if (m.dosCasillas && !T(n).sacos && RI() < m.dosCasillas) { const j = detras(s, n); if (j != null && T(j).t !== TERRAPLEN && !T(j).sacos) {
+      flooded.add(j);
+      // v19: y a veces, otra más
+      if (m.tresCasillas && RI() < m.tresCasillas) { const j2 = detras(n, j); if (j2 != null && T(j2).t !== TERRAPLEN && !T(j2).sacos) flooded.add(j2); }
+    } }
     let de = s, cur = n;
     while (T(cur).t === RUINAS || T(cur).t === SOLAR) {
       if (T(cur).sacos) { T(cur).sacos = false; tapados.push(cur); return; }
@@ -196,14 +200,14 @@ export function elegirFocos(I, mezclar) {
   const n = nFocos(I), b = mezclar(idxDe('B')).slice(0, n);
   return b.concat(mezclar(idxDe('P')).slice(0, Math.floor((n - b.length) * FOCOS_PRADO)));
 }
-export const modFuego = (seco) => (seco ? 0.15 : 0) - (G.perks.bomberos ? 0.2 : 0) - (healthy('bombero') ? 0.12 : 0);
+export const modFuego = (seco) => (jefeMod().fuego || 0) + (seco ? 0.15 : 0) - (G.perks.bomberos ? 0.2 : 0) - (healthy('bombero') ? 0.12 : 0);
 // Probabilidad de que el fuego pase a cada casilla desde una vecina que arde (-1: un claro, que lo corta).
 export const mapaArder = (mod) => G.tiles.map(x => { if (x.t === 'X') return -1; const p = x.t === 'G' && x.reforzada ? 0.2 : (ARDE[x.t] || 0); return p + (p > 0 ? mod : 0); });
 const VECINAS = Array.from({length: N}, (_, i) => nb4(i));
 // arder: lo que da mapaArder. azar(c, k): la tirada para que el fuego pase de la casilla c a su vecina número k.
 export function propagarFuego(starts, arder, azar) {
-  const burned = new Set(starts), blocked = new Set(), q = starts.slice();
-  while (q.length && burned.size < FUEGO_TOPE) {
+  const burned = new Set(starts), blocked = new Set(), q = starts.slice(), tope = FUEGO_TOPE + (jefeMod().fuegoTope || 0);
+  while (q.length && burned.size < tope) {
     const c = q.shift(), vs = VECINAS[c];
     for (let k = 0; k < vs.length; k++) {
       const n = vs[k];
@@ -271,16 +275,19 @@ export const RESOLVE = {
       if (RI() >= pTrig) return;
       any = true;
       if (frena(T(s))) { save('muro'); ev.push({text:t('log.muroNevero'), kind:'good', tiles:[[s,'ok']]}); return; }
-      const path = [s];
+      const path = [s]; let alcanzados = 0;
       for (let j = s + 7; j < 56; j += 7) {
         const x = T(j);
         if (x.t === 'S') { path.push(j); if (frena(x)) { save('muro'); ev.push({text:t('log.muroMedio'), kind:'good', tiles:path.map(p => [p,'snow']).concat([[j,'ok']])}); return; } continue; }
         if (frena(x)) { save('muro'); ev.push({text:t('log.muroLadera'), kind:'good', tiles:path.map(p => [p,'snow']).concat([[j,'ok']])}); return; }
         if (x.t === 'B' && !(jefeMod().muroCede && RI() < jefeMod().muroCede)) { save('bosque'); ev.push({text:t('log.aludBosque'), kind:'good', tiles:path.map(p => [p,'snow']).concat([[j,'ok']])}); return; }
-        if (BUILD.has(x.t)) { ev.push({text:t('log.aludLlega', {lugar: tileName(j)}), kind:'warn', tiles:path.map(p => [p,'snow']).concat([[j,'snow']])}); damage(j, 'nieve', ctx).forEach(e => ev.push(e)); return; }
+        if (BUILD.has(x.t)) { ev.push({text:t('log.aludLlega', {lugar: tileName(j)}), kind:'warn', tiles:path.map(p => [p,'snow']).concat([[j,'snow']])}); damage(j, 'nieve', ctx).forEach(e => ev.push(e));
+          // v19: a veces no se para en el primer edificio y llega al siguiente
+          if (!alcanzados++ && jefeMod().alcanzaDos && RI() < jefeMod().alcanzaDos) { path.push(j); continue; }
+          return; }
         path.push(j);
       }
-      ev.push({text:t('log.aludValle'), kind:'info', tiles:path.map(p => [p,'snow'])});
+      if (!alcanzados) ev.push({text:t('log.aludValle'), kind:'info', tiles:path.map(p => [p,'snow'])});
     });
     if (!any) ev.push({text:t('log.aludAguanta'), kind:'good'});
   },
@@ -438,7 +445,6 @@ function trasElDesastre(ev) {
   }
   if (tiene('mecenazgo') && r.dinero >= MECENAZGO_CADA) { const m = Math.min(MECENAZGO_TOPE, MECENAZGO_MORAL * Math.floor(r.dinero / MECENAZGO_CADA)); r.moral = clamp(r.moral + m, 0, 100); ev.push({text:t('log.mecenazgo', {n: m}), kind:'good'}); }
   if (tiene('abundancia') && ref) { const v = ref * ABUNDANCIA_VECINOS; r.pop += v; ev.push({text:t('log.abundancia', {n: v}), kind:'good'}); }
-  if (tiene('pazSocial')) { r.moral = clamp(r.moral + PAZ_SOCIAL_MORAL, 0, 100); ev.push({text:t('log.pazSocial', {n: PAZ_SOCIAL_MORAL}), kind:'good'}); }
   // la evacuación total puede dejar el refugio por encima de sus plazas: las que no caben vuelven a casa
   if (tiene('evacuacionTotal')) vaciarRefugio(ev);
   if (tiene('prestamo')) {

@@ -35,6 +35,8 @@ En la v17 (28-12) el **mapa de riesgo** calcula el fuego y la ladera con las mis
 verdad, el mínimo de vecinos está siempre a la vista y en el **reto diario** sólo cuenta el primer intento del día.
 En la v18 (28-12) el **parte** puede cambiar de favorito y equivocarse igual (no se puede descifrar), el
 observatorio avisa al pueblo, se puede encargar piedra con dinero y la dificultad aprieta en la segunda mitad.
+En la v19 (28-12) tres **jefes** aprietan más (Verano negro, Mar de fondo y El gran alud), en Arrieta manda más el agua y en
+Altuzarra la nieve, y el tesorero puede pagar una verbena para subir la moral.
 
 ## Cómo se juega
 

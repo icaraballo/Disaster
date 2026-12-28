@@ -1,7 +1,7 @@
 // Producción y paso de turnos de la preparación. Sin pantalla.
 import { clamp } from './util.js';
 import { AGRICULTOR_GRANJA_BONUS, GRANJA_REFORZADA_COMIDA, LADERA_TALAR, LADERA_CANTERA, LADERA_CANTERO,
-  TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR, TESORERO_MORAL_COMERCIANTE } from '../data/balance.js';
+  TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR, TESORERO_MORAL_COMERCIANTE, PAZ_SOCIAL_RECAUDAR } from '../data/balance.js';
 import { G, W, granjasOk, granjasReforzadasOk, freeWorkers, cleanAlloc, hasType, tiene, topeLadera } from './estado.js';
 import { MODELO_FACTOR, TALAR_BOSQUE, TALAR_QUEMADO } from '../data/balance.js';
 
@@ -32,10 +32,14 @@ export function production() {
   G.alloc.recaudar.forEach(id => {
     const w = W(id);
     r.dinero += 15 + (w.of==='comerciante'?10:0) + (G.alc==='tesorero'?TESORERO_RECAUDAR_BONUS:0);
-    if (!tiene('pazSocial')) r.moral -= G.alc === 'tesorero' ? (w.of==='comerciante' ? TESORERO_MORAL_COMERCIANTE : TESORERO_MORAL_RECAUDAR) : (w.of==='comerciante' ? 1 : 2);
+    r.moral -= moralRecaudar(w.of);
   });
   return r;
 }
+
+// Moral que quita cada persona que recauda, según su oficio (la enseña también la tarjeta de Producir).
+export const moralRecaudar = (of) => (G.alc === 'tesorero' ? (of === 'comerciante' ? TESORERO_MORAL_COMERCIANTE : TESORERO_MORAL_RECAUDAR) : (of === 'comerciante' ? 1 : 2))
+  * (tiene('pazSocial') ? PAZ_SOCIAL_RECAUDAR : 1);
 
 // ¿Se puede trabajar en esto? Talar necesita algún bosque en pie (DB-03: antes se talaba sin bosques) o, desde
 // la v18, uno quemado, del que sale menos.
