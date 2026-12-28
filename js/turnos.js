@@ -3,13 +3,13 @@ import { clamp } from './util.js';
 import { AGRICULTOR_GRANJA_BONUS, GRANJA_REFORZADA_COMIDA, LADERA_TALAR, LADERA_CANTERA, LADERA_CANTERO,
   TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR, TESORERO_MORAL_COMERCIANTE } from '../data/balance.js';
 import { G, W, granjasOk, granjasReforzadasOk, freeWorkers, cleanAlloc, hasType, tiene, topeLadera } from './estado.js';
-import { MODELO_FACTOR } from '../data/balance.js';
+import { MODELO_FACTOR, TALAR_BOSQUE, TALAR_QUEMADO } from '../data/balance.js';
 
 // T-19, granjas modelo (agricultor): la granja reforzada rinde el doble (comida aquí, moral tras comer).
 export const comidaReforzada = () => GRANJA_REFORZADA_COMIDA * (tiene('granjasModelo') ? MODELO_FACTOR : 1);
 
-// T-19, cantería mayor (ingeniera): picar piedra sube la mitad la ladera.
-const subeCantera = (w) => { const v = w.of === 'cantero' ? LADERA_CANTERO : LADERA_CANTERA; return tiene('canteriaMayor') ? Math.ceil(v / 2) : v; };
+// T-19, cantería mayor (ingeniera) y, desde la v18, la escuela de canteros: picar piedra desgasta la mitad.
+const subeCantera = (w) => { const v = w.of === 'cantero' ? LADERA_CANTERO : LADERA_CANTERA; return tiene('canteriaMayor') || tiene('escuelaCanteros') ? Math.ceil(v / 2) : v; };
 import { rankJob } from './acciones.js';
 import { startImpact } from './desastres.js';
 import { afinarPrevision } from './partida.js';
@@ -19,7 +19,7 @@ import { t } from './i18n.js';
 export function production() {
   const r = {madera:0, piedra:0, comida:0, dinero:0, moral:0, riesgo:0};
   // v12: el agricultor ya no saca 1 de madera menos (con el pararrayos que se gasta le hundía); desde la v13 su defecto es la previsión
-  const baseTalar = 2;
+  const baseTalar = maderaTalar();
   if (puedeTrabajar('talar')) G.alloc.talar.forEach(id => { const w = W(id); r.madera += baseTalar + (w.of==='lenador'?2:0) + (G.perks.carpinteros?1:0); r.riesgo += LADERA_TALAR; });
   G.alloc.cantera.forEach(id => { const w = W(id); r.piedra += 1 + (w.of==='cantero'?1:0); r.riesgo += subeCantera(w); });
   const g = granjasOk(), base = g >= 2 ? 2 : g, ref = granjasReforzadasOk();
@@ -37,8 +37,10 @@ export function production() {
   return r;
 }
 
-// ¿Se puede trabajar en esto? Talar necesita algún bosque en pie (DB-03: antes se talaba sin bosques).
-export const puedeTrabajar = (job) => job !== 'talar' || hasType('B');
+// ¿Se puede trabajar en esto? Talar necesita algún bosque en pie (DB-03: antes se talaba sin bosques) o, desde
+// la v18, uno quemado, del que sale menos.
+export const maderaTalar = () => hasType('B') ? TALAR_BOSQUE : (hasType('Q') ? TALAR_QUEMADO : 0);
+export const puedeTrabajar = (job) => job !== 'talar' || maderaTalar() > 0;
 
 // Añade (d > 0) o quita (d < 0) a una persona de un trabajo, eligiendo a la más adecuada.
 export function changeJob(job, d) {
@@ -62,8 +64,8 @@ export function endTurn() {
   if (p.madera) got.push(t('msg.produccion.madera', {n: p.madera})); if (p.piedra) got.push(t('msg.produccion.piedra', {n: p.piedra}));
   if (p.comida) got.push(t('msg.produccion.comida', {n: p.comida})); if (p.dinero) got.push(t('msg.produccion.dinero', {n: p.dinero}));
   G.msg = got.length ? t('msg.produccion.total', {lista: got.join(', ')}) : '';
-  // (T-19: con el pronóstico perfecto, maestra, la obra urgente vale en todos los turnos)
-  G.busy = []; G.sel = null; G.turn++; G.obraUrgente = tiene('pronostico') && tiene('obraUrgente');
+  // (v18: la obra urgente alarga el descuento del sondeo a toda la preparación)
+  G.busy = []; G.sel = null; G.turn++; G.obraUrgente = tiene('obraUrgente') && G.sondeoHecho;
   cleanAlloc();
   if (G.turn > G.maxTurns) startImpact(); else afinarPrevision();
 }

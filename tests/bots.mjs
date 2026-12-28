@@ -147,7 +147,7 @@ export function listo(seed, opc = {}) {
   const ultimo = () => G.turn >= G.maxTurns;
   const hay = (k) => pct(k) > 0 && (opc.impaciente || ultimo() || pct(k) >= (opc.umbral || 70));
   const puede = (k) => propio('meteorologa') ? pct(k) >= 35 : pct(k) > 0;
-  const vieneLuego = (k) => propio('meteorologa') && !!G.schedule[G.idx + 1] && G.schedule[G.idx + 1].types.includes(k);
+  const vieneLuego = (k) => propio('meteorologa') && !!G.schedule[G.idx + 1] && (G.schedule[G.idx + 1].types.includes(k) || G.schedule[G.idx + 1].decoy.includes(k));
 
   function proteger() {
     const juntoAgua = (i) => nb4(i).some(j => T(j).t === 'R' || T(j).t === 'M');
@@ -158,7 +158,7 @@ export function listo(seed, opc = {}) {
       const fav = G.fc.acierta ? G.fc.real : G.fc.decoy, sig = G.schedule[G.idx + 1];
       if (fav.length === 2 && sig && sig.types.length === 1) construir('ventanaCalma', G.tiles.findIndex(x => x.t === 'A'));
     }
-    if (propio('meteorologa') && !G.sondeoHecho && ((G.fc.pFav ?? G.fc.pReal) < 86 || G.perks.obraUrgente) && G.res.dinero >= (G.perks.redEstaciones ? 0 : (obsOk() ? 12 : 28))) {
+    if (propio('meteorologa') && !G.sondeoHecho && (G.turn === (G.perks.obraUrgente ? 1 : Math.min(2, G.maxTurns)) || ultimo()) && G.res.dinero >= (G.perks.redEstaciones ? 0 : (obsOk() ? 12 : 22))) {
       const sede = G.tiles.findIndex(x => x.t === 'O') >= 0 ? G.tiles.findIndex(x => x.t === 'O') : G.tiles.findIndex(x => x.t === 'A');
       if (sede >= 0) construir('sondeo', sede);
     }
@@ -207,8 +207,15 @@ export function listo(seed, opc = {}) {
       if (todos.length) construir('refugio', todos[Math.floor(R() * todos.length)]);
     }
 
+    // 2a. v18: piedra con el dinero que sobra, y el aljibe donde hay sequías.
+    if (!opc.sinEncargo) for (let k = 0; k < 3 && G.res.piedra < (G.res.dinero > 150 ? 8 : (propio('ingeniera') ? 5 : 4)) && G.res.dinero >= ACTIONS.encargo.cost().dinero + (opc.reservaDinero ?? (G.alc === 'tesorero' ? 90 : 60)); k++) if (!construir('encargo', G.tiles.findIndex(x => x.t === 'A'))) break;
+    if (!opc.sinAljibe && (TOWNS[G.town].pool.sequia || 0) >= 1 && G.idx >= 1 && G.idx < 7 && G.res.piedra >= 3 && G.res.madera >= 3 && libres() >= 2) {
+      const p = G.tiles.map((x, i) => i).filter(i => T(i).t === 'P' && !juntoAgua(i) && !G.SLIDE.includes(i) && !G.NIEVE.some(s => s % 7 === i % 7));
+      if (p.length) construir('aljibe', p[0]);
+    }
+
     // 2b. Observatorio (con previsión honesta compensa construirlo pronto para reducir sorpresas).
-    if (!opc.sinObservatorio && G.res.madera >= 3 && G.res.dinero >= (propio('meteorologa') ? 26 : 32) && libres() >= 2) {
+    if (!opc.sinObservatorio && G.res.madera >= 2 && libres() >= 2) {
       // en un prado seguro: lejos del agua, fuera de la ladera y del camino de los aludes
       const prados = G.tiles.map((x, i) => i).filter(i => T(i).t === 'P');
       const seguro = (i) => !juntoAgua(i) && !G.SLIDE.includes(i) && !G.NIEVE.some(s => s % 7 === i % 7);
@@ -227,9 +234,9 @@ export function listo(seed, opc = {}) {
         .sort((a, b) => familias(T(b)) * heat[b] - familias(T(a)) * heat[a])
         .forEach(i => {
           const reserva = propio('agricultor') ? 3 : 6;
-          if (G.res.comida < costeEntradaRefugio(T(i)) + reserva || plazasLibres() < familias(T(i))) return;
+          if (G.res.comida < costeEntradaRefugio(T(i)) + reserva) return;
           // La enfermera evacúa rápido (dinero en vez de una persona) si la caja lo permite.
-          if (propio('enfermera') && G.res.dinero >= 30) {
+          if (propio('enfermera') && G.res.dinero >= 24 && (libres() < 1 || plazasLibres() < familias(T(i)))) {
             if (construir('evacuacionRapida', i)) return;
           }
           construir('evacuar', i);
@@ -309,10 +316,10 @@ export function listo(seed, opc = {}) {
     }
 
     // 3d. Enfermera: cuando ya no quedan manos libres tras las obras y sobran recursos, evacúa rápido con dinero.
-    if (propio('enfermera') && !opc.sinEvacuar && ultimo() && libres() === 0 && plazasLibres() > 0 && G.res.dinero >= 24) {
+    if (propio('enfermera') && !opc.sinEvacuar && ultimo() && G.res.dinero >= 24) {
       edif.filter(i => T(i).t === 'C' && familias(T(i)) > 0 && !T(i).evac && heat[i] >= 0.12)
         .forEach(i => {
-          if (G.res.comida >= costeEntradaRefugio(T(i)) + 5 && plazasLibres() >= familias(T(i))) construir('evacuacionRapida', i);
+          if (G.res.comida >= costeEntradaRefugio(T(i)) + 5) construir('evacuacionRapida', i);
         });
     }
   }
@@ -332,7 +339,7 @@ export function listo(seed, opc = {}) {
     while (libres() > 0) {
       const antes = libres();
       if (granjas && G.res.comida < 40) mas('granja', 1);
-      else if (G.res.riesgo < 30 && G.tiles.some(x => x.t === 'B')) mas('talar', 1);
+      else if (G.res.riesgo < 30 && G.tiles.some(x => x.t === 'B' || x.t === 'Q')) mas('talar', 1);
       else if (G.res.moral > (G.alc === 'tesorero' ? 82 : 80)) mas('recaudar', 1);
       if (libres() === antes) break;
     }
@@ -373,7 +380,8 @@ export const CAMINOS = {ingeniera: ['rio', 'blindado'], agricultor: ['despensa',
   tesorero: ['caer', 'paz'], enfermera: ['fuera', 'pie']};
 
 // ---------- el medio: un jugador que se despista ----------
-export const medio = (seed) => listo(seed, {olvido: 0.35, sinEvacuar: true, sinRefugio: true, sinObservatorio: true, impaciente: true, generico: true});
+// (v18: construye el observatorio, que ya sólo cuesta 2 de madera; antes no lo hacía)
+export const medio = (seed) => listo(seed, {olvido: 0.35, sinEvacuar: true, sinRefugio: true, impaciente: true, generico: true});
 
 // ---------- tres estrategias puras (21-11): ¿hay varios caminos para ganar? ----------
 export const muros = (seed) => listo(seed, {sinEvacuar: true, sinRefugio: true, muros: true, generico: true});

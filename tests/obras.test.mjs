@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cargarTextosDeDisco } from './bots.mjs';
 import { ALCALDES } from '../data/alcaldes.js';
+import { ENCARGO_PIEDRA } from '../data/balance.js';
 import { G } from '../js/estado.js';
 import { newGame } from '../js/partida.js';
 import { RUINAS, SOLAR, REFUGIO } from '../js/casas.js';
@@ -47,7 +48,7 @@ test('el coste que enseña planObra es exactamente lo que cobra doAction (en tod
         assert.ok(hecho, `${a.id}/${k}/${nombre}: no se ha construido`);
         for (const r of Object.keys(RIC)) {
           const esperado = plan.coste[r] || 0;
-          const cobrado = antes[r] - G.res[r] + (r === 'madera' && k === 'cortafuegos' ? 2 : 0);
+          const cobrado = antes[r] - G.res[r] + (r === 'madera' && k === 'cortafuegos' ? 2 : 0) + (r === 'piedra' && k === 'encargo' ? ENCARGO_PIEDRA : 0);
           assert.equal(cobrado, esperado, `${a.id}/${k}/${nombre}: ${r}`);
         }
         assert.deepEqual(G.busy.filter(id => plan.equipo.some(w => w.id === id)).sort(), plan.equipo.map(w => w.id).sort());
@@ -59,7 +60,7 @@ test('el coste que enseña planObra es exactamente lo que cobra doAction (en tod
 test('el descuento del albañil: casos con la ingeniera y albañil libre', () => {
   preparar(3, 'ingeniera');
   const esperado = {dique: {piedra: 1}, muro: {piedra: 1, madera: 1}, contrafuerte: {piedra: 1, madera: 1},
-    aljibe: {piedra: 2, madera: 2}, observatorio: {madera: 3, dinero: 30}, pararrayos: {madera: 1, dinero: 15},
+    aljibe: {piedra: 1, madera: 1}, observatorio: {madera: 1, dinero: 0}, pararrayos: {madera: 1, dinero: 15},
     reparar: {madera: 2}, sacos: {dinero: 8}, cortafuegos: {}, evacuar: {comida: 1}};
   for (const [k, c] of Object.entries(esperado)) {
     G.workers.forEach(w => { w.inj = 0; });
@@ -77,7 +78,7 @@ test('con el albañil ocupado no hay descuento y al terminar el turno vuelve', (
   G.sel = 'pararrayos'; doAction(casilla('pararrayos'));  // lo usa el albañil (ahorra madera)
   const plan = planObra('aljibe');
   assert.equal(plan.albanil, null);
-  assert.equal(plan.coste.piedra, 3);
+  assert.equal(plan.coste.piedra, 2);
   G.busy = [];                                           // nuevo turno
   assert.ok(planObra('aljibe').albanil);
 });

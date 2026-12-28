@@ -23,8 +23,8 @@ export const hasType = (k) => G.tiles.some(x => x.t === k);
 export const aljibeOk = () => G.tiles.some(x => x.t === 'W' && !x.dmg);
 export const granjasOk = () => G.tiles.filter(x => x.t === 'G' && !x.dmg).length;
 export const granjasReforzadasOk = () => G.tiles.filter(x => x.t === 'G' && !x.dmg && x.reforzada).length;
-// T-19: el agricultor desconfía del parte: un nivel por debajo (puede bajar a 0).
-export const obsLevel = () => Math.max(0, Math.min(3, 1 + G.perks.radar + (obsOk() ? 1 : 0) + (G.alc === 'meteorologa' ? 1 : 0)) - (G.alc === 'agricultor' ? 1 : 0));
+// T-19: el agricultor desconfía del parte: un nivel por debajo (puede bajar a 0). v18: sólo sin observatorio sano.
+export const obsLevel = () => Math.max(0, Math.min(3, 1 + G.perks.radar + (obsOk() ? 1 : 0) + (G.alc === 'meteorologa' ? 1 : 0)) - (G.alc === 'agricultor' && !obsOk() ? 1 : 0));
 export const intensity = (idx) => INTENSIDAD(idx);
 export const healthy = (of) => G.workers.some(w => w.of === of && !w.gone && !w.inj);
 // T-19 fase 2: el jefe de la temporada (o null) y sus modificadores, sólo en el último desastre.
@@ -32,9 +32,10 @@ export const jefe = () => G && G.jefe ? (JEFES[G.town] || []).find(j => j.id ===
 // v16: el trato aceptado para el desastre actual (o null). El desastre del trato llega reforzado con las mismas
 // piezas que los jefes, así el mapa de riesgo lo cuenta igual.
 export const tratoActivo = () => G && G.trato && G.trato.idx === G.idx ? G.trato : null;
+// (v18: cada pueblo tiene los suyos para su peligro propio; los del jefe o el trato mandan sobre ellos)
 export const jefeMod = () => {
-  const j = jefe(); if (j && G.idx === G.schedule.length - 1) return j.mod;
-  const tr = tratoActivo(); return tr && tr.id !== 'puesto' ? TRATO_MOD : {};
+  const base = town().mod || {}, j = jefe(); if (j && G.idx === G.schedule.length - 1) return {...base, ...j.mod};
+  const tr = tratoActivo(); return tr && tr.id !== 'puesto' ? {...base, ...TRATO_MOD, dosCasillas: Math.max(base.dosCasillas || 0, TRATO_MOD.dosCasillas)} : base;
 };
 // v16, mejoras raras: tope de la ladera («tierra firme») e intensidad con la que llega un desastre
 // («escarmentados»: uno que ya ha golpeado llega más flojo; el jefe, no).
@@ -67,7 +68,7 @@ export function computeGeo() {
   L.forEach(i => { for (let k = 1; k <= 2; k++) { const j = i + 7 * k; if (j < N) slide.add(j); } });
   G.LADERA = L; G.NIEVE = S; G.SLIDE = [...slide];
   const first = (k) => G.tiles.findIndex(x => x.t === k);
-  G.WORK = {talar:first('B'), cantera:first('L'), granja:first('G'), recaudar:aytoIdx()};
+  G.WORK = {talar:first('B') >= 0 ? first('B') : first('Q'), cantera:first('L'), granja:first('G'), recaudar:aytoIdx()};
 }
 
 export function newWorker(of, temp, g0) {

@@ -5,7 +5,7 @@ import { ALCALDES } from '../../data/alcaldes.js';
 import { DIS } from '../../data/desastres.js';
 import { OFICIOS, JOBS } from '../../data/gente.js';
 import { BUILD, BG, ICON } from '../../data/casillas.js';
-import { TEMPORADA, VECINOS_MINIMOS, VECINOS_CASA_DANADA, VECINOS_INICIO, MURO_LADERA, ESCALONADO_LADERA, MEDALLA_PLATA, MEDALLA_ORO, MEMORIA_BONUS,
+import { TEMPORADA, VECINOS_MINIMOS, VECINOS_CASA_DANADA, VECINOS_INICIO, MURO_LADERA, ESCALONADO_LADERA, HERIDO_DINERO, TALAR_BOSQUE, ENCARGO_PIEDRA, EVAC_RAPIDA_EXTRA, REPOBLAR_BOSQUES, VOLUNTARIOS_LADERA, MEDALLA_PLATA, MEDALLA_ORO, MEMORIA_BONUS,
   AGRICULTOR_GRANJA_BONUS, GRANJA_REFORZADA_COMIDA,
   TESORERO_RECAUDAR_BONUS, TESORERO_MORAL_RECAUDAR, LADERA_TALAR, LADERA_CANTERA, LADERA_CANTERO } from '../../data/balance.js';
 import { cap, esc, ao, pl, todayKey } from '../util.js';
@@ -14,7 +14,7 @@ import { G, T, townName, ofName, aytoDown, obsOk, granjasOk, granjasReforzadasOk
 import { familias, costeRefugio, plazasUsadas, plazasRefugio, plazasUno, refugioOk, idxRefugio } from '../casas.js';
 import { aguantePararrayos, vecinosCasaDanada } from '../desastres.js';
 import { ACTIONS, costLabel, costLabelObra, planObra, construccion, nombreConstruccion } from '../acciones.js';
-import { production, puedeTrabajar, comidaReforzada } from '../turnos.js';
+import { production, puedeTrabajar, maderaTalar, comidaReforzada } from '../turnos.js';
 import { riskMap, tileRisks, tileState, riesgoLaderaParte } from '../riesgo.js';
 import { retoDelDia, desastresVistos } from '../partida.js';
 import { PROG, unlockedTown, unlockedAlc, unlockedTema, retoSinGastar } from '../progreso.js';
@@ -117,6 +117,7 @@ function comentarioParte() {
   const f = G.fc, conf = f.pFav ?? Math.max(f.pReal, 100 - f.pReal);
   if (G.sondeoHecho) return u('parte.comentario.sondeo');
   if (conf >= 100) return u('parte.comentario.jefe');
+  if (f.vuelco) return u('parte.comentario.vuelco');
   if (!obsOk() && f.lvl === 1) return u('parte.comentario.sinObs');
   if (conf < 65) return u('parte.comentario.duda');
   if (conf < 80) return u('parte.comentario.media');
@@ -135,6 +136,7 @@ function forecastBars() {
 }
 
 const LADERA_AVISO = 0.2;   // desde qué probabilidad de deslizamiento se avisa
+const MORAL_AVISO = 25;     // con esta moral o menos
 const CASAS_AVISO = 3;      // y a cuántas casas dañadas de perder
 // Cuántas casas dañadas sin evacuar bastan para quedarse por debajo del mínimo de vecinos.
 const casasHastaPerder = () => Math.floor(Math.max(0, G.res.pop - VECINOS_MINIMOS) / vecinosCasaDanada()) + 1;
@@ -143,6 +145,7 @@ function warnings() {
   // v17: por qué se pierde casi siempre, avisado antes de que pase
   const casas = casasHastaPerder();
   if (casas <= CASAS_AVISO) w.push(u(casas <= 1 ? 'warn.vecinos1' : 'warn.vecinos', {n: G.res.pop, minimo: VECINOS_MINIMOS, casas}));
+  if (G.res.moral <= MORAL_AVISO) w.push(u('warn.moral', {n: G.res.moral}));   // v18: también se pierde por aquí
   if (aytoDown()) w.push(u('warn.ayto'));
   const dm = G.tiles.filter(x => x.dmg).length;
   if (dm) w.push(u('warn.danados', {n: dm, s: pl(dm)}));
@@ -246,7 +249,7 @@ function menuHTML() {
   h += ranking();
   h += '<button class="btn ghost" data-go="aspecto">' + u('temas.boton') + '<small>' + u('temas.botonSub', {tema: t('temas.' + temaVisible() + '.nombre'), n: TEMAS.filter(m => unlockedTema(m.id)).length, total: TEMAS.length}) + '</small></button>';
   h += '<button class="btn ghost" data-go="howto">' + u(UI.howto ? 'menu.ocultarReglas' : 'menu.comoSeJuega') + '</button>';
-  if (UI.howto) h += '<div class="card"><ul class="rules">' + ['aviso','prep','ojo','impacto','casas','refugio','entre','tratos','pierdes','medallas'].map(k => '<li>' + u('reglas.' + k, {n: VECINOS_MINIMOS, inicio: VECINOS_INICIO, vecinosCasa: VECINOS_CASA_DANADA, plata: MEDALLA_PLATA.vecinos, plataMoral: MEDALLA_PLATA.moral, oro: MEDALLA_ORO.vecinos, oroMoral: MEDALLA_ORO.moral}) + '</li>').join('') + '</ul></div>';
+  if (UI.howto) h += '<div class="card"><ul class="rules">' + ['aviso','prep','ojo','impacto','casas','refugio','entre','tratos','pierdes','medallas'].map(k => '<li>' + u('reglas.' + k, {n: VECINOS_MINIMOS, inicio: VECINOS_INICIO, vecinosCasa: VECINOS_CASA_DANADA, heridoDinero: HERIDO_DINERO, plata: MEDALLA_PLATA.vecinos, plataMoral: MEDALLA_PLATA.moral, oro: MEDALLA_ORO.vecinos, oroMoral: MEDALLA_ORO.moral}) + '</li>').join('') + '</ul></div>';
   const nT = Object.keys(TOWNS).filter(unlockedTown).length, nA = ALCALDES.filter(unlockedAlc).length;
   h += '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label">' + u('menu.progreso') + '</div><div style="font-size:14px;line-height:1.5">' + u('menu.progresoDatos', {pueblos: nT, pueblosTotal: Object.keys(TOWNS).length, alcaldes: nA, alcaldesTotal: ALCALDES.length, temporadas: PROG.seasons, mejor: PROG.best || 0}) + '</div>' +
     '<label class="toggle"><input type="checkbox" data-test="1"' + (PROG.test ? ' checked' : '') + '> ' + u('menu.modoPrueba') + '</label></div>';
@@ -318,7 +321,7 @@ function recursos(proj) {
   const r = G.res, p = proj || {};
   const d = (k, bad) => { const v = p[k]; if (!v) return ''; const isBad = bad ? v > 0 : v < 0; return '<i class="' + (isBad ? 'neg' : 'pos') + '">' + (v > 0 ? '+' : '') + v + '</i>'; };
   // v17: el mínimo de vecinos, siempre a la vista; en rojo cuando ya no aguanta más que un par de casas dañadas
-  const cells = [['vecinos', (casasHastaPerder() <= CASAS_AVISO ? '<span class="neg">' + r.pop + '</span>' : r.pop) + '<i class="min">' + u('res.minimo', {n: VECINOS_MINIMOS}) + '</i>'], ['moral', r.moral + '%' + d('moral')], ['dinero', r.dinero + d('dinero')],
+  const cells = [['vecinos', (casasHastaPerder() <= CASAS_AVISO ? '<span class="neg">' + r.pop + '</span>' : r.pop) + '<i class="min">' + u('res.minimo', {n: VECINOS_MINIMOS}) + '</i>'], ['moral', (r.moral <= MORAL_AVISO ? '<span class="neg">' + r.moral + '%</span>' : r.moral + '%') + d('moral')], ['dinero', r.dinero + d('dinero')],
     ['libres', (G.phase === 'prep' ? freeWorkers().length + '/' : '') + availableWorkers().length], ['madera', r.madera + d('madera')], ['piedra', r.piedra + d('piedra')],
     ['comida', r.comida + d('comida')], ['ladera', r.riesgo + d('riesgo', true)]];
   return '<div class="resmini">' + cells.map(c => '<div><span class="k">' + f_('res.' + c[0]) + '</span><span class="v">' + c[1] + '</span></div>').join('') + '</div>';
@@ -342,7 +345,7 @@ function barraObra() {
 function descObra(k) {
   if (k === 'pararrayos' && tiene('cobre')) return t('acciones.pararrayos.descCobre');
   return t('acciones.' + k + '.desc', {rayos: aguantePararrayos(), ladera: tiene('escalonado') ? ESCALONADO_LADERA : MURO_LADERA,
-    plazas: plazasUno(), cuantos: u(tiene('segundoRefugio') ? 'formato.refugioDos' : 'formato.refugioUno'), vecinos: vecinosCasaDanada()});
+    plazas: plazasUno(), piedra: ENCARGO_PIEDRA, extra: EVAC_RAPIDA_EXTRA, cuantos: u(tiene('segundoRefugio') ? 'formato.refugioDos' : 'formato.refugioUno'), vecinos: vecinosCasaDanada()});
 }
 function obrasHTML(tira) {
   const alcColor = (ALCALDES.find(a => a.id === G.alc) || {}).color || '#7A5A9E';
@@ -364,11 +367,11 @@ function producirHTML() {
   let h = '<div class="jobs">';
   const free = freeWorkers().length;
   const gOk = granjasOk(), bGranja = gOk >= 2 ? 2 : gOk, gRef = granjasReforzadasOk();
-  const rindeTalar = 2 + (G.perks.carpinteros ? 1 : 0);
+  const rindeTalar = maderaTalar() + (G.perks.carpinteros ? 1 : 0);
   const rindeGranja = bGranja > 0 ? bGranja + (G.alc === 'agricultor' ? AGRICULTOR_GRANJA_BONUS : 0) + gRef * comidaReforzada() : 0;
   const rindeDinero = 15 + (G.alc === 'tesorero' ? TESORERO_RECAUDAR_BONUS : 0);
   const rindeMoral = G.alc === 'tesorero' ? TESORERO_MORAL_RECAUDAR : 2;
-  const yields = {talar:puedeTrabajar('talar') ? u('prep.rinde.talar', {n: rindeTalar, ladera: LADERA_TALAR}) : u('prep.rinde.sinBosques'), cantera:u('prep.rinde.cantera', {ladera: LADERA_CANTERA, cantero: LADERA_CANTERO}), granja:u('prep.rinde.granja', {n: rindeGranja, sequia: G.dryFarm && !gRef ? u('prep.rinde.sequia') : ''}), recaudar:u('prep.rinde.recaudar', {dinero: rindeDinero, moral: rindeMoral})};
+  const yields = {talar:puedeTrabajar('talar') ? u(maderaTalar() < TALAR_BOSQUE ? 'prep.rinde.lena' : 'prep.rinde.talar', {n: rindeTalar, ladera: LADERA_TALAR}) : u('prep.rinde.sinBosques'), cantera:u('prep.rinde.cantera', {ladera: LADERA_CANTERA, cantero: LADERA_CANTERO}), granja:u('prep.rinde.granja', {n: rindeGranja, sequia: G.dryFarm && !gRef ? u('prep.rinde.sequia') : ''}), recaudar:u('prep.rinde.recaudar', {dinero: rindeDinero, moral: rindeMoral})};
   JOBS.forEach(k => {
     const n = t('trabajos.' + k), who = G.alloc[k].map(id => W(id).name).join(', '), cnt = G.alloc[k].length;
     h += '<div class="job' + (cnt ? ' on' : '') + (k === 'talar' || k === 'cantera' ? ' danger' : '') + '"><div class="n">' + n + '</div><div class="y">' + yields[k] + '</div><div class="who">' + esc(who) + '</div><b class="cnt">' + cnt + '</b>'
@@ -388,9 +391,11 @@ function parteHTML() {
   h += '<div class="muted" style="font-size:12.5px;line-height:1.45">' + (seguro ? u('parte.intensidadSola', {puntos: '●'.repeat(f.I) + '○'.repeat(3 - f.I)}) : u('parte.intensidad', {puntos: '●'.repeat(f.I) + '○'.repeat(3 - f.I), precision: u('parte.precision.' + f.lvl)})) + '</div>';
   if (!seguro) h += '<div style="font-size:12.5px;line-height:1.45">' + precisionHTML() + '<br><span class="muted">' + (G.phase === 'prep' ? (G.turn < G.maxTurns && conf < 100 ? cap(u('prep.seAfina')) + '.' : '') : u('parte.seAfina')) + '</span></div>';
   if (vistos.length) h += '<div style="font-size:12.5px;line-height:1.45">' + u('parte.memoria', {lista: vistos.map(k => t('desastres.' + k + '.nombre')).join(', '), bonus: MEMORIA_BONUS}) + '</div>';
-  if (G.alc === 'meteorologa' && G.schedule[G.idx + 1]) h += '<div style="font-size:12.5px;line-height:1.45">' + u('parte.intuye', {nombre: nombreAlc(ALCALDES.find(a => a.id === 'meteorologa')), que: optName(G.schedule[G.idx + 1].types)}) + '</div>';
+  if (G.alc === 'meteorologa' && G.schedule[G.idx + 1]) h += '<div style="font-size:12.5px;line-height:1.45">' + u('parte.intuye', {nombre: nombreAlc(ALCALDES.find(a => a.id === 'meteorologa')), que: despues()}) + '</div>';
   return h + '</div>' + tratoEnParte() + warnings() + heatLegend();
 }
+// v18: las dos opciones del desastre siguiente, sin decir cuál (antes decía la real); el jefe, con su nombre
+const despues = () => { const s = G.schedule[G.idx + 1]; return s.jefe ? t('jefes.' + s.jefe + '.nombre') : [s.types, s.decoy].map(x => nombreDesastres(x).toLowerCase()).sort().join(t('ui.o')); };
 // v16: regalo inicial y tratos
 const tratoEnParte = () => { const o = tratoActivo(); return o ? '<div class="card tratocard"><div class="label">' + u('trato.enMarcha') + '</div><b>' + esc(nombreTrato(o)) + '</b><div style="font-size:13.5px;line-height:1.45">' + esc(objetivoTrato(o)) + ' ' + u('trato.ganas', {premio: t('mejoras.' + o.premio + '.nombre')}) + '</div></div>' : ''; };
 function regaloHTML() {
@@ -502,7 +507,7 @@ function resultHTML() {
     h += '<h3 style="font-size:17px">' + u('resultado.eligeMejora') + '</h3><div style="display:flex;flex-direction:column;gap:8px">';
     // T-19: las propias dicen de qué camino son (y si es la maestra, que se gana al completarlo)
     const etiqueta = (p) => p.alc ? '<div class="muted" style="font-size:11.5px;font-weight:600;color:' + p.sw + '">' + t('caminos.' + p.camino) + (p.maestra ? ' · ' + u('resultado.maestra') : '') + '</div>' : '';
-    G.result.offers.forEach(p => { h += '<button class="pick-card" data-perk="' + p.id + '"><div class="sw" style="background:' + p.sw + '"></div><div>' + etiqueta(p) + '<div class="n">' + t('mejoras.' + p.id + '.nombre') + '</div><div class="dd">' + t('mejoras.' + p.id + '.desc') + '</div></div></button>'; });
+    G.result.offers.forEach(p => { h += '<button class="pick-card" data-perk="' + p.id + '"><div class="sw" style="background:' + p.sw + '"></div><div>' + etiqueta(p) + '<div class="n">' + t('mejoras.' + p.id + '.nombre') + '</div><div class="dd">' + t('mejoras.' + p.id + '.desc', {repoblar: REPOBLAR_BOSQUES, ladera: VOLUNTARIOS_LADERA}) + '</div></div></button>'; });
     h += '</div>';
   }
   return h;

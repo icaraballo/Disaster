@@ -12,6 +12,7 @@ import { PERKS, ofertaMejoras, caminoCompleto } from '../js/mejoras.js';
 import { REFUGIO, familias, evacuarCasa } from '../js/casas.js';
 import { BUILD } from '../data/casillas.js';
 import { TEMPORADA } from '../data/balance.js';
+import { TOWNS } from '../data/pueblos.js';
 import { t } from '../js/i18n.js';
 
 cargarTextosDeDisco();
@@ -132,11 +133,12 @@ test('jefes: el último desastre es el jefe del pueblo, anunciado al 100 %, y s�
     newGame({town, alc: 'ingeniera', semilla: s});
     const j = jefe();
     assert.ok(j && JEFES[town].includes(j), `${town}: tiene jefe`);
-    assert.deepEqual(jefeMod(), {}, 'antes del último desastre no hay efectos de jefe');
+    const propio = TOWNS[town].mod || {};   // v18: cada pueblo tiene los suyos toda la temporada
+    assert.deepEqual(jefeMod(), propio, 'antes del último desastre no hay efectos de jefe');
     G.idx = TEMPORADA - 1; newForecast();
     assert.deepEqual(G.fc.real, j.types, 'el último desastre es el del jefe');
     assert.equal(G.fc.pFav, 100, 'anunciado: el parte acierta');
-    assert.deepEqual(jefeMod(), j.mod);
+    assert.deepEqual(jefeMod(), {...propio, ...j.mod});
   }
   // la tormenta del jefe alcanza más edificios que una normal
   // (en Galerna, Arrieta, con más edificios que rayos: +5)

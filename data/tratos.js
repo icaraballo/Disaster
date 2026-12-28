@@ -7,7 +7,7 @@ export const REGALOS_PRECIO = ['adelanto', 'observatorio', 'cuadrilla', 'almacen
 export const REGALO = {
   madera: 4, piedra: 3, dinero: 30, animo: 12,
   adelantoDinero: 15,                                   // una mejora de tu alcalde ya puesta
-  observatorioDinero: 15,                              // el observatorio ya hecho
+  observatorioDinero: 10, observatorioMadera: 5,       // el observatorio ya hecho, con madera dentro (v18: ahora construirlo es barato)
   cuadrillaPersonas: 2, cuadrillaComida: 10,           // dos personas más
   almacenMadera: 5, almacenPiedra: 4, almacenDinero: 25 // materiales de todo, con un turno menos al empezar
 };
@@ -35,5 +35,5 @@ export const TARDE_DESDE = 5;                          // desde el desastre 6, s
 export const CAMPANA_MATERIALES = 6;                   // madera y piedra que traen antes del jefe
 export const ESCARMIENTO = 2;                         // puntos de intensidad que pierde un desastre repetido
 export const NO_SE_RINDE_MORAL = 15;                   // seguir con el mínimo de vecinos cuesta ánimo
-export const TIERRA_FIRME_TOPE = 30;                   // la ladera nunca pasa de aquí
+export const TIERRA_FIRME_TOPE = 45;                   // la ladera nunca pasa de aquí
 export const TRUEQUE_COMIDA = 10;                      // cada tanta comida que queda tras un desastre, 1 de madera

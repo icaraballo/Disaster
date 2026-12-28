@@ -6,7 +6,7 @@ import { cargarTextosDeDisco } from './bots.mjs';
 import { TOWNS } from '../data/pueblos.js';
 import { MEMORIA_BONUS } from '../data/balance.js';
 import { G } from '../js/estado.js';
-import { newGame, newForecast, afinarPrevision, desastresVistos, tieneMemoria } from '../js/partida.js';
+import { newGame, newForecast, desastresVistos, tieneMemoria } from '../js/partida.js';
 import { doAction } from '../js/acciones.js';
 import { endTurn } from '../js/turnos.js';
 import { startImpact } from '../js/desastres.js';
@@ -58,9 +58,7 @@ test('sondeo de la meteoróloga corrige un parte equivocado y confirma el real a
   newGame({town: 'villarrio', alc: 'meteorologa', semilla: 1});
   G.phase = 'prep'; G.res.dinero = 50;
   // Forzamos un parte equivocado para comprobar que el sondeo le da la vuelta.
-  G.fc.uFallo = 0.99;
-  afinarPrevision();
-  assert.equal(G.fc.acierta, false);
+  G.fc.acierta = false; G.fc.pReal = 100 - G.fc.pFav;
   assert.ok(G.fc.pReal < 50);
   const sede = G.tiles.findIndex(x => x.t === 'A');
   G.sel = 'sondeo';

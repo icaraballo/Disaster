@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { cargarTextosDeDisco } from './bots.mjs';
 import { mulberry32, inyectarAzar } from '../js/azar.js';
 import { G, T, computeGeo, healthy, ofName } from '../js/estado.js';
+import { TALAR_BOSQUE, TALAR_QUEMADO } from '../data/balance.js';
 import { newGame } from '../js/partida.js';
 import { changeJob, production } from '../js/turnos.js';
 import { startImpact } from '../js/desastres.js';
@@ -36,9 +37,12 @@ test('DB-02: una familia que pierde su casa no entra en un refugio lleno', () =>
   assert.ok(plazasUsadas() <= plazasRefugio(), `refugio ${plazasUsadas()} de ${plazasRefugio()}`);
 });
 
-test('DB-03: sin bosques en pie no se puede talar ni sale madera', () => {
+test('DB-03: sin bosques no se puede talar ni sale madera; de los quemados, algo de leña (v18)', () => {
   nueva();
   G.tiles.forEach(x => { if (x.t === 'B') x.t = 'Q'; });
+  changeJob('talar', 1); assert.equal(G.alloc.talar.length, 1);
+  G.alloc.talar = [G.workers.find(w => w.of === 'peon').id]; assert.equal(production().madera, TALAR_QUEMADO); assert.ok(TALAR_QUEMADO < TALAR_BOSQUE);
+  G.alloc.talar = []; G.tiles.forEach(x => { if (x.t === 'Q') x.t = 'X'; });
   changeJob('talar', 1);
   assert.equal(G.alloc.talar.length, 0);
   G.alloc.talar.push(G.workers[0].id);                       // aunque alguien estuviera ya talando

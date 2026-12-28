@@ -32,7 +32,7 @@ const DAR = {
   animo: () => { G.res.moral = clamp(G.res.moral + REGALO.animo, 0, 100); },
   adelanto: (r) => { G.res.dinero -= REGALO.adelantoDinero; PERKS.find(p => p.id === r.mejora).apply(); G.chosen.push(t('mejoras.' + r.mejora + '.nombre')); },
   observatorio: () => {
-    G.res.dinero -= REGALO.observatorioDinero;
+    G.res.dinero -= REGALO.observatorioDinero; G.res.madera += REGALO.observatorioMadera;
     // en un prado seguro: lejos del agua, de la ladera y de los aludes
     const prados = G.tiles.map((x, i) => x.t === 'P' ? i : -1).filter(i => i >= 0);
     const agua = (i) => [i - 7, i + 7, i % 7 ? i - 1 : -1, i % 7 < 6 ? i + 1 : -1].some(j => G.tiles[j] && ['R', 'M'].includes(G.tiles[j].t));

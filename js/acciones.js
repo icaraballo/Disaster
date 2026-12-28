@@ -4,10 +4,11 @@ import { OFICIOS } from '../data/gente.js';
 import { INGENIERA_REPARAR_EXTRA, INGENIERA_RUINAS_EXTRA, CONTRAFUERTE_COSTE,
   ENFERMERA_MURO_EXTRA, ENFERMERA_RAYO_EXTRA, ENFERMERA_REFUGIO_COSTE, EVAC_RAPIDA_DINERO,
   GRANJA_REFORZADA_COSTE, METEOROLOGA_OBRA_EXTRA, SONDEO_DINERO, SONDEO_DINERO_OBS,
-  TESORERO_SACOS_DINERO, TESORERO_RAYO_DINERO, SUBCONTRATA_COSTE, PLAN_DESDE, MURO_LADERA, ESCALONADO_LADERA, VIVIENDAS_VECINOS, FONDO_GRATIS, HORMIGON_PIEDRA, TEMPORADA, PAN_COMIDA, CONSTRUCTORA_DESCUENTO, CAMPO_COSTE } from '../data/balance.js';
+  TESORERO_SACOS_DINERO, TESORERO_RAYO_DINERO, SUBCONTRATA_COSTE, PLAN_DESDE, MURO_LADERA, ESCALONADO_LADERA, VIVIENDAS_VECINOS, FONDO_GRATIS, HORMIGON_PIEDRA, TEMPORADA, PAN_COMIDA, CONSTRUCTORA_DESCUENTO, CAMPO_COSTE,
+  OBSERVATORIO_COSTE, ALJIBE_COSTE, ENCARGO_PIEDRA, ENCARGO_DINERO, ENCARGO_SUBE, EVAC_RAPIDA_EXTRA } from '../data/balance.js';
 import { clamp, nb4 } from './util.js';
 import { G, T, hasType, obsOk, freeWorkers, tiene, topeLadera, tratoActivo } from './estado.js';
-import { RUINAS, SOLAR, REFUGIO, familias, repararRuinas, reconstruir, terraplen, plazasLibres, costeEntradaRefugio, evacuarCasa, volverACasa } from './casas.js';
+import { RUINAS, SOLAR, REFUGIO, familias, repararRuinas, reconstruir, terraplen, plazasLibres, refugioOk, costeEntradaRefugio, evacuarCasa, volverACasa } from './casas.js';
 import { permutarDesastre } from './partida.js';
 import { t } from './i18n.js';
 
@@ -80,16 +81,20 @@ export const ACTIONS = {
     apply:(x, i)=>terraplen(i)},
   terraplenSolar:{cuad:2, cost:()=>({piedra:2, madera:2}), valid:(x, i)=>x.t===SOLAR && junto_agua(i), casa:true,
     apply:(x, i)=>terraplen(i)},
-  observatorio:{cuad:2, cost:()=>({madera:4, dinero:30}), valid:(x)=>x.t==='P' && !hasType('O'),
+  observatorio:{cuad:1, cost:()=>({...OBSERVATORIO_COSTE}), valid:(x)=>x.t==='P' && !hasType('O'),
     apply:(x)=>{ x.t='O'; }},
-  aljibe:{cuad:2, cost:()=>({piedra:3, madera:2}), valid:(x)=>x.t==='P' && !hasType('W'),
+  aljibe:{cuad:1, cost:()=>({...ALJIBE_COSTE}), valid:(x)=>x.t==='P' && !hasType('W'),
     apply:(x)=>{ x.t='W'; }},
+  // v18: encargar piedra a la comarca con el dinero que sobra. Cada encargo de la misma preparación cuesta más.
+  encargo:{cuad:0, cost:()=>({dinero: Math.round((ENCARGO_DINERO + ENCARGO_SUBE * (G.encargos || 0)) * (tiene('mercadoFijo') ? 0.5 : 1))}), valid:(x)=>x.t==='A' && !x.dmg,
+    apply:()=>{ G.encargos = (G.encargos || 0) + 1; G.res.piedra += ENCARGO_PIEDRA; }},
   // Acciones y obras exclusivas de cada alcalde:
   // T-19: con el taller no lleva madera; con el contrafuerte doble aguanta 2 golpes (x.contra = golpes que le quedan).
   contrafuerte:{cuad:1, alc:'ingeniera', cost:()=>({piedra: piedraContrafuerte(), madera: tiene('taller') ? 0 : CONTRAFUERTE_COSTE.madera}), valid:(x)=>G.alc==='ingeniera' && BUILD.has(x.t) && !x.contra,
     apply:(x)=>{ x.contra = tiene('contrafuerteDoble') ? 2 : 1; }},
   evacuacionRapida:{cuad:0, alc:'enfermera', casa:true, cost:(x)=>({comida: x ? costeEntradaRefugio(x) : minCosteEvacuar(), dinero: EVAC_RAPIDA_DINERO}),
-    valid:(x)=>G.alc==='enfermera' && x.t==='C' && familias(x) > 0 && !x.evac && plazasLibres() >= familias(x),
+    // (v18: caben EVAC_RAPIDA_EXTRA familias más de las plazas, en camas de campaña)
+    valid:(x)=>G.alc==='enfermera' && x.t==='C' && familias(x) > 0 && !x.evac && refugioOk() && plazasLibres() + EVAC_RAPIDA_EXTRA >= familias(x),
     apply:(x, i)=>{ evacuarCasa(i); G.workers.forEach(w => { if (w.home === i && !w.gone) w.inj = 0; }); }},
   // (T-19: con las raíces profundas no lleva piedra)
   // (T-19: con nuevos campos no lleva piedra)
@@ -100,11 +105,12 @@ export const ACTIONS = {
     apply:(x)=>{ x.t='G'; x.dmg=false; x.reforzada=false; }},
   // (T-19: con la red de estaciones, el sondeo no cuesta dinero)
   sondeo:{cuad:0, alc:'meteorologa', cost:()=>({dinero: tiene('redEstaciones') ? 0 : (obsOk() ? SONDEO_DINERO_OBS : SONDEO_DINERO)}),
-    valid:(x)=>G.alc==='meteorologa' && (x.t==='O' || x.t==='A') && !G.sondeoHecho && !!G.fc && (G.fc.pFav ?? G.fc.pReal) < 100,
+    valid:(x)=>G.alc==='meteorologa' && (x.t==='O' || x.t==='A') && !G.sondeoHecho && !!G.fc,   // (v18: también con el jefe, que ya es seguro: por el descuento)
     apply:()=>{
       G.sondeoHecho = true;
-      // T-19: obra urgente (las obras de este turno, a mitad de coste)
-      if (tiene('obraUrgente')) G.obraUrgente = true;
+      // v18: saber lo que viene sirve para prepararlo: las obras de este turno, a mitad de coste (con la
+      // mejora Obra urgente, las de toda la preparación)
+      G.obraUrgente = true;
       G.fc.pFav = 100; G.fc.acierta = true; G.fc.pReal = 100;
       if (G.fc.hist.length) G.fc.hist[G.fc.hist.length - 1] = 100;
       if (G.fc.histFav && G.fc.histFav.length) G.fc.histFav[G.fc.histFav.length - 1] = 100;
@@ -138,6 +144,7 @@ export function costLabel(a, x) {
   return parts.length ? parts.join(' · ') : t('ui.gratis');
 }
 
+const SIN_REBAJA = ['sondeo', 'encargo'];   // no son obras: nunca van a mitad de precio
 const rankBuild = (w) => w.of === 'albanil' ? 0 : (['peon','bombero','medico'].includes(w.of) ? 1 : 2);
 const rankSinAhorro = (w) => ['peon','bombero','medico'].includes(w.of) ? 0 : (w.of === 'albanil' ? 2 : 1);
 const rankSondeo =(w) => ['peon','bombero','medico'].includes(w.of) ? 0 : (w.of === 'albanil' ? 2 : 1);
@@ -158,8 +165,8 @@ export function planObra(clave, i) {
   const coste = {...a.cost(i != null ? T(i) : null, i)};
   // T-19: obra urgente (tras el sondeo, ese turno) y plan de emergencia (del turno 3 en adelante, así cada
   // turno de más vale más): las obras cuestan la mitad de materiales y dinero.
-  const mitad = (G.obraUrgente && clave !== 'sondeo') || (tiene('planEmergencia') && G.turn >= PLAN_DESDE)
-    || (tiene('campana') && G.idx === TEMPORADA - 1);   // v16: la campana vieja, antes del jefe
+  const mitad = !SIN_REBAJA.includes(clave) && (G.obraUrgente || (tiene('planEmergencia') && G.turn >= PLAN_DESDE)
+    || (tiene('campana') && G.idx === TEMPORADA - 1));   // v16: la campana vieja, antes del jefe
   if (mitad) for (const k in coste) coste[k] = Math.floor(coste[k] / 2);
   const mats = ['piedra','madera'].filter(k => (coste[k] || 0) > 0).sort((p, q) => coste[q] - coste[p]);
   const ahorra = mats.length > 0 && mats.reduce((s, k) => s + coste[k], 0) >= 2;

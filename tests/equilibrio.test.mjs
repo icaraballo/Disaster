@@ -12,6 +12,9 @@
 // dificultad siga el orden de desbloqueo en la media de los cinco alcaldes.
 // v16 (22-12): el regalo inicial y los tratos suben la media del listo unos 4 puntos (62 · 55 · 52 · 48 %), sin
 // tocar el peligro; se deja así hasta que Iñigo lo juegue. Villarrío, el primer pueblo, sube su objetivo.
+// v18 (28-12): con los puntos 4 a 8 de la auditoría, el peligro de cada pueblo se reajusta para quedarse donde
+// estaba (64 · 57 · 55 · 50 % de media). Quien se despista gana más que antes porque construye el observatorio, que
+// ahora sólo cuesta 2 de madera (DS-DESIGN §6.17).
 // Uso: npm test   (o node --test tests/equilibrio.test.mjs)
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,9 +32,9 @@ const medir = (nombre, bot, town, alc = 'ingeniera') => {
 
 // T-12 §B.8: dificultad progresiva en el orden de desbloqueo (% de temporadas ganadas).
 const OBJETIVO = {
-  villarrio: {listo: [58, 75], medio: [10, 25], ingenuo: [0, 5]},
-  arrieta:   {listo: [42, 57], medio: [0, 15],  ingenuo: [0, 0]},
-  altuzarra: {listo: [45, 60], medio: [0, 10],  ingenuo: [0, 0]},
+  villarrio: {listo: [58, 75], medio: [20, 35], ingenuo: [0, 5]},
+  arrieta:   {listo: [52, 67], medio: [10, 25], ingenuo: [0, 0]},
+  altuzarra: {listo: [45, 60], medio: [10, 25], ingenuo: [0, 0]},
   errekalde: {listo: [40, 55], medio: [15, 30], ingenuo: [0, 0]}
 };
 const BOTS = {listo, medio, ingenuo};

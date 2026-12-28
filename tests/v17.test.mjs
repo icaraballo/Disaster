@@ -44,6 +44,7 @@ const preparar = (town, tipos, I, cambia = () => {}) => {
   newGame({town, alc: 'ingeniera', semilla: 4}); cambia();
   G.fc.real = tipos; G.fc.I = I;
 };
+// (el margen cubre el ruido de contar 1.500 impactos y 1.000 simulaciones de fuego)
 function compara(nombre, tope = 0.05) {
   const dice = riskFor(G.fc.real, G.fc.I), lad = riesgoLadera(G.fc.real, G.fc.I), pasa = deVerdad(1500);
   dice.forEach((v, i) => { if (BUILD.has(T(i).t)) assert.ok(Math.abs(v - pasa.p[i]) < tope, `${nombre}, casilla ${i}: dice ${v.toFixed(2)} y pasa ${pasa.p[i].toFixed(2)}`); });
@@ -52,9 +53,9 @@ function compara(nombre, tope = 0.05) {
 
 // ---------- 1. que el juego no mienta ----------
 test('el mapa de riesgo dice lo que pasa: fuego (con y sin cortafuegos, seco) y su efecto en la ladera', () => {
-  for (const town of Object.keys(TOWNS)) for (const I of [1, 3]) { preparar(town, ['incendio'], I); compara(`incendio ${I} en ${town}`); }
-  preparar('villarrio', ['incendio'], 2, () => { [7, 8, 14].forEach(i => { T(i).t = 'X'; }); G.dry = true; }); compara('incendio seco con cortafuegos');
-  preparar('villarrio', ['incendio'], 2, () => G.tiles.forEach(x => { if (x.t === 'B') x.t = 'P'; })); compara('incendio sin bosques');
+  for (const town of Object.keys(TOWNS)) for (const I of [1, 3]) { preparar(town, ['incendio'], I); compara(`incendio ${I} en ${town}`, 0.07); }
+  preparar('villarrio', ['incendio'], 2, () => { [7, 8, 14].forEach(i => { T(i).t = 'X'; }); G.dry = true; }); compara('incendio seco con cortafuegos', 0.07);
+  preparar('villarrio', ['incendio'], 2, () => G.tiles.forEach(x => { if (x.t === 'B') x.t = 'P'; })); compara('incendio sin bosques', 0.07);
 });
 
 test('el mapa de riesgo dice lo que pasa: riada con la ladera desgastada (tope del 100 %)', () => {

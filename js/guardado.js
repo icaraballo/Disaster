@@ -54,10 +54,12 @@ export function migrarGuardado(sobre) {
   g.schedule.forEach(s => {
     if (s.uFallo === undefined) s.uFallo = 0;
     if (!Array.isArray(s.uTexto)) s.uTexto = [0, 0];
+    if (!Array.isArray(s.uVuelco)) s.uVuelco = [0, 0, 0, 0, 0, 0];   // v18: en las partidas de antes, el parte ya no cambia de favorito
   });
   if (g.fc) {
     if (g.fc.uFallo === undefined) g.fc.uFallo = 0;
     if (!Array.isArray(g.fc.uTexto)) g.fc.uTexto = [0, 0];
+    if (!Array.isArray(g.fc.uVuelco)) g.fc.uVuelco = [0, 0, 0, 0, 0, 0];
     if (g.fc.pFav === undefined) g.fc.pFav = Math.max(g.fc.pReal || 50, 100 - (g.fc.pReal || 50));
     if (g.fc.acierta === undefined) g.fc.acierta = (g.fc.pReal ?? 50) >= 50;
     if (!Array.isArray(g.fc.histFav)) g.fc.histFav = (g.fc.hist || []).map(p => Math.max(p, 100 - p));

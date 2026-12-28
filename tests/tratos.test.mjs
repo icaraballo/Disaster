@@ -15,7 +15,7 @@ import { existe } from '../js/i18n.js';
 import { TOWNS } from '../data/pueblos.js';
 import { ALCALDES } from '../data/alcaldes.js';
 import { TEMPORADA, VECINOS_MINIMOS } from '../data/balance.js';
-import { REGALOS, REGALOS_PRECIO, REGALO, TRATOS, RARAS, RARAS_TARDE, TARDE_DESDE, DANAN, TRATO_MOD } from '../data/tratos.js';
+import { REGALOS, REGALOS_PRECIO, REGALO, TRATOS, RARAS, RARAS_TARDE, TARDE_DESDE, DANAN, TRATO_MOD, TIERRA_FIRME_TOPE } from '../data/tratos.js';
 
 cargarTextosDeDisco();
 const casas = () => G.tiles.map((x, i) => x.t === 'C' ? i : -1).filter(i => i >= 0);
@@ -83,7 +83,7 @@ test('trato: rechazarlo no cambia nada; aceptarlo refuerza ese desastre (tambié
     G.idx++; assert.equal(tratoActivo(), null); assert.deepEqual(G.idx === TEMPORADA - 1 ? {} : jefeMod(), {});
   }
   assert.ok(visto);
-  newGame({town: 'altuzarra', alc: 'ingeniera', semilla: 1}); G.idx = 2;
+  newGame({town: 'errekalde', alc: 'ingeniera', semilla: 1}); G.idx = 2;
   const sin = riskFor(['tormenta'], 1).reduce((a, b) => a + b, 0); conTrato('rasguno');
   assert.ok(riskFor(['tormenta'], 1).reduce((a, b) => a + b, 0) > sin, 'más rayos en el mapa de riesgo');
 });
@@ -91,7 +91,7 @@ test('trato: rechazarlo no cambia nada; aceptarlo refuerza ese desastre (tambié
 test('trato «con lo puesto»: un turno menos y sin refuerzo; con un trato en marcha no hay ventana de calma', () => {
   newGame({town: 'villarrio', alc: 'meteorologa', semilla: 3}); G.idx = 2; newForecast(); const turnos = G.maxTurns;
   conTrato('puesto'); newForecast();
-  assert.equal(G.maxTurns, turnos - 1); assert.deepEqual(jefeMod(), {});
+  assert.equal(G.maxTurns, turnos - 1); assert.deepEqual(jefeMod(), TOWNS.villarrio.mod);
   G.perks.ventanaCalma = true; const a = aytoIdx();
   assert.ok(!ACTIONS.ventanaCalma.valid(T(a), a)); G.trato = null; assert.ok(ACTIONS.ventanaCalma.valid(T(a), a));
 });
@@ -121,7 +121,7 @@ test('mejoras raras: hacen lo que dicen', () => {
   G.tiles.forEach(x => { if (x.t === 'C') x.rayo = true; }); const n = G.tiles.filter(x => x.rayo).length;
   RESOLVE.tormenta(3, [], {dmg: 0}); assert.equal(G.tiles.filter(x => x.rayo).length, n, 'ninguno se quema');
 
-  nueva(); G.perks.tierraFirme = true; assert.equal(topeLadera(), 30);
+  nueva(); G.perks.tierraFirme = true; assert.equal(topeLadera(), TIERRA_FIRME_TOPE);
 
   nueva(); G.perks.escarmentados = true; assert.equal(intensidadDe('alud', 3), 3);
   G.stats.hist.push({types: ['alud']}); assert.equal(intensidadDe('alud', 3), 1); assert.equal(intensidadDe('riada', 3), 3);

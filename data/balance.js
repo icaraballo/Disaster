@@ -47,7 +47,7 @@ export const desanimados = (moral) => DESANIMO.find(d => moral >= d.desde).n;
 export const INTENSIDAD = (idx) => idx < 2 ? 1 : (idx < 5 ? 2 : 3);
 // Desastres dobles: probabilidad desde el desastre COMBO_DESDE (índice) y en el último.
 export const COMBO_DESDE = 4;
-export const COMBO_P = 0.4;
+export const COMBO_P = 0.6;   // v18: antes 0,4 (la dificultad, en la segunda mitad)
 export const COMBO_P_ULTIMO = 1;
 export const SEMILLA_RETO = 'villarrio-'; // prefijo de la semilla del reto diario (no cambiarlo: cambiaría los retos)
 
@@ -55,17 +55,40 @@ export const SEMILLA_RETO = 'villarrio-'; // prefijo de la semilla del reto diar
 export const riadaP = (I, riadaMult, bomba, pg = 1) => (0.12 + 0.1*I) * riadaMult * pg - (bomba ? 0.08 : 0);
 export const temporalP = (I, bomba, pg = 1) => (0.15 + 0.12*I) * pg - (bomba ? 0.05 : 0);
 export const aludP = (I, riesgo, pg = 1) => clamp((0.12*I + riesgo/250) * pg, 0, 0.8);
-export const deslizamientoP = (riesgo, mult, I, pg = 1) => (riesgo/100) * mult * (0.6 + 0.2*I) * pg;
+// v18: antes 0,6 + 0,2·I y dos casillas desde la intensidad 2: la ladera era lo que más dañaba en casi todos los pueblos.
+export const DESLIZ_BASE = 0.42, DESLIZ_I = 0.14;
+export const deslizamientoP = (riesgo, mult, I, pg = 1) => (riesgo/100) * mult * (DESLIZ_BASE + DESLIZ_I*I) * pg;
 // T-21 (v12): 2 + I + redondeo(pg − 1), 6-9 rayos; antes 3 + I + redondeo(3·(pg − 1)), 12-17, que
 // alcanzaban casi todo el pueblo y hacían de la primera tormenta una lotería.
-export const rayosTormenta = (I, pg = 1) => 2 + I + Math.round(pg - 1); // edificios que alcanza una tormenta
+// (v18: con tope, para que subir el peligro de un pueblo no pase de los 9 rayos decididos en la v12)
+export const rayosTormenta = (I, pg = 1) => 2 + I + Math.min(4, Math.round(pg - 1)); // edificios que alcanza una tormenta
 export const PARARRAYOS_AGUANTA = 3;     // rayos que para un pararrayos antes de quemarse (T-21: se gasta)
 // Lo que sube el riesgo de la ladera cada persona y turno (T-21: antes 4, 6 y 3).
 export const LADERA_TALAR = 6;
 export const LADERA_CANTERA = 9;
 export const LADERA_CANTERO = 5;
-export const focosIncendio = (I, pg = 1) => I + Math.round(2 * (pg - 1));     // focos de un incendio
-export const deslizamientoCasillas = (I) => I >= 2 ? 2 : 1;
+// Focos de un incendio. v18: crecen con la intensidad (antes I + 2·(pg − 1), casi iguales en el primero que en el
+// último) y el peligro del pueblo los sube hasta un tope.
+export const FOCOS_TOPE = 18, FOCOS_I = 0.42;
+export const focosIncendio = (I, pg = 1) => Math.round(Math.min(FOCOS_TOPE, 1 + 2 * (pg - 1)) * FOCOS_I * I);
+export const deslizamientoCasillas = () => 1;
+
+// v18: talar sin bosques en pie. De los quemados aún se saca algo de leña (antes, sin bosques no había madera en
+// el resto de la temporada, y por eso Repoblación valía más que las maestras).
+export const TALAR_BOSQUE = 2, TALAR_QUEMADO = 1;
+export const REPOBLAR_BOSQUES = 2;               // bosques quemados que devuelve la Repoblación
+// v18: los heridos cuentan: curarlos cuesta dinero y, si no llega, moral.
+export const HERIDO_DINERO = 2, HERIDO_MORAL = 1;
+// v18: lo que pesan los tres que no dañan edificios (antes 3, 4 y 3 de moral, y la ola 1 herido por intensidad)
+export const MORAL_SEQUIA = 4, MORAL_OLA = 5, MORAL_PLAGA = 4, OLA_HERIDOS = 2;
+// v18: encargar piedra con el dinero que sobra; cada encargo de la misma preparación cuesta más.
+export const ENCARGO_PIEDRA = 2, ENCARGO_DINERO = 24, ENCARGO_SUBE = 12;
+export const OBSERVATORIO_COSTE = {madera: 2};
+export const FOCOS_PRADO = 0.5;                  // parte de los focos que prende en prados cuando faltan bosques
+export const ALJIBE_COSTE = {piedra: 2, madera: 1};
+export const EVAC_RAPIDA_EXTRA = 2;              // familias que caben de más en el refugio con la evacuación rápida
+export const SILOS_COMIDA = 10, SILOS_CADA = 2, SILOS_TOPE = 10;   // +1 de dinero por cada 2 de comida guardada
+export const VOLUNTARIOS_LADERA = 10;            // desgaste que quitan los voluntarios del monte
 
 // Alcaldes con identidad propia (pasiva + acción exclusiva + defecto direccional).
 export const INGENIERA_PIEDRA_INI = 2;
@@ -137,6 +160,6 @@ export const CUIDADOS_CASAS = 2;                // casas recién dañadas que at
 export const PRESA_FACTOR = 0.25;               // riadas y temporales inundan la cuarta parte
 export const BLINDAJE_CASAS = 1;                // contrafuertes gratis por preparación
 export const ABUNDANCIA_VECINOS = 2;            // por granja reforzada sana tras cada desastre
-export const PAZ_SOCIAL_MORAL = 8;              // tras cada desastre
+export const PAZ_SOCIAL_MORAL = 4;              // tras cada desastre
 export const FONDO_GRATIS = 2;                  // subcontratas gratis por preparación
 export const COMUNAL_PLAZAS = 3;                // plazas de más del refugio comunal

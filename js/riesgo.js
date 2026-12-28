@@ -2,11 +2,11 @@
 // cada casilla (qué le puede pasar, en qué estado está). Sin pantalla.
 // Usa los mismos números que los desastres (data/balance.js).
 import { BUILD, N } from '../data/casillas.js';
-import { DIQUE_ARRASTRE, DIQUE_BARATO_CEDE, TERRAPLEN_ARRASTRE, PASA_AGUA, FAMILIAS_POR_CASA, BOMBAS_SALVAN, riadaP, temporalP, aludP, deslizamientoCasillas, rayosTormenta } from '../data/balance.js';
+import { DIQUE_ARRASTRE, DIQUE_BARATO_CEDE, TERRAPLEN_ARRASTRE, PASA_AGUA, FAMILIAS_POR_CASA, BOMBAS_SALVAN, riadaP, temporalP, deslizamientoCasillas, rayosTormenta } from '../data/balance.js';
 import { clamp, nb4, cheb, pl } from './util.js';
-import { G, T, town, peligro, tiene, blancosTormenta, jefeMod, golpesContra, intensidadDe, tratoActivo, topeLadera } from './estado.js';
-import { detras, aguantePararrayos, presa, presaSujeta, origenFuego, nFocos, modFuego, mapaArder, propagarFuego, LADERA_POR_BOSQUE,
-  probLadera, vecinosCasaDanada, moralCasaDanada } from './desastres.js';
+import { G, T, town, peligro, tiene, blancosTormenta, jefeMod, golpesContra, intensidadDe, tratoActivo, topeLadera, aljibeOk, obsOk } from './estado.js';
+import { detras, aguantePararrayos, presa, presaSujeta, elegirFocos, nFocos, modFuego, mapaArder, propagarFuego, LADERA_POR_BOSQUE,
+  probLadera, probAlud, vecinosCasaDanada, moralCasaDanada } from './desastres.js';
 import { mulberry32 } from './azar.js';
 import { RUINAS, SOLAR, TERRAPLEN, REFUGIO, familias, elegirAcogida, nombreCasa, plazasUsadas, plazasRefugio, costeRefugio } from './casas.js';
 import { t } from './i18n.js';
@@ -21,14 +21,14 @@ let tiradas = null;
 const cacheFuego = new Map();
 // {p: probabilidad de arder de cada casilla, bosques: cuántos se queman en cada simulación}
 export function simularFuego(I, seco) {
-  const origen = origenFuego(), focos = nFocos(I), arder = mapaArder(modFuego(seco));
-  const clave = arder.join() + '|' + origen.join() + '|' + focos;
+  const arder = mapaArder(modFuego(seco));
+  const clave = arder.join() + '|' + G.tiles.map(x => x.t === 'B' ? 'B' : (x.t === 'P' ? 'P' : '')).join() + '|' + nFocos(I);
   const ya = cacheFuego.get(clave); if (ya) return ya;
   if (!tiradas) { const f = mulberry32(20261228); tiradas = Float64Array.from({length: SIMS * N * 5}, () => f()); }
   const p = new Array(N).fill(0), bosques = [];
   for (let s = 0; s < SIMS; s++) {
     const b0 = s * N * 5;
-    const starts = origen.slice().sort((a, b) => tiradas[b0 + a * 5 + 4] - tiradas[b0 + b * 5 + 4]).slice(0, focos);
+    const starts = elegirFocos(I, (l) => l.sort((a, b) => tiradas[b0 + a * 5 + 4] - tiradas[b0 + b * 5 + 4]));
     let n = 0;
     propagarFuego(starts, arder, (c, k) => tiradas[b0 + c * 5 + k]).burned.forEach(i => { p[i]++; if (T(i).t === 'B') n++; });
     bosques.push(n);
@@ -41,7 +41,7 @@ export function simularFuego(I, seco) {
 
 // ---------- la ladera ----------
 const hayBajoLadera = () => G.SLIDE.some(i => BUILD.has(T(i).t));   // como en startImpact: ruinas y solares no cuentan
-const secoCon = (types) => !!G.dry || types.includes('sequia') || types.includes('ola');
+const secoCon = (types) => !!G.dry || (types.includes('sequia') && !aljibeOk()) || types.includes('ola');
 // Probabilidad de que haya un deslizamiento si llegan estos desastres. Con incendio cuenta los bosques que se
 // quemarán, que desgastan la ladera antes de que pueda caer. 0 si no hay nada debajo o la sujeta la gran presa.
 export function riesgoLadera(types, fuerza) {
@@ -88,7 +88,7 @@ export function riskFor(types, fuerza) {
         if (tt === TERRAPLEN) { if (river) carry += p0 * TERRAPLEN_ARRASTRE; return; }
         moja(n, pt);
         // (jefe «la riada del siglo»: el agua llega una casilla más lejos)
-        if (m.dosCasillas) { const j = detras(s, n); if (j != null && T(j).t !== TERRAPLEN && !T(j).sacos) moja(j, pt * m.dosCasillas); }
+        if (m.dosCasillas && !T(n).sacos) { const j = detras(s, n); if (j != null && T(j).t !== TERRAPLEN && !T(j).sacos) moja(j, pt * m.dosCasillas); }
         let de = s, cur = n, p = pt;
         while ((T(cur).t === RUINAS || T(cur).t === SOLAR) && !T(cur).sacos) {
           const j = detras(de, cur);
@@ -136,7 +136,7 @@ export function riskFor(types, fuerza) {
       });
     }
     if (k === 'alud') {
-      const pT = m.aludTodas ? 1 : aludP(I, G.res.riesgo, peligro()), cols = {};
+      const pT = probAlud(I), cols = {};
       G.NIEVE.forEach(i => { const c = i % 7; if (cols[c] === undefined || i < cols[c]) cols[c] = i; });
       // (con el gran alud, cada muro deja pasar el alud con probabilidad muroCede)
       const pasa = m.muroCede || 0;
@@ -188,6 +188,9 @@ export function riskMap() {
   return a.map((v, i) => v * p + b[i] * (1 - p));
 }
 
+// ¿Hay agua (río o mar) justo al otro lado de la vecina k de la casilla i?
+const n2 = (i, k, agua) => nb4(k).some(j => j !== i && j - k === k - i && T(j).t === agua && detras(j, k) === i);
+
 // Qué le puede pasar a la casilla i: lista de [gravedad, texto].
 export function tileRisks(i) {
   const x = T(i), n = nb4(i), out = [];
@@ -203,7 +206,7 @@ export function tileRisks(i) {
       .map(k => t('desastres.' + k + '.nombre').toLowerCase() + ' ' + Math.round(riesgoLadera([k], I) * 100) + '%');
     out.push(hayBajoLadera() ? ['bad', t('riesgos.L3', {lista: lista.join(', ')})] : ['info', t('riesgos.L4')], ['info', t('riesgos.L2')]);
   }
-  if (x.t === 'S') out.push(['bad', t('riesgos.S1')], ['info', t(x.muro ? 'riesgos.S2muro' : 'riesgos.S2')]);
+  if (x.t === 'S') out.push(['bad', t('riesgos.S1')], ['info', t(x.muro ? 'riesgos.S2muro' : 'riesgos.S2')], ...(jefeMod().muroCede ? [['warn', t('riesgos.muroCede', {n: Math.round(10 * (1 - jefeMod().muroCede))})]] : []));
   if (x.t === 'R') {
     const pos = town().river.indexOf(i);
     out.push(['warn', t('riesgos.R')]);
@@ -214,6 +217,8 @@ export function tileRisks(i) {
     if (x.contra) out.push(['good', t('riesgos.contrafuerte', {n: golpesContra(x), s: pl(golpesContra(x))})]);
     if (nearRiver) out.push(['bad', t('riesgos.cercaRio')]);
     if (nearSea) out.push(['bad', t('riesgos.cercaMar')]);
+    // v18: segunda fila, donde el agua llega a veces (Villarrío, Arrieta y algunos jefes)
+    if (!nearRiver && !nearSea && jefeMod().dosCasillas && n.some(k => ['R', 'M'].some(a => n2(i, k, a)))) out.push(['warn', t('riesgos.segundaFila')]);
     if (nearFire) out.push(['warn', t('riesgos.cercaFuego')]);
     if (G.SLIDE.includes(i)) out.push(['bad', t('riesgos.bajoLadera')]);
     if (G.NIEVE.length) { const c = i % 7; if (G.NIEVE.some(s => s % 7 === c && s < i)) out.push(['warn', t('riesgos.cercaAlud')]); }
@@ -265,7 +270,10 @@ export function tileState(i) {
   for (const k in G.WORK) if (G.WORK[k] === i && G.alloc[k].length) s.push({text: t('estado.trabajando', {n: G.alloc[k].length})});
   if (x.t === 'C') { const f = familias(x); s.push(f ? {text: t('estado.familias', {n: f, s: f > 1 ? 's' : ''}), bad: f >= FAMILIAS_POR_CASA} : {text: t('estado.vacia')}); }
   if (x.t === RUINAS) s.push(x.acogidaEn != null ? {text: t('estado.acogidaEn', {lugar: nombreCasa(x.acogidaEn)})} : {text: t('estado.familiaIda'), bad: true});
-  if (x.t === 'C' && familias(x) > 0 && !x.evac) s.push({text: t('estado.siSeDana', {n: vecinosCasaDanada(), s: pl(vecinosCasaDanada())})});   // v17
+  if (x.t === 'C' && familias(x) > 0 && !x.evac) {   // v17; v18: con radar o con observatorio, el pueblo puede estar avisado
+    const n = vecinosCasaDanada(G.perks.radar > 0);
+    s.push({text: obsOk() && !G.perks.radar && n > 1 ? t('estado.siSeDanaAviso', {n, m: n - 1}) : t('estado.siSeDana', {n, s: pl(n)})});
+  }
   const who = G.workers.filter(w => w.home === i && !w.gone).map(w => w.name);
   if (who.length) s.push({text: t('estado.viven', {nombres: who.join(', ')})});
   return s;

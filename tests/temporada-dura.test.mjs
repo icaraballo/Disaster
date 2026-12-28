@@ -238,6 +238,7 @@ test('agua: las ruinas y el solar la pasan a la casilla de detrás, también en 
 });
 
 test('agua: el terraplén la frena y empuja el 30 % río abajo (en el mar, nada)', () => {
+  const mod = TOWNS.villarrio.mod; TOWNS.villarrio.mod = {};   // sin la segunda fila de Villarrío (v18), que llega por otro lado
   nueva({ri: 0}); T(25).t = TERRAPLEN;
   const ev = []; RESOLVE.riada(3, ev, ctx());
   assert.ok(!T(24).dmg, 'detrás del terraplén no llega');
@@ -246,7 +247,7 @@ test('agua: el terraplén la frena y empuja el 30 % río abajo (en el mar, nada)
   const pg = TOWNS.villarrio.peligro; TOWNS.villarrio.peligro = 1;
   nueva(); T(25).t = 'P'; const sin = riskFor(['riada'], 1);
   T(25).t = TERRAPLEN; const con = riskFor(['riada'], 1);
-  TOWNS.villarrio.peligro = pg;
+  TOWNS.villarrio.peligro = pg; TOWNS.villarrio.mod = mod;
   const suma = (a) => a.reduce((s, v) => s + v, 0);
   assert.ok(suma(con) > suma(sin), 'río abajo hay más riesgo con el terraplén');
   // en el mar no empuja: Arrieta, un prado junto al mar convertido en terraplén
@@ -257,8 +258,10 @@ test('agua: el terraplén la frena y empuja el 30 % río abajo (en el mar, nada)
 });
 
 test('agua: los sacos tapan el agujero y se gastan; no cruza los bordes del mapa', () => {
+  const mod = TOWNS.villarrio.mod; TOWNS.villarrio.mod = {};
   nueva({ri: 0}); T(25).t = RUINAS; T(25).sacos = true;
   const ev = []; RESOLVE.riada(3, ev, ctx());
+  TOWNS.villarrio.mod = mod;
   assert.ok(!T(24).dmg, 'los sacos tapan el agujero');
   assert.equal(T(25).sacos, false, 'y se gastan');
   nueva();

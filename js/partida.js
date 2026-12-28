@@ -18,6 +18,7 @@ export function desastresVistos() {
   if (G && G.stats && Array.isArray(G.stats.hist)) G.stats.hist.forEach(h => (h.types || []).forEach(k => s.add(k)));
   return s;
 }
+const VUELCOS = 6;   // tiradas para los cambios de favorito de una preparación (una por turno, y sobran)
 export function tieneMemoria(types) {
   const vistos = desastresVistos();
   return Array.isArray(types) && types.some(k => vistos.has(k));
@@ -61,10 +62,10 @@ export function newGame(opts) {
   const pool = TOWNS[townKey].pool, pairs = PAIRS.filter(p => pool[p[0]] && pool[p[1]]);
   const veces = {};
   G.schedule = [];
-  for (let i = 0; i < TEMPORADA; i++) {
+  // Sortea lo que puede llegar en el puesto i, según lo que ya ha pasado.
+  const sortear = (i) => {
     const comboP = i >= COMBO_DESDE ? (i === TEMPORADA - 1 ? COMBO_P_ULTIMO : COMBO_P) : 0;
     const prev = i >= 1 ? G.schedule[i - 1].types : [];
-    let types;
     if (pairs.length && RS() < comboP) {
       const prevKey = prev.length === 2 ? prev.slice().sort().join('+') : '';
       let candPairs = pairs.length > 1 && prevKey ? pairs.filter(p => p.slice().sort().join('+') !== prevKey) : pairs;
@@ -76,35 +77,31 @@ export function newGame(opts) {
         if (final && p.includes('plaga') && p.includes('sequia')) return;
         peso[p.join('+')] = pool[p[0]] * pool[p[1]] * Math.pow(ENFRIAMIENTO_DESASTRE, (veces[p[0]] || 0) + (veces[p[1]] || 0));
       });
-      types = (Object.keys(peso).length ? wpick(peso) : pick(candPairs).join('+')).split('+');
-    } else {
-      const poolEff = {};
-      for (const k in pool) {
-        if (prev.includes(k) && Object.keys(pool).length > prev.length) continue;
-        poolEff[k] = pool[k] * Math.pow(ENFRIAMIENTO_DESASTRE, veces[k] || 0);
-      }
-      types = [wpick(Object.keys(poolEff).length ? poolEff : pool)];
+      return (Object.keys(peso).length ? wpick(peso) : pick(candPairs).join('+')).split('+');
     }
-    types.forEach(k => { veces[k] = (veces[k] || 0) + 1; });
-    G.schedule.push({types, I:intensity(i)});
-  }
-  // El señuelo, los números de la previsión, el fallo y las variantes de texto se sortean al empezar:
-  // así lo que construya el jugador nunca cambia el azar del reto diario (T-12 §B.6, T-17).
-  const tipos = Object.keys(pool);
-  // DB-11 (opción 2, elegida por Iñigo el 21-12): el señuelo es doble con la misma probabilidad que
-  // el desastre real (0 % antes de COMBO_DESDE, COMBO_P después y siempre en el último), sea cual sea
-  // el real. Así una opción doble ya no delata cuál llega (antes el señuelo nunca era doble).
+    const poolEff = {};
+    for (const k in pool) {
+      if (prev.includes(k) && Object.keys(pool).length > prev.length) continue;
+      poolEff[k] = pool[k] * Math.pow(ENFRIAMIENTO_DESASTRE, veces[k] || 0);
+    }
+    return [wpick(Object.keys(poolEff).length ? poolEff : pool)];
+  };
+  // v18: el desastre real y el señuelo salen del mismo sorteo, los dos a la vez, y si coinciden se repiten los
+  // dos. Así son intercambiables: nada de lo que se ve en las dos opciones delata cuál es la real (antes el
+  // señuelo podía repetir el desastre anterior, que nunca se repite, o salir sin enfriamiento).
   const clave = (p) => p.slice().sort().join('+');
-  G.schedule.forEach((s, i) => {
-    let decoy;
-    const pDoble = i >= COMBO_DESDE ? (i === TEMPORADA - 1 ? COMBO_P_ULTIMO : COMBO_P) : 0;
-    const otrasParejas = pairs.filter(p => s.types.length !== 2 || clave(p) !== clave(s.types));
-    if (otrasParejas.length && RS() < pDoble) decoy = pick(otrasParejas).slice();
-    else if (s.types.length === 2 && RS() < 0.5) decoy = [pick(s.types)];
-    else { let d, guard = 0; do { d = [pick(tipos)]; guard++; } while (guard < 20 && d[0] === s.types[0] && s.types.length === 1); decoy = d; }
-    s.decoy = decoy;
+  for (let i = 0; i < TEMPORADA; i++) {
+    let types, decoy, guard = 0;
+    do { types = sortear(i); decoy = sortear(i); } while (clave(types) === clave(decoy) && guard++ < 60);
+    types.forEach(k => { veces[k] = (veces[k] || 0) + 1; });
+    G.schedule.push({types, decoy, I:intensity(i)});
+  }
+  // Los números de la previsión, el fallo, los vuelcos y las variantes de texto se sortean al empezar:
+  // así lo que construya el jugador nunca cambia el azar del reto diario (T-12 §B.6, T-17).
+  G.schedule.forEach(s => {
     s.u = [RS(), RS(), RS()];
     s.uFallo = RS();
+    s.uVuelco = Array.from({length: VUELCOS}, () => RS());
     s.uTexto = [RS(), RS()];
   });
   // T-19 fase 2: el jefe del pueblo es el último desastre, sorteado entre dos y visible desde el turno 1.
@@ -118,19 +115,30 @@ export function newGame(opts) {
 }
 
 // La confianza del parte (pFav) y la probabilidad mostrada al desastre real (pReal) en el turno actual.
-// Previsión honesta (T-17): el parte acierta cuando uFallo < pFav/100; si falla, apunta al señuelo y
-// al llegar el impacto cae la opción minoritaria. Sondeo fuerza acierto al 100 %.
+// Previsión honesta (T-17): en el primer turno el parte acierta cuando uFallo < pFav/100; si falla, apunta al
+// señuelo y al llegar el impacto cae la opción minoritaria. Sondeo fuerza acierto al 100 %.
+// v18: al subir la confianza de c1 a c2, el parte puede cambiar de favorito en los dos sentidos, con la
+// probabilidad justa para que el favorito de cada turno acierte c2, haya cambiado o no (antes sólo cambiaba para
+// acertar, y un cambio delataba el desastre). Se mantiene con probabilidad p = (c1 + c2 − 1) / (2·c2 − 1).
 export function afinarPrevision() {
   // (T-19: con la alerta temprana hay 4 turnos; el primero cuenta como el primer tramo)
   const f = G.fc, tr = Math.max(1, Math.min(3, G.turn + (3 - G.maxTurns))), lvl = obsLevel();
   const [lo, hi] = PREVISION[lvl][tr - 1];
   const base = Math.round(lo + f.u[tr - 1] * (hi - lo));
-  const mem = tieneMemoria(f.real);
+  const mem = tieneMemoria(f.real) || tieneMemoria(f.decoy);   // v18: cuenta cualquiera de las dos, para no delatar
   const conf = Math.min(98, base + (mem ? MEMORIA_BONUS : 0));
   // (el jefe está anunciado desde el principio: el parte del último desastre acierta siempre)
   const anunciado = !!G.jefe && G.idx === TEMPORADA - 1;
+  const antes = f.pFav, primero = !f.hist.length, iba = f.acierta;
   f.pFav = G.sondeoHecho || anunciado ? 100 : Math.max(f.pFav || 50, conf);
-  f.acierta = !!G.sondeoHecho || anunciado || f.uFallo < f.pFav / 100;
+  if (f.pFav >= 100) f.acierta = true;
+  else if (primero) f.acierta = f.uFallo < f.pFav / 100;
+  else if (f.pFav > antes) {
+    const c1 = antes / 100, c2 = f.pFav / 100, p = (c1 + c2 - 1) / (2 * c2 - 1);
+    const sigue = (f.uVuelco || [])[f.hist.length - 1] < (f.acierta ? p * c2 / c1 : p * (1 - c2) / (1 - c1));
+    if (!sigue) f.acierta = !f.acierta;
+  }
+  f.vuelco = !primero && iba !== f.acierta;   // el favorito ha cambiado en este turno
   f.pReal = f.acierta ? f.pFav : (100 - f.pFav);
   f.lvl = lvl; f.tramo = tr;
   f.fuentes = {obs: obsOk(), radar: G.perks.radar > 0, alc: G.alc === 'meteorologa'};
@@ -146,11 +154,11 @@ export function newForecast() {
     - ((tratoActivo() || {}).id === 'puesto' ? 1 : 0));                  // v16: trato «con lo puesto»
   G.lostTurn = 0;
   if (tiene('campana') && G.idx === TEMPORADA - 1 && !G.campanaDada) { G.campanaDada = true; G.res.madera += CAMPANA_MATERIALES; G.res.piedra += CAMPANA_MATERIALES; }
-  G.turn = 1; G.obraUrgente = false; G.alertaHecha = false; G.fondoUsado = 0;
+  G.turn = 1; G.obraUrgente = false; G.alertaHecha = false; G.fondoUsado = 0; G.encargos = 0;
   montarParte();
   // T-19, maestras: pronóstico perfecto (el sondeo se hace solo y gratis) y blindaje total (contrafuerte
   // en la casa con más familias por 1 de piedra; aguanta un golpe, aunque tengas el contrafuerte doble)
-  if (tiene('pronostico')) { G.sondeoHecho = true; G.fc.pFav = 100; G.fc.acierta = true; G.fc.pReal = 100; G.fc.hist = [100]; G.fc.histFav = [100]; if (tiene('obraUrgente')) G.obraUrgente = true; }
+  if (tiene('pronostico')) { G.sondeoHecho = true; G.fc.pFav = 100; G.fc.acierta = true; G.fc.pReal = 100; G.fc.hist = [100]; G.fc.histFav = [100]; G.obraUrgente = true; }
   if (tiene('blindajeTotal')) G.tiles.map((x, i) => x.t === 'C' && !x.contra && !x.dmg ? i : -1).filter(i => i >= 0)
     .sort((a, b) => familias(G.tiles[b]) - familias(G.tiles[a]) || a - b).slice(0, BLINDAJE_CASAS)
     .forEach(i => { if (G.res.piedra >= 1) { G.res.piedra -= 1; G.tiles[i].contra = 1; } });
@@ -169,7 +177,7 @@ function montarParte() {
   const s = G.schedule[G.idx];
   G.fc = {
     real: s.types, decoy: s.decoy, u: s.u,
-    uFallo: s.uFallo != null ? s.uFallo : 0,
+    uFallo: s.uFallo != null ? s.uFallo : 0, uVuelco: s.uVuelco,
     uTexto: s.uTexto || [0, 0],
     pFav: 0, pReal: 0, acierta: true, hist: [], histFav: [], I: s.I, lvl: obsLevel()
   };
@@ -183,6 +191,6 @@ function montarParte() {
 export function permutarDesastre() {
   const a = G.schedule[G.idx], b = G.schedule[G.idx + 1];
   if (!a || !b) return;
-  for (const k of ['types', 'decoy', 'u', 'uFallo', 'uTexto']) { const v = a[k]; a[k] = b[k]; b[k] = v; }
+  for (const k of ['types', 'decoy', 'u', 'uFallo', 'uVuelco', 'uTexto']) { const v = a[k]; a[k] = b[k]; b[k] = v; }
   montarParte();
 }

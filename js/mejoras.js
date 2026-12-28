@@ -2,9 +2,9 @@
 // así que viven en código; sus nombres y textos están en i18n/es.json («mejoras» y «eventos»).
 import { clamp, ao } from './util.js';
 import { pick, shuffle, RS } from './azar.js';
-import { G, T, W, newWorker, ofName, obsLevel, aliveWorkers, tiene, topeLadera } from './estado.js';
+import { G, T, W, newWorker, ofName, aliveWorkers, tiene, topeLadera } from './estado.js';
 import { RUINAS, repararRuinas, elegirAcogida, nombreCasa, familias, refugioOk, plazasLibres, costeEntradaRefugio, evacuarCasa, volverACasa, idxRefugio } from './casas.js';
-import { VECINOS_FAMILIA_SE_VA, MORAL_REFUGIO_LLENO, OFERTA_PROPIAS, OFERTA_PESO_CAMINO, PRESTAMO_DINERO, VERBENA } from '../data/balance.js';
+import { VECINOS_FAMILIA_SE_VA, MORAL_REFUGIO_LLENO, OFERTA_PROPIAS, OFERTA_PESO_CAMINO, PRESTAMO_DINERO, VERBENA, VOLUNTARIOS_LADERA, SILOS_COMIDA, REPOBLAR_BOSQUES } from '../data/balance.js';
 import { ALCALDES } from '../data/alcaldes.js';
 import { riesgoHabitual } from './riesgo.js';
 import { aytoIdx } from './estado.js';
@@ -15,17 +15,19 @@ export const seUne = (w) => t('msg.seUne', {nombre: w.name, oficio: ofName(w)});
 
 // ok() dice si la mejora tiene sentido ahora (para no ofrecer lo que no sirve).
 export const PERKS = [
-  {id:'voluntarios', sw:'#4E7A4F', ok:()=>true, apply:()=>nuevo()},
-  {id:'radar', sw:'#7A5A9E', ok:()=>obsLevel()<3, apply:()=>G.perks.radar++},
+  {id:'voluntarios', sw:'#4E7A4F', ok:()=>true, apply:()=>{ nuevo(); G.res.riesgo = Math.max(0, G.res.riesgo - VOLUNTARIOS_LADERA); }},
+  // (v18: una vez; desde entonces el pueblo está siempre avisado)
+  {id:'radar', sw:'#7A5A9E', ok:()=>!G.perks.radar, apply:()=>G.perks.radar++},
   {id:'bomba', sw:'#2A62A0', ok:()=>!G.perks.bomba, apply:()=>G.perks.bomba=true},
   {id:'bomberos', sw:'#C2531F', ok:()=>!G.perks.bomberos, apply:()=>G.perks.bomberos=true},
   {id:'carpinteros', sw:'#7A5A3A', ok:()=>!G.perks.carpinteros, apply:()=>G.perks.carpinteros=true},
-  {id:'muros', sw:'#8E8A84', ok:()=>!G.perks.muros, apply:()=>G.perks.muros=true},
+  // (v18: a la ingeniera con la cantería mayor el dique ya le cuesta lo mínimo)
+  {id:'muros', sw:'#8E8A84', ok:()=>!G.perks.muros && !(G.alc === 'ingeniera' && tiene('canteriaMayor')), apply:()=>G.perks.muros=true},
   {id:'ayuda', sw:'#D99A2B', ok:()=>true, apply:()=>G.res.dinero+=50},
   {id:'fiesta', sw:'#B5502E', ok:()=>G.res.moral<90, apply:()=>G.res.moral=clamp(G.res.moral+20,0,100)},
-  {id:'silos', sw:'#C9B57E', ok:()=>true, apply:()=>G.res.comida+=10},
+  {id:'silos', sw:'#C9B57E', ok:()=>!tiene('silos'), apply:()=>{ G.perks.silos = true; G.res.comida += SILOS_COMIDA; }},
   {id:'obras', sw:'#5E5A52', ok:()=>G.tiles.some(x=>x.dmg || x.t===RUINAS), apply:()=>G.tiles.forEach((x, i)=>{ x.dmg=false; if (x.t===RUINAS) repararRuinas(i); })},
-  {id:'reforestar', sw:'#36673A', ok:()=>G.tiles.some(x=>x.t==='Q') || G.res.riesgo>=25, apply:()=>{ G.tiles.forEach(x=>{ if (x.t==='Q') x.t='B'; }); G.res.riesgo=clamp(G.res.riesgo-15,0,95); }},
+  {id:'reforestar', sw:'#36673A', ok:()=>G.tiles.some(x=>x.t==='Q') || G.res.riesgo>=25, apply:()=>{ G.tiles.filter(x=>x.t==='Q').slice(0, REPOBLAR_BOSQUES).forEach(x=>{ x.t='B'; }); G.res.riesgo=clamp(G.res.riesgo-15,0,95); }},
   // T-19: comunes que combinan con varios alcaldes
   {id:'escuelaCanteros', sw:'#7E7A74', ok:()=>!tiene('escuelaCanteros'), apply:()=>{ G.perks.escuelaCanteros = true; nuevo('cantero'); }},
   {id:'cocina', sw:'#B98A3C', ok:()=>!tiene('cocina'), apply:()=>{ G.perks.cocina = true; }},
