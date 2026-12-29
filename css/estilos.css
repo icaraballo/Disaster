@@ -6,6 +6,7 @@ button{font-family:inherit;color:inherit}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .muted{color:var(--muted)}
 .label{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.label .enlace{color:inherit;display:inline-block;padding:12px 8px;margin:-12px -8px}
 .card{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:var(--sh)}
 .btn{min-height:52px;border:none;border-radius:var(--r-btn);background:var(--pri);color:var(--on-pri);box-shadow:var(--sh-btn);text-transform:var(--tt-btn);letter-spacing:var(--ls-btn);transition:transform .12s,box-shadow .12s;font-family:var(--f-t);font-weight:600;font-size:16px;cursor:pointer;width:100%;padding:8px 14px}
 .btn:active:not(:disabled){transform:translateY(2px)}

@@ -1082,6 +1082,7 @@
 
     "menu": {
       "prototipo": "Gestión y supervivencia",
+        "privacidad": "Privacidad",
       "subtitulo": "Haz que tu pueblo sobreviva a una temporada de {n} desastres.",
       "continuar": "Continuar temporada",
       "continuarSub": "{pueblo} · {alcalde} · Desastre {n} de {total}",

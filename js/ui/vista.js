@@ -286,7 +286,7 @@ const topOf = (o) => { const ks = Object.keys(o).filter(k => o[k] > 0).sort((a, 
 function menuHTML() {
   const dk = todayKey(), dia = retoDelDia(dk), dTown = dia.town, dAlc = ALCALDES.find(a => a.id === dia.alc);
   const sav = leerResumenGuardado();
-  let h = '<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px"><div class="label">' + u('menu.prototipo') + ' · v' + VERSION + '</div><h1 style="font-size:34px">' + u('titulo') + '</h1><div class="muted" style="font-size:15px">' + u('menu.subtitulo', {n: TEMPORADA}) + '</div></div>';
+  let h = '<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px"><div class="label">' + u('menu.prototipo') + ' · v' + VERSION + ' · <a class="enlace" href="privacidad.html">' + u('menu.privacidad') + '</a></div><h1 style="font-size:34px">' + u('titulo') + '</h1><div class="muted" style="font-size:15px">' + u('menu.subtitulo', {n: TEMPORADA}) + '</div></div>';
   if (falloGuardado) h += '<div class="warnline">' + (falloGuardado === 'guardar' ? u('menu.falloGuardar') : u('menu.falloCargar')) + '</div>';
   if (sav) {
     const sAlc = ALCALDES.find(a => a.id === sav.alc);

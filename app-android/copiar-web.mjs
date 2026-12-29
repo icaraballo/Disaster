@@ -15,7 +15,7 @@ for (const x of TEMAS) if (x.fuentes && !existsSync(join(aqui, 'fuentes', x.id +
 
 rmSync(destino, { recursive: true, force: true });
 mkdirSync(destino);
-for (const d of ['index.html', 'css', 'js', 'data', 'i18n', 'img']) cpSync(join(web, d), join(destino, d), { recursive: true });
+for (const d of ['index.html', 'privacidad.html', 'css', 'js', 'data', 'i18n', 'img']) cpSync(join(web, d), join(destino, d), { recursive: true });
 cpSync(join(aqui, 'fuentes'), join(destino, 'fuentes'), { recursive: true });
 
 // Cambia un trozo que tiene que salir justo una vez.

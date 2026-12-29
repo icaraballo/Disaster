@@ -14,7 +14,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // versionCode sube en 1 con cada APK o AAB nuevo; versionName = la versión del juego (data/novedades.js).
         versionCode 2
-        versionName "20"
+        versionName "21"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

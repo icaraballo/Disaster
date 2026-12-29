@@ -1,9 +1,12 @@
 // La versión del juego y lo que cambia en cada una (lo que ve quien juega al abrir una versión nueva).
 // «+ » añadido, «~ » cambiado, «- » quitado; [] si no hay nada que contar. Al cerrar una versión se cambian
 // VERSION, su entrada aquí y version.json (lo comprueba tests/avisos.test.mjs).
-export const VERSION = '20';
+export const VERSION = '21';
 
 export const NOVEDADES = {
+  '21': [
+    '+ Página de Privacidad, junto a la versión: qué guarda el juego (sólo en tu dispositivo) y qué no hace.'
+  ],
   '20': [
     '+ Los vecinos llaman a tu puerta: te piden cosas, se acuerdan de si cumples y, a la segunda que fallas, se van. En cada pueblo son distintos.',
     '+ El pueblo se ve vivo: luces, humo y gente en la plaza según el ánimo, y anochece en el último turno.',
