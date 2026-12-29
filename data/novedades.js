@@ -1,9 +1,14 @@
 // La versión del juego y lo que cambia en cada una (lo que ve quien juega al abrir una versión nueva).
 // «+ » añadido, «~ » cambiado, «- » quitado; [] si no hay nada que contar. Al cerrar una versión se cambian
 // VERSION, su entrada aquí y version.json (lo comprueba tests/avisos.test.mjs).
-export const VERSION = '21';
+export const VERSION = '22';
 
 export const NOVEDADES = {
+  '22': [
+    '~ Al elegir una obra, la lista se queda donde estaba y se ve cuál has elegido, también al volver.',
+    '~ Aspecto: cada tema tiene su botón «Usar este tema», y el que eliges se ve aunque el móvil esté en modo oscuro.',
+    '~ El aviso de la ladera dice la probabilidad de que se deslice, no su desgaste.'
+  ],
   '21': [
     '+ Página de Privacidad, junto a la versión: qué guarda el juego (sólo en tu dispositivo) y qué no hace.'
   ],

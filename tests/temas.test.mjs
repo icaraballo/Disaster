@@ -114,16 +114,16 @@ test('pantallas: menú con «Aspecto», la lista de temas y el panel en sus tres
   UI.screen = 'menu'; assert.ok(dibuja('menú').includes('data-go="aspecto"'));
   UI.screen = 'aspecto'; let h = dibuja('aspecto');
   for (const m of TEMAS) assert.ok(h.includes(t('temas.' + m.id + '.nombre')), `falta ${m.id} en Aspecto`);
-  assert.equal((h.match(/data-tema="/g) || []).length, TEMAS.filter(m => m.principal).length, 'sólo se pueden elegir los desbloqueados');
-  PROG.test = true; h = dibuja('aspecto con todo');
-  assert.equal((h.match(/data-tema="/g) || []).length, TEMAS.length);
-  PROG.test = false;
+  // v22: el botón de usarlo está en la vista previa, sólo si está desbloqueado y no es el que ya se ve
+  const usables = () => TEMAS.filter(m => { UI.vistaTema = m.id; return dibuja('usar ' + m.id).includes('data-tema="' + m.id + '"'); }).map(m => m.id);
+  assert.deepEqual(usables(), TEMAS.filter(m => m.principal && m.id !== temaVisible()).map(m => m.id), 'sólo se pueden elegir los desbloqueados');
+  PROG.test = true; assert.equal(usables().length, TEMAS.length - 1); PROG.test = false; UI.vistaTema = null;
   // vista previa (T-16): cada tema tiene su captura y, bloqueado o no, se puede ver
   for (const m of TEMAS) {
     assert.ok(fs.existsSync(path.join(RAIZ, 'img', 'temas', m.id + '.jpg')), `falta la vista previa img/temas/${m.id}.jpg`);
     UI.vistaTema = m.id; h = dibuja('vista ' + m.id);
     assert.ok(h.includes('src="img/temas/' + m.id + '.jpg"') && h.includes('data-cerrarvista="1"'), `no se ve la vista previa de ${m.id}`);
-    if (!m.principal) assert.ok(h.includes('data-vista="' + m.id + '"'), `${m.id} bloqueado no deja ver su vista previa`);
+    assert.ok(h.includes('data-vista="' + m.id + '"'), `${m.id} no deja ver su vista previa`);
   }
   UI.vistaTema = null; assert.ok(!dibuja('sin vista').includes('vista-tema'));
   newGame({town: 'villarrio', alc: 'ingeniera', semilla: 4}); G.phase = 'prep'; UI.screen = 'game';

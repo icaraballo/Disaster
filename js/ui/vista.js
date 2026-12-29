@@ -31,7 +31,7 @@ import { PALABRA } from '../../data/vecinos.js';
 import { cara, gesto } from './caras.js';
 
 // Estado de la pantalla (no es de la partida): qué pantalla, reglas desplegadas, elección en «Nueva temporada».
-export const UI = {screen:'menu', howto:false, town:'villarrio', alc:'ingeniera', persona:null, mapa3d:false, velImpacto:1, tab:'obras', vistaTema:null, confirma:null};
+export const UI = {screen:'menu', howto:false, town:'villarrio', alc:'ingeniera', persona:null, mapa3d:false, velImpacto:1, tab:'obras', vistaTema:null, confirma:null, ultimaObra:null};   // ultimaObra: la última obra elegida, para reconocerla al volver a la lista
 
 const u = (k, v) => t('ui.' + k, v);
 const nombreAlc = (a) => t('alcaldes.' + a.id + '.nombre');
@@ -334,19 +334,22 @@ function aspectoHTML() {
   let h = '<div class="row"><h2 style="font-size:22px">' + u('temas.titulo') + '</h2><button class="x" data-go="menu" aria-label="' + u('setup.volver') + '">✕</button></div>';
   h += '<div class="muted" style="font-size:13.5px;line-height:1.45">' + u('temas.intro') + '</div>';
   const tarjeta = (m) => {
-    const ok = unlockedTema(m.id), sel = AJUSTES.tema === m.id;
-    // Elegir uno lo aplica y enseña la vista previa; uno bloqueado sólo enseña la vista previa (T-16).
-    return '<button class="pick-card' + (sel ? ' sel' : '') + (ok ? '' : ' locked') + '" ' + (ok ? 'data-tema="' + m.id + '"' : 'data-vista="' + m.id + '"') + ' aria-pressed="' + sel + '">' + muestraTema(m) + '<div><div class="n">' + t('temas.' + m.id + '.nombre') + (m.oscuro ? ' <span class="tag">' + u('temas.oscuro') + '</span>' : '') + '</div><div class="dd">' + (ok ? t('temas.' + m.id + '.desc') : u('setup.bloqueado', {cond: t('temas.' + m.id + '.desbloqueo')})) + '</div></div></button>';
+    const ok = unlockedTema(m.id), sel = temaVisible() === m.id;
+    // v22: tocar uno abre su vista previa, y ahí está el botón para usarlo (o cómo se desbloquea).
+    return '<button class="pick-card' + (sel ? ' sel' : '') + (ok ? '' : ' locked') + '" data-vista="' + m.id + '" aria-pressed="' + sel + '">' + muestraTema(m) + '<div><div class="n">' + t('temas.' + m.id + '.nombre') + (m.oscuro ? ' <span class="tag">' + u('temas.oscuro') + '</span>' : '') + (sel ? ' <span class="tag">' + u('temas.puesto') + '</span>' : '') + '</div><div class="dd">' + (ok ? t('temas.' + m.id + '.desc') : u('setup.bloqueado', {cond: t('temas.' + m.id + '.desbloqueo')})) + '</div></div></button>';
   };
   h += '<div class="label">' + u('temas.principales') + '</div><div style="display:flex;flex-direction:column;gap:8px">' + TEMAS.filter(m => m.principal).map(tarjeta).join('') + '</div>';
   h += '<div class="label">' + u('temas.desbloqueables') + '</div><div style="display:flex;flex-direction:column;gap:8px">' + TEMAS.filter(m => !m.principal).map(tarjeta).join('') + '</div>';
   h += '<div class="card"><label class="toggle"><input type="checkbox" data-nocheauto="1"' + (AJUSTES.nocheAuto ? ' checked' : '') + '> ' + u('temas.nocheAuto') + '</label></div>';
   h += '<button class="btn" data-go="menu">' + u('temas.listo') + '</button>';
-  // Vista previa: una captura de la partida con ese tema (img/temas/<id>.jpg). Un toque la cierra.
+  // Vista previa: una captura de la partida con ese tema (img/temas/<id>.jpg), con el botón de usarlo.
   if (UI.vistaTema && TEMAS.some(m => m.id === UI.vistaTema)) {
     const nombre = t('temas.' + UI.vistaTema + '.nombre');
-    h += '<button class="vista-tema" data-cerrarvista="1" aria-label="' + u('temas.vistaCerrar') + '"><span class="vt-tit">' + u('temas.vista', {tema: nombre}) + '</span>'
-      + '<img src="img/temas/' + UI.vistaTema + '.jpg" alt="' + u('temas.vista', {tema: nombre}) + '"><span class="vt-pie">' + u('temas.vistaCerrar') + '</span></button>';
+    const pie = !unlockedTema(UI.vistaTema) ? '<span class="vt-pie">' + u('setup.bloqueado', {cond: t('temas.' + UI.vistaTema + '.desbloqueo')}) + '</span>'
+      : temaVisible() === UI.vistaTema ? '<span class="vt-pie">' + u('temas.enUso') + '</span>'
+      : '<button class="btn" data-tema="' + UI.vistaTema + '">' + u('temas.usar') + '</button>';
+    h += '<div class="vista-tema" role="dialog" aria-modal="true" aria-label="' + u('temas.vista', {tema: nombre}) + '"><span class="vt-tit">' + u('temas.vista', {tema: nombre}) + '</span>'
+      + '<img src="img/temas/' + UI.vistaTema + '.jpg" alt="' + u('temas.vista', {tema: nombre}) + '">' + pie + '<button class="btn ghost" data-cerrarvista="1">' + u('temas.vistaCerrar') + '</button></div>';
   }
   return h;
 }
@@ -382,10 +385,11 @@ function recursos(proj) {
   const estado = ['vecinos', 'moral', 'comida', 'ladera'], mal = estado.filter(k => EN_PELIGRO[k]());
   const fila = '<div class="resmini">' + ['libres', 'madera', 'piedra', 'dinero'].map(celda).join('') + '</div>';
   if (G.phase === 'prep' && UI.tab === 'producir' && !G.sel && !peticionPendiente()) return fila + '<div class="resmini estado">' + estado.map(celda).join('') + '</div>';
+  // v22 (DB-24): de la ladera, la probabilidad de que se deslice, que es lo que avisa; el desgaste, en el desplegable
   const abierto = AJUSTES.datos;
   return fila + '<button class="estadobtn' + (abierto ? ' on' : '') + (mal.length && !abierto ? ' mal' : '') + '" data-datos="1" aria-expanded="' + abierto + '">'
     + (abierto ? '<span class="resmini estado">' + estado.map(celda).join('') + '</span>'
-      : '<span class="tx">' + (mal.length ? mal.map(k => f_('res.' + k) + ' <b class="neg">' + todas.find(x => x[0] === k)[1] + '</b>').join(' · ') : f_('verDatos') + ': <span class="muted">' + f_('animo.' + (r.moral >= 70 ? 'alto' : (r.moral >= 50 ? 'medio' : 'bajo'))) + '</span>') + '</span>')
+      : '<span class="tx">' + (mal.length ? mal.map(k => k === 'ladera' ? f_('laderaPeligro', {n: Math.round(riesgoLaderaParte() * 100)}) : f_('res.' + k) + ' <b class="neg">' + todas.find(x => x[0] === k)[1] + '</b>').join(' · ') : f_('verDatos') + ': <span class="muted">' + f_('animo.' + (r.moral >= 70 ? 'alto' : (r.moral >= 50 ? 'medio' : 'bajo'))) + '</span>') + '</span>')
     + '<span class="fl" aria-hidden="true">' + (abierto ? '▴' : '▾') + '</span></button>';
 }
 function lineaPrevision() {
@@ -400,8 +404,9 @@ function zonaMapa(mode) {
   const riesgo = mode === 'impact' || G.phase === 'regalo' || G.phase === 'trato' ? '' : '<div class="mz-heat">' + heatBtn() + '</div>';
   return '<div class="mapzone">' + mapHTML(mode) + riesgo + '</div>';
 }
+// v22: qué hace la obra elegida, encima de la lista (que se queda como estaba, sin pasar a una tira de lado).
 function barraObra() {
-  return '<div class="selbar"><div><b>' + t('acciones.' + G.sel + '.nombre') + '</b> <span class="muted">· ' + costLabelObra(G.sel) + '</span><div class="muted" style="font-size:11.5px">' + f_('tocaCasilla') + '</div></div></div>';
+  return '<div class="selbar"><div><b>' + t('acciones.' + G.sel + '.nombre') + '</b> <span class="muted">· ' + costLabelObra(G.sel) + '</span><div class="sb-d">' + descObra(G.sel) + '</div><div class="muted sb-t" style="font-size:11.5px">' + f_('tocaCasilla') + '</div></div></div>';
 }
 // v17: la descripción de cada obra lleva los números de esta partida (las mejoras los cambian).
 function descObra(k) {
@@ -409,20 +414,19 @@ function descObra(k) {
   return t('acciones.' + k + '.desc', {rayos: aguantePararrayos(), ladera: tiene('escalonado') ? ESCALONADO_LADERA : MURO_LADERA,
     plazas: plazasUno(), piedra: ENCARGO_PIEDRA, moral: VERBENA_PREP.moral, extra: EVAC_RAPIDA_EXTRA, cuantos: u(tiene('segundoRefugio') ? 'formato.refugioDos' : 'formato.refugioUno'), vecinos: vecinosCasaDanada()});
 }
-function obrasHTML(tira) {
+function obrasHTML() {
   const alcColor = (ALCALDES.find(a => a.id === G.alc) || {}).color || '#7A5A9E';
-  let h = '<div class="acts' + (tira ? ' strip' : '') + '">';
+  let h = '<div class="acts">';
   for (const k in ACTIONS) {
     const act = ACTIONS[k];
     if (act.alc && act.alc !== G.alc) continue;
     if ((act.casa || act.alc) && !G.tiles.some((x, i) => act.valid(x, i))) continue;
     const plan = planObra(k);
-    h += '<button class="act' + (act.alc ? ' esp' : '') + (G.sel === k ? ' sel' : '') + (plan.completo ? '' : ' low') + '"' + (act.alc && G.sel !== k ? ' style="border-left-color:' + alcColor + '"' : '') + ' data-act="' + k + '"><span class="n">' + t('acciones.' + k + '.nombre') + '</span><span class="c">' + costLabelObra(k) + '</span>'
+    h += '<button class="act' + (act.alc ? ' esp' : '') + (G.sel === k ? ' sel' : (!G.sel && UI.ultimaObra === k ? ' ultima' : '')) + (plan.completo ? '' : ' low') + '"' + (act.alc && G.sel !== k ? ' style="border-left-color:' + alcColor + '"' : '') + ' data-act="' + k + '" aria-pressed="' + (G.sel === k) + '"><span class="n">' + t('acciones.' + k + '.nombre') + '</span><span class="c">' + costLabelObra(k) + '</span>'
       + (plan.albanil ? '<span class="d">' + u('prep.ahorra', {nombre: esc(plan.albanil.name), material: t('recursos.' + plan.material)}) + '</span>' : '') + '</button>';
   }
   h += '</div>';
-  if (G.sel) h += '<div class="hint">' + descObra(G.sel) + (G.workers.some(w => w.of === 'albanil' && !w.gone) && ['piedra','madera'].some(m => (ACTIONS[G.sel].cost()[m] || 0) > 0) ? ' ' + u('prep.albanil') : '') + '</div>';
-  else if (!tira) h += '<div class="muted" style="font-size:11.5px">' + f_('ayudaObras') + '</div>';
+  if (!G.sel) h += '<div class="muted" style="font-size:11.5px">' + f_('ayudaObras') + '</div>';
   return h;
 }
 function producirHTML() {
@@ -492,7 +496,7 @@ const fichaAbierta = () => G.insp != null && !UI.persona && !G.sel;
 const mensaje = () => G.msg ? '<div class="msg">' + G.msg + '</div>' : '';
 
 function seccion(k) {
-  if (k === 'obras') return obrasHTML(false);
+  if (k === 'obras') return obrasHTML();
   if (k === 'producir') return producirHTML();
   if (k === 'gente') return peopleHTML();
   return parteHTML();
@@ -530,14 +534,14 @@ function partidaHTML() {
   const prep = G.phase === 'prep';
   const mode = prep ? 'prep' : (G.phase === 'impact' ? 'impact' : 'view');
   const llaman = prep && peticionPendiente();   // v20: alguien espera tu respuesta
-  const grande = (prep && G.sel && !llaman) || G.phase === 'impact';
+  const grande = G.phase === 'impact', eligiendo = prep && G.sel && !llaman;
   // Altura del panel (T-15): plegado (sólo pestañas y botón; el mapa crece), normal o grande. Plegado
   // sólo en la preparación: en el resto de fases el panel tiene que dejar elegir y leer.
-  const alt = grande ? 'normal' : llaman && peticiones().length > 1 ? 'grande' : (AJUSTES.panel === 'plegado' && (!prep || llaman) ? 'normal' : AJUSTES.panel);
+  const alt = grande || eligiendo ? 'normal' : llaman && peticiones().length > 1 ? 'grande' : (AJUSTES.panel === 'plegado' && (!prep || llaman) ? 'normal' : AJUSTES.panel);
   let h = '<div class="shell p-' + alt + (grande ? ' big' : '') + (G.phase === 'impact' ? ' imp' : '') + '">' + cabecera() + recursos(prep ? production() : null) + (prep ? lineaPrevision() : '') + (prep || G.phase === 'impact' ? lineaTrato() + lineaPromesas() : '') + (falloGuardado === 'guardar' ? '<div class="warnline singuardar">' + u('menu.falloGuardarJugando') + '</div>' : '') + zonaMapa(mode) + '<div class="panel">';
   if (llaman) h += '<div class="pbody" data-scroll="peticion">' + peticionHTML() + '</div><div class="foot">' + peticionBotones() + '</div>';
   else if (prep) {
-    if (G.sel) h += mensaje() + barraObra() + obrasHTML(true);
+    if (G.sel) h += mensaje() + barraObra() + '<div class="pbody" data-scroll="obras">' + obrasHTML() + '</div>';
     else {
       const n = nAvisos();
       h += tirador();
@@ -618,6 +622,7 @@ function endHTML() {
   return h + '<button class="btn" data-go="menu">' + u('fin.volver') + '</button>';
 }
 
+let obraVista = null;   // la obra elegida en el dibujo anterior
 export function render() {
   const app = document.getElementById('app');
   let h = '';
@@ -635,4 +640,8 @@ export function render() {
   if (document.body) document.body.classList.toggle('juego', fija);
   app.innerHTML = h;
   if (app.querySelectorAll) app.querySelectorAll('[data-scroll]').forEach(el => { if (scroll[el.dataset.scroll] != null) el.scrollTop = scroll[el.dataset.scroll]; });
+  // v22: al elegir una obra, o al volver de ella, su tarjeta queda a la vista
+  const sel = fija ? G.sel : null;
+  if (sel !== obraVista && app.querySelector) { const el = app.querySelector('.act.sel,.act.ultima'); if (el) el.scrollIntoView({block: 'nearest'}); }
+  obraVista = sel;
 }

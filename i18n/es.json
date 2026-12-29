@@ -1246,6 +1246,7 @@
       "refugioDos": "Puedes tener dos.",
       "tocaCasilla": "Toca una casilla marcada y se construye",
       "verDatos": "Cómo está el pueblo",
+      "laderaPeligro": "Ladera: <b class=\"neg\">{n}%</b> de que se deslice",
       "animo": {"alto": "con ánimo y con comida", "medio": "va aguantando", "bajo": "le falta ánimo, pero hay comida"},
       "ocultarDatos": "Ocultar",
       "volverObras": "Volver a las obras",
@@ -1274,7 +1275,6 @@
       "ayudaGente": "El icono de un avatar indica en qué trabaja. Los atenuados ya tienen tarea este turno.",
       "ahorra": "{nombre} ahorra 1 de {material}",
       "construir": "Construir y proteger · elige y toca el mapa",
-      "albanil": "Si lo hace alguien albañil, ahorra 1 de material.",
       "terminarTurno": "Terminar turno",
       "terminarEsperar": "Terminar y esperar el desastre"
     },
@@ -1319,7 +1319,7 @@
       "intro": "El tema sólo cambia cómo se ve el juego: las reglas y los números son los mismos. Los que faltan se consiguen jugando.",
       "principales": "Temas", "desbloqueables": "Para desbloquear", "oscuro": "oscuro",
       "nocheAuto": "Usar «Noche» cuando el móvil esté en modo oscuro", "listo": "Listo",
-      "vista": "Así se ve «{tema}» jugando", "vistaCerrar": "Toca para cerrar"
+      "vista": "Así se ve «{tema}» jugando", "vistaCerrar": "Cerrar", "usar": "Usar este tema", "puesto": "en uso", "enUso": "Es el que estás usando"
     },
     "panel": {"plegado": "plegado", "normal": "normal", "grande": "grande", "aria": "Panel {altura}. Tocar para dejarlo {siguiente}."},
     "medallas": {

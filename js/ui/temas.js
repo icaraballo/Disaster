@@ -32,6 +32,14 @@ export function temaVisible() {
   return elegido;
 }
 
+// Elegir un tema a mano manda: si «Noche automática» lo iba a tapar, se apaga (v22: con el móvil en modo
+// oscuro se elegía un tema claro y no cambiaba nada).
+export function elegirTema(id) {
+  AJUSTES.tema = id;
+  if (unlockedTema(id) && temaVisible() !== id) AJUSTES.nocheAuto = false;
+  guardarAjustes();
+}
+
 // Copia del ambiente de la preparación de siempre, para volver a él antes de aplicar otro tema.
 const BASE_PREP = JSON.parse(JSON.stringify(AMBIENTE.prep));
 

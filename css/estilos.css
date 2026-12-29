@@ -138,7 +138,8 @@ ul.rules{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;f
 .act.low{opacity:.55}
 .act.esp{border-left:4px solid #7A5A9E}
 .act .d{font-size:10.5px;font-weight:600;color:var(--ok);line-height:1.25}
-.act.sel .d{color:#9FE0B0}
+.act.sel .d{color:inherit}
+.act.ultima{border-color:var(--ink)}
 .contra{position:absolute;inset:2px;border:2.5px solid #5E6E7E;border-radius:5px;pointer-events:none}
 .contra.doble{border:4px double #2F5F8A}
 .b-contra{bottom:-4px;left:50%;margin-left:-8px;background:#5E6E7E;border-radius:3px 3px 9px 9px}
@@ -257,8 +258,8 @@ body.juego{overflow:hidden;overscroll-behavior:none}
 .pbody{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px 1px 4px;overscroll-behavior:contain}
 .foot .btn{min-height:48px}
 .selbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:7px 10px;font-size:13px}
-.acts.strip{display:flex;overflow-x:auto;gap:6px;padding-bottom:2px;scrollbar-width:none}
-.acts.strip .act{flex:0 0 118px}
+.selbar .sb-d{font-size:12.5px;line-height:1.35;margin:3px 0}
+@media (max-height:740px){.selbar{padding:5px 10px}.selbar .sb-d{max-height:2.7em;overflow-y:auto;margin:1px 0 0}.selbar .sb-t{display:none}}
 .nb{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;border-radius:9px;background:#C2531F;color:#fff;font-size:10px;font-weight:700;padding:0 4px}
 .banner.mini{padding:8px 12px;border-radius:12px}
 
@@ -428,10 +429,11 @@ body[data-tema="nordico"] .tabs{background:transparent;border-bottom:1px solid #
 body[data-tema="nordico"] .tab{font-size:11px}
 body[data-tema="nordico"] .tab.on{box-shadow:inset 0 -2px 0 #1E2A33}
 
-/* Vista previa de un tema (T-16): la captura de la partida encima de todo; un toque la cierra */
-.vista-tema{position:fixed;inset:0;z-index:50;border:none;margin:0;cursor:pointer;background:rgba(10,12,16,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom));color:#fff;font:600 15px/1.3 system-ui,sans-serif;text-transform:none;letter-spacing:0;animation:vt-entra .18s ease-out}
-.vista-tema img{max-width:100%;max-height:calc(100% - 70px);width:auto;height:auto;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.55)}
-.vista-tema .vt-pie{font-weight:400;font-size:13px;opacity:.8}
+/* Vista previa de un tema (T-16): la captura de la partida encima de todo, con el botón de usarlo */
+.vista-tema{position:fixed;inset:0;z-index:50;border:none;margin:0;background:rgba(10,12,16,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom));color:#fff;font:600 15px/1.3 system-ui,sans-serif;text-transform:none;letter-spacing:0;animation:vt-entra .18s ease-out}
+.vista-tema .btn{flex-shrink:0;max-width:420px}
+.vista-tema img{max-width:100%;flex:0 1 auto;min-height:0;width:auto;height:auto;object-fit:contain;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.55)}
+.vista-tema .vt-pie{font-weight:400;font-size:14px;text-align:center}
 @keyframes vt-entra{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.vista-tema{animation:none}}
 

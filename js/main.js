@@ -17,7 +17,7 @@ import { llamarALaPuerta, responderPeticion, peticionPendiente } from './vecinos
 import { ofrecerRegalo, elegirRegalo, responderTrato } from './tratos.js';
 import { render, UI } from './ui/vista.js';
 import { escucharAtras } from './ui/atras.js';
-import { AJUSTES, ALTURAS_PANEL, cargarAjustes, guardarAjustes, aplicarTema } from './ui/temas.js';
+import { AJUSTES, ALTURAS_PANEL, cargarAjustes, guardarAjustes, aplicarTema, elegirTema } from './ui/temas.js';
 
 let timer = null;
 let mapa3d = null;   // el módulo del mapa en 3D, si el navegador lo permite (si no, queda el mapa plano)
@@ -68,7 +68,7 @@ function tocarCasilla(i) {
 
 // seguro: ya ha dicho que sí a perder la temporada que tenía a medias (v17: antes se pisaba sin preguntar).
 function irA(g, seguro) {
-  UI.persona = null; UI.confirma = null;
+  UI.persona = null; UI.confirma = null; UI.ultimaObra = null;
   if ((g === 'start' || g === 'daily') && !seguro && leerResumenGuardado()) { UI.confirma = g; return dibujar(); }
   if (g === 'cerrarconfirma') return dibujar();
   const top = () => window.scrollTo(0, 0);
@@ -96,13 +96,13 @@ function clic(e) {
   if (d.alc) { UI.alc = d.alc; return dibujar(); }
   if (d.heat) { G.heat = !G.heat; return dibujar(); }
   if (d.job) { changeJob(d.job, +d.d); guardarPartida(); return dibujar(); }
-  if (d.act) { G.sel = G.sel === d.act ? null : d.act; G.msg = ''; G.insp = null; return dibujar(); }
-  if (d.tema) { AJUSTES.tema = d.tema; guardarAjustes(); UI.vistaTema = d.tema; return dibujar(); }
+  if (d.act) { G.sel = G.sel === d.act ? null : d.act; UI.ultimaObra = d.act; G.msg = ''; G.insp = null; return dibujar(); }
+  if (d.tema) { elegirTema(d.tema); UI.vistaTema = null; return dibujar(); }
   if (d.vista) { UI.vistaTema = d.vista; return dibujar(); }
   if (d.cerrarvista) { UI.vistaTema = null; return dibujar(); }
   if (d.datos) { AJUSTES.datos = !AJUSTES.datos; guardarAjustes(); return dibujar(); }
   if (d.panel) { AJUSTES.panel = ALTURAS_PANEL[(ALTURAS_PANEL.indexOf(AJUSTES.panel) + 1) % ALTURAS_PANEL.length]; guardarAjustes(); return dibujar(); }
-  if (d.tab) { if (AJUSTES.panel === 'plegado') { AJUSTES.panel = 'normal'; guardarAjustes(); } UI.tab = d.tab; UI.persona = null; G.insp = null; return dibujar(); }
+  if (d.tab) { if (AJUSTES.panel === 'plegado') { AJUSTES.panel = 'normal'; guardarAjustes(); } UI.tab = d.tab; UI.persona = null; UI.ultimaObra = null; G.insp = null; return dibujar(); }
   if (d.cancel) { G.sel = null; G.msg = ''; return dibujar(); }
   if (d.person) { if (UI.persona === d.person) { UI.persona = null; G.insp = null; } else { UI.persona = d.person; G.insp = W(d.person).home; } return dibujar(); }
   if (d.tile) return tocarCasilla(+d.tile);
