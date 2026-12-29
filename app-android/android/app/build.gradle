@@ -13,7 +13,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // versionCode sube en 1 con cada APK o AAB nuevo; versionName = la versión del juego (data/novedades.js).
-        versionCode 2
+        versionCode 3
         versionName "21"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
