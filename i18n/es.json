@@ -257,6 +257,10 @@
     "hecho": "{obra} hecho por {quien}.",
     "hechoSolo": "{obra}: hecho.",
     "sondeoHecho": "Sondeo completado: se confirma {desastre}. Las obras, a mitad de precio.",
+    "turno": "Empieza el turno {n} de {total}.",
+    "turnoUltimo": "Empieza el turno {n} de {total}, el último antes del desastre.",
+    "turnosMenos": "Esta vez tienes {n} turno{s} para prepararte: {motivos}.",
+    "motivoTurno": {"ayto": "el ayuntamiento está sin luz", "perdido": "perdiste uno con una decisión anterior", "trato": "es el precio del trato"},
     "aquiNo": "Aquí no se puede: {accion}.",
     "seUne": "{nombre} ({oficio}) se une al pueblo.",
     "produccion": {
@@ -463,6 +467,556 @@
     "desbloqueoTema": "Tema: {nombre}"
   },
 
+  "vecinos": {
+    "dice": "{nombre}: «{texto}»",
+    "viene": {
+      "riada": "la riada",
+      "temporal": "el temporal",
+      "incendio": "el fuego",
+      "tormenta": "la tormenta",
+      "alud": "el alud"
+    },
+    "objetivo": {
+      "casa": "Proteger su casa de {desastre}",
+      "reparar": "Arreglarle la casa",
+      "bosque": "No talar en toda la preparación",
+      "recaudar": "No recaudar en toda la preparación",
+      "comida": "Llegar al desastre con {n} de comida",
+      "refugio": "Construir un refugio",
+      "observatorio": "Construir el observatorio",
+      "aljibe": "Construir un aljibe",
+      "muro": "Levantar un muro en la montaña",
+      "dique": "Construir un dique más",
+      "cantera": "No sacar piedra en toda la preparación"
+    },
+    "como": {
+      "casa_riada": "Un dique en su tramo de río, unos sacos o llevarlos al refugio.",
+      "casa_temporal": "Una escollera delante, unos sacos o llevarlos al refugio.",
+      "casa_incendio": "Un cortafuegos entre el bosque y la casa, o llevarlos al refugio.",
+      "casa_tormenta": "Un pararrayos en su casa o al lado, o llevarlos al refugio.",
+      "casa_alud": "Un muro por encima de la casa, o llevarlos al refugio.",
+      "reparar": "Reparar su casa antes del desastre.",
+      "bosque": "Que nadie trabaje en Talar hasta que llegue el desastre.",
+      "recaudar": "Que nadie trabaje en Recaudar hasta que llegue el desastre.",
+      "comida": "Gente en la granja, hasta llegar a {n} o más.",
+      "refugio": "Construir un refugio antes del desastre.",
+      "observatorio": "Construir el observatorio antes del desastre.",
+      "aljibe": "Construir un aljibe antes del desastre.",
+      "muro": "Un muro en la ladera o en el nevero, antes del desastre.",
+      "dique": "Un dique en el río o una escollera en el mar, donde quieras.",
+      "cantera": "Que nadie trabaje en Cantera hasta que llegue el desastre."
+    },
+    "relacion": {
+      "0": "Todavía no sabe qué pensar de ti",
+      "1": "Empieza a fiarse de ti",
+      "2": "Confía en ti: trabaja con más ganas",
+      "-1": "Se acuerda de lo que pasó: trabaja sin ganas",
+      "-2": "Ya no te cree: trabaja sin ganas"
+    },
+    "edurne": {
+      "de": "Agricultora. Vive con su madre, Martina.",
+      "pide": {
+        "casa": "Mi casa es de las primeras que caen si viene {desastre}, y mi madre tiene 84 años: ya no puede correr. ¿Nos la vas a proteger?",
+        "reparar": "Llevamos con un plástico en el tejado desde el último desastre. Mi madre no se queja, y eso es lo que me preocupa. ¿Nos arreglas la casa?",
+        "aljibe": "El huerto aguanta lo que aguanta el agua. Mi padre siempre quiso un aljibe y nunca hubo para hacerlo. ¿Lo hacemos?"
+      },
+      "vuelveBien": "La otra vez cumpliste, por eso vengo.",
+      "vuelveMal": "Mi madre me ha dicho que no viniera, después de lo de la otra vez.",
+      "si": "Gracias. Se lo digo a mi madre ahora mismo.",
+      "no": "Vale. Prefiero saberlo ya.",
+      "cumplido": "Dijiste que lo harías y lo hiciste. Mi madre te ha guardado un bote de tomate.",
+      "cumplidoGolpe": "Se nos ha llevado media casa, pero sé lo que hiciste por evitarlo. Eso no se me olvida.",
+      "roto": "Estuvimos esperando. No vino nadie.",
+      "rotoGolpe": "Mi madre preguntó toda la noche cuándo ibais a venir. No supe qué decirle.",
+      "sorpresa": "Me dijiste que no llegabas, y ahí estaba hecho. ¿Por qué no lo dijiste?",
+      "negadoGolpe": "Lo hemos perdido casi todo. No te lo reprocho: me lo dijiste a la cara.",
+      "voz": {
+        "bien": "Mi madre ha puesto una silla más en la mesa. Dice que es para ti.",
+        "normal": "Este año las lechugas vienen tarde. Como todo.",
+        "mal": "Tengo prisa."
+      },
+      "fin": {
+        "bien": "Edurne sembró otra vez en primavera. Martina cumplió 85, y hubo tarta para todo el pueblo.",
+        "normal": "Edurne sigue con su huerto. Os saludáis al cruzaros.",
+        "mal": "Edurne sigue en el pueblo, pero cuando habla de aquel año no dice tu nombre.",
+        "ido": "Edurne y Martina viven ahora con unos primos, lejos del río."
+      },
+      "seVa": "Mi madre y yo nos vamos con mis primos. No es por el río. Es que ya no te creo."
+    },
+    "joseba": {
+      "de": "Leñador. Su abuelo plantó el bosque.",
+      "pide": {
+        "bosque": "Ese bosque lo plantó mi abuelo, árbol a árbol. Llevo toda la vida cortándolo y sé cuándo hay que parar. Dale un respiro esta vez.",
+        "casa": "No soy de pedir. Pero si viene {desastre}, mi casa no aguanta. ¿Me echas una mano?",
+        "reparar": "Se me cuela el viento por media casa. Yo pongo el trabajo que haga falta. ¿La arreglamos?"
+      },
+      "vuelveBien": "Tú tienes palabra, ya lo vi.",
+      "vuelveMal": "No sé para qué vengo, visto lo visto.",
+      "si": "Bien. Con eso me vale.",
+      "no": "Ya. Siempre hay algo antes.",
+      "cumplido": "Mi abuelo te habría dado la mano. Toma la mía.",
+      "cumplidoGolpe": "No ha bastado. Pero tú estabas ahí, y eso cuenta.",
+      "roto": "En mi casa, dar la palabra era algo serio.",
+      "rotoGolpe": "He dormido en el cobertizo. He tenido tiempo de pensar en lo que me prometiste.",
+      "sorpresa": "Dijiste que no y luego lo hiciste. No hay quien te entienda. Me gusta.",
+      "negadoGolpe": "Se la ha llevado por delante. Bueno. Ya me lo avisaste.",
+      "voz": {
+        "bien": "Esta mañana he visto un corzo en el claro. Hacía años.",
+        "normal": "Va a cambiar el viento. Me lo dice la rodilla.",
+        "mal": "Tú a lo tuyo. Yo a lo mío."
+      },
+      "fin": {
+        "bien": "Joseba ha plantado veinte robles. Dice que uno lleva tu nombre, pero no quiere decir cuál.",
+        "normal": "Joseba sigue subiendo al monte cada mañana, solo, como siempre.",
+        "mal": "Joseba no ha vuelto a entrar en el ayuntamiento.",
+        "ido": "La casa de Joseba está cerrada. El hacha sigue en la puerta."
+      },
+      "seVa": "He dejado la llave en el ayuntamiento. No hace falta que digas nada."
+    },
+    "rosa": {
+      "de": "Lleva la tienda. Se entera de todo.",
+      "pide": {
+        "recaudar": "La gente me compra fiado y yo ya no sé a quién decirle que no. No nos cobréis esta vez, aunque sea sólo esta.",
+        "casa": "En casa tengo todo el género de la tienda. Si {desastre} me lo estropea, no hay tienda ni para mí ni para nadie. ¿Me la proteges?",
+        "reparar": "Tengo la harina en el dormitorio y la cama en la cocina. ¿Me arregláis la casa, por favor?"
+      },
+      "vuelveBien": "Ya le he contado a todo el mundo que cumpliste.",
+      "vuelveMal": "En la tienda dicen que no te lo pida, que para qué.",
+      "si": "¡Ay, gracias! Mira que lo voy contando por ahí, ¿eh?",
+      "no": "Bueno. Ya me las apañaré, como siempre.",
+      "cumplido": "Hoy han venido tres a pagarme lo que debían. Eso es por ti.",
+      "cumplidoGolpe": "He perdido el género, pero no la tienda. Si no llegas a ayudar, cierro.",
+      "roto": "Le dije a todo el mundo que podían fiarse de ti. Ahora me miran a mí.",
+      "rotoGolpe": "Lo he perdido todo, y encima fui yo quien dijo que podíamos fiarnos.",
+      "sorpresa": "¿Pero no decías que no podías? Anda, ven, que te invito a un café.",
+      "negadoGolpe": "Toda la harina, hecha engrudo. Al menos no me vendiste humo.",
+      "voz": {
+        "bien": "Hoy el café te lo pongo yo. Y no discutas.",
+        "normal": "¿Has oído lo que dicen del tiempo? Yo, por si acaso, he pedido velas.",
+        "mal": "Son dos con cincuenta. Se paga ahora."
+      },
+      "fin": {
+        "bien": "La tienda de Rosa abrió con toldo nuevo. En la pared hay una foto vuestra.",
+        "normal": "La tienda de Rosa sigue abierta. No es poco.",
+        "mal": "Rosa sigue contando lo de aquel año a quien entra en la tienda. Y en esa historia no quedas bien.",
+        "ido": "La tienda está cerrada. Ahora hay que ir a comprar el pan a otro pueblo."
+      },
+      "seVa": "Cierro la tienda. A la gente se le puede fiar una vez, dos no."
+    },
+    "iker": {
+      "de": "Tiene 19 años. Llegó al pueblo hace poco.",
+      "pide": {
+        "observatorio": "En mi cuaderno apunto el cielo todos los días. Si tuviéramos un observatorio, serviría para algo. ¿Lo hacemos?",
+        "casa": "Es la primera casa que tengo. Si viene {desastre}, no sé ni qué hay que hacer. ¿Me ayudas a protegerla?",
+        "reparar": "He intentado arreglar yo el tejado y lo he dejado peor. ¿Me echáis una mano?"
+      },
+      "vuelveBien": "Como la otra vez me hiciste caso, me he animado a venir.",
+      "vuelveMal": "Ya sé que no soy el primero de la lista, eso me quedó claro.",
+      "si": "¿En serio? ¡Voy a contárselo a todos!",
+      "no": "Ah. Claro, no pasa nada. Era una idea.",
+      "cumplido": "Es la primera vez que alguien se toma en serio lo que digo.",
+      "cumplidoGolpe": "La casa está hecha polvo, pero no me voy. Aquí me habéis ayudado.",
+      "roto": "Ya me habían dicho que aquí las cosas se prometen y ya está.",
+      "rotoGolpe": "Me quedé dentro porque creía que ibais a venir.",
+      "sorpresa": "¡Lo has hecho! Pensaba que ni me habías escuchado.",
+      "negadoGolpe": "Tenía cuatro cosas, y ya no las tengo. Me avisaste, sí.",
+      "voz": {
+        "bien": "He dibujado el pueblo. Si te fijas, se te ve en la puerta del ayuntamiento.",
+        "normal": "Aquí por la noche se ven muchísimas estrellas. En la ciudad no había.",
+        "mal": "He mirado los horarios del autobús. Por mirar."
+      },
+      "fin": {
+        "bien": "Iker se queda. Ha pedido las llaves de la escuela para enseñar las estrellas a los críos.",
+        "normal": "Iker sigue aquí. De momento, dice.",
+        "mal": "Iker tiene la maleta hecha detrás de la puerta.",
+        "ido": "Iker cogió el autobús un martes. Se dejó el cuaderno."
+      },
+      "seVa": "Me voy en el autobús de las siete. Aquí me gustaba el cielo."
+    },
+    "amaia": {
+      "de": "Médica. No hay otra en todo el valle.",
+      "pide": {
+        "comida": "Estoy viendo a gente que cena un café. Necesito que lleguemos al desastre con {n} de comida, por lo menos. ¿Puedes?",
+        "refugio": "La última vez atendí a la gente en mi cocina. Necesitamos un sitio donde meterla antes, no después. ¿Hacemos un refugio?",
+        "casa": "Tengo los medicamentos en casa. Si {desastre} llega hasta ahí, no tendré con qué curar a nadie. ¿La proteges?",
+        "reparar": "Paso consulta en una casa con goteras. No es por mí, es por ellos. ¿La arregláis?"
+      },
+      "vuelveBien": "Contigo se puede contar. Así que cuento contigo.",
+      "vuelveMal": "No vengo por gusto, después de la otra vez.",
+      "si": "Bien. Una cosa menos en la que pensar.",
+      "no": "Entendido. Entonces me preparo para lo otro.",
+      "cumplido": "Anoche no vino nadie a mi puerta. No sabes lo que es eso.",
+      "cumplidoGolpe": "Salvé casi todos los medicamentos gracias a lo que hicisteis. La pared da igual.",
+      "roto": "Organicé todo contando con tu palabra. Ese fue mi error.",
+      "rotoGolpe": "Los medicamentos, en el barro. Y yo, con gente esperando en la puerta.",
+      "sorpresa": "No contaba con ello. Esta noche voy a dormir hasta yo.",
+      "negadoGolpe": "Me he quedado casi sin medicamentos. Como me avisaste, moví los que pude.",
+      "voz": {
+        "bien": "Hoy he dormido siete horas. Apúntatelo.",
+        "normal": "Come algo, que tienes mala cara.",
+        "mal": "Si no es una urgencia, ahora no puedo."
+      },
+      "fin": {
+        "bien": "A Amaia le ofrecieron una plaza en la ciudad. Dijo que ya tenía pueblo.",
+        "normal": "Amaia sigue siendo la única médica del valle.",
+        "mal": "Amaia hace su trabajo, y lo hace bien. Contigo sólo habla de trabajo.",
+        "ido": "La consulta está cerrada. El médico más cercano, a cuarenta minutos."
+      },
+      "seVa": "Me han ofrecido una plaza donde, si piden vendas, llegan vendas. Me voy."
+    },
+    "nerea": {
+      "de": "Patrona de barco. Vende lo que pesca.",
+      "pide": {
+        "recaudar": "Llevamos dos semanas con los barcos amarrados. Sin mar no hay venta, y sin venta no hay con qué pagarte. Esta vez, no cobres.",
+        "casa": "Desde la ventana veo el barco y también lo que viene. Si entra {desastre}, mi casa está en medio. ¿La protegemos?",
+        "observatorio": "Salgo a las cuatro de la mañana mirando al cielo y rezando. Con un observatorio saldría sabiendo. ¿Lo hacemos?",
+        "reparar": "Duermo en el barco porque en casa entra más agua que en la bodega. ¿Me la arregláis?"
+      },
+      "vuelveBien": "La otra vez me pude fiar. Aquí me tienes.",
+      "vuelveMal": "Mi tripulación apostaba a que no volvería a pedirte nada.",
+      "si": "Hecho. En la mar, eso vale más que un papel.",
+      "no": "Claro y pronto. Así se puede trabajar.",
+      "cumplido": "Te he dejado una merluza en la puerta. No es un regalo, es un gracias.",
+      "cumplidoGolpe": "La casa ha hecho agua, pero no se ha hundido. Sin ti, sí.",
+      "roto": "En un barco, si dices que sujetas el cabo, lo sujetas.",
+      "rotoGolpe": "Lo vi venir desde la ventana. Y a ti no te vi por ningún lado.",
+      "sorpresa": "Dijiste que no y apareciste con todo hecho. Tú serías buena gente a bordo.",
+      "negadoGolpe": "Me ha entrado hasta la cocina. Como dijiste que no podías, saqué lo que pude.",
+      "seVa": "Me llevo el barco a otro puerto. Aquí ya no hay a quién echarle un cabo.",
+      "voz": {
+        "bien": "Mañana entra buena marea. Si te animas, hay sitio a bordo.",
+        "normal": "Las gaviotas se han ido tierra adentro. No me gusta.",
+        "mal": "Estoy cosiendo redes. ¿Querías algo?"
+      },
+      "fin": {
+        "bien": "Nerea ha pintado el barco. En la popa, muy pequeño, ha puesto el año y la palabra «gracias».",
+        "normal": "Nerea sigue saliendo a las cuatro. Algunos días se ve la luz del barco.",
+        "mal": "Nerea vende el pescado en el puerto de al lado. Dice que allí cumplen.",
+        "ido": "El amarre de Nerea está vacío. Nadie lo ha ocupado."
+      }
+    },
+    "koldo": {
+      "de": "Albañil. Levantó media escollera con sus manos.",
+      "pide": {
+        "dique": "Conozco cada piedra de esa escollera, porque la mitad las puse yo. Le falta un tramo. No me hagas morirme viéndola a medias.",
+        "casa": "He hecho casas para todo el pueblo y la mía es la peor. Si llega {desastre}, no la cuenta. ¿Me ayudas?",
+        "refugio": "Sé levantar un refugio en una semana. Lo que no sé es convencer a los de arriba. Y tú eres los de arriba.",
+        "reparar": "Un albañil con el tejado roto. Ya he oído todos los chistes. ¿Me dejas material para arreglarlo?"
+      },
+      "vuelveBien": "Tú y yo ya hemos hecho buena obra.",
+      "vuelveMal": "Vengo a pedirte algo. Sí, otra vez. No aprendo.",
+      "si": "Pues venga, que el cemento no espera.",
+      "no": "Pues nada. Otra cosa que se queda a medias.",
+      "cumplido": "Mírala. Eso va a estar ahí cuando no estemos ninguno de los dos.",
+      "cumplidoGolpe": "Ha cedido, pero estaba bien hecho. De eso entiendo.",
+      "roto": "He visto obras paradas por falta de dinero. Por falta de palabra, pocas.",
+      "rotoGolpe": "Cuarenta años levantando paredes para los demás. La mía la he visto caer yo solo.",
+      "sorpresa": "¿Y esto? ¿Quién ha puesto esto aquí? ...Está bien puesto.",
+      "negadoGolpe": "Se ha caído el lado que yo ya sabía. No te apures, me lo dijiste.",
+      "seVa": "Me voy con mi hija. Allí también hay paredes, y alguien que las quiere.",
+      "voz": {
+        "bien": "Le estoy enseñando a un chaval a mezclar cemento. Va mal, pero va.",
+        "normal": "Esa pared la hice yo en el 84. Ni una grieta.",
+        "mal": "No me distraigas, que esto fragua."
+      },
+      "fin": {
+        "bien": "Koldo dejó sus iniciales en la última piedra. Al lado, puso las tuyas.",
+        "normal": "Koldo pasea cada tarde por la escollera, contando piedras.",
+        "mal": "Koldo guardó las herramientas y dijo que para el ayuntamiento, ni un ladrillo más.",
+        "ido": "Quedan sus paredes. Koldo vive ahora con su hija, tierra adentro."
+      }
+    },
+    "anton": {
+      "de": "Carpintero de ribera. Repara los barcos.",
+      "pide": {
+        "bosque": "Para una quilla hace falta un roble de cien años, y quedan los justos. Si sigues talando, mi oficio se acaba conmigo. Para un poco.",
+        "casa": "El taller está debajo de casa, con dos barcos a medio hacer. Si entra {desastre}, pierden el barco dos familias. ¿Lo protegemos?",
+        "comida": "En mi mesa somos siete, y ayer cenamos cinco. Haz que lleguemos al desastre con {n} de comida. No te pido más.",
+        "reparar": "Tapo agujeros en barcos ajenos y en mi casa se ve el cielo. ¿Me la arregláis?"
+      },
+      "vuelveBien": "La otra vez cumpliste. En mi taller se habló bien de ti.",
+      "vuelveMal": "Dicen que la madera que se tuerce no se endereza. A ver si es mentira.",
+      "si": "Con eso me voy tranquilo.",
+      "no": "Lo entiendo. No me gusta, pero lo entiendo.",
+      "cumplido": "Te he tallado una cosa. Es un barco. Pequeño, que tampoco hay tanta madera.",
+      "cumplidoGolpe": "Uno de los barcos se ha salvado. Uno es mucho.",
+      "roto": "Una junta mal hecha no se nota hasta que hay mar.",
+      "rotoGolpe": "Los dos barcos, astillas. He tenido que ir yo a decírselo a las familias.",
+      "sorpresa": "Me habías dicho que no contara contigo. Me alegro de no haberte creído.",
+      "negadoGolpe": "Saqué las herramientas a tiempo porque me avisaste. Los barcos, no.",
+      "seVa": "Me llevo las herramientas. La madera que se tuerce dos veces, se tira.",
+      "voz": {
+        "bien": "El barco que estoy haciendo va a llevar el nombre del pueblo.",
+        "normal": "La madera habla. Hoy cruje: va a cambiar el tiempo.",
+        "mal": "Tengo faena."
+      },
+      "fin": {
+        "bien": "Anton botó un barco nuevo. Lo bautizó Arrieta, y te tocó a ti romper la botella.",
+        "normal": "Anton sigue en su taller, con la radio puesta y serrín en las cejas.",
+        "mal": "Anton cierra el taller con llave cuando pasas.",
+        "ido": "En el taller de Anton queda un barco a medio hacer."
+      }
+    },
+    "benita": {
+      "de": "Pastora, 71 años. Tiene cuarenta ovejas, y todas tienen nombre.",
+      "pide": {
+        "comida": "He empezado a dar a las ovejas lo mío y a comer yo lo suyo. Haz que haya {n} de comida antes del desastre, que así no se pasa un invierno.",
+        "casa": "Las ovejas duermen debajo de mi casa. Si baja {desastre}, no me da tiempo a sacarlas a todas. Y yo no elijo. ¿Me ayudas?",
+        "refugio": "He pasado noches en una cueva con la nieve por la cintura. A los jóvenes no les deseo eso. Haz un refugio.",
+        "reparar": "Tengo dos ovejas en el dormitorio porque el establo no tiene techo. Roncan. ¿Me lo arregláis?"
+      },
+      "vuelveBien": "A ti ya te conocen hasta las ovejas.",
+      "vuelveMal": "A mis años una perdona, pero no se le olvida.",
+      "si": "Se lo voy a decir a Lucera, que es la que manda.",
+      "no": "Bien está. Peores noes me han dicho.",
+      "cumplido": "Ha nacido un cordero esta noche. Le he puesto tu nombre. Es feo, pero va a ser fuerte.",
+      "cumplidoGolpe": "Me ha tirado media casa. Las cuarenta están vivas. Las he contado tres veces.",
+      "roto": "Me quedé en la puerta con el farol hasta las dos.",
+      "rotoGolpe": "Eran cuarenta. Ahora son treinta y una. Te puedo decir los nueve nombres.",
+      "sorpresa": "Dices que no y luego haces que sí. Como mi difunto marido.",
+      "negadoGolpe": "Las subí al monte de noche, como me avisaste. La casa ya la veremos.",
+      "seVa": "Bajo al valle con las ovejas. A mis años, y que me eche una promesa.",
+      "voz": {
+        "bien": "Toma, un queso. Y tráeme el paño de vuelta.",
+        "normal": "Las ovejas miran todas para el mismo lado. Eso es que algo viene.",
+        "mal": "Perro, quieto. Que es del ayuntamiento."
+      },
+      "fin": {
+        "bien": "Benita tiene cuarenta y seis ovejas. Tu cordero es el más feo y el que más corre.",
+        "normal": "Benita sigue subiendo al puerto. La oyes antes de verla, por los cencerros.",
+        "mal": "Benita da la vuelta larga para no pasar por el ayuntamiento.",
+        "ido": "Ya no se oyen los cencerros por la mañana."
+      }
+    },
+    "xabier": {
+      "de": "Bombero. Rescate de montaña.",
+      "pide": {
+        "muro": "Hace once inviernos llegué a una casa veinte minutos tarde. Un muro allí arriba compra veinte minutos. Hazlo.",
+        "observatorio": "Cuando suena mi teléfono ya es tarde. Dame un observatorio y salgo antes de que suene.",
+        "casa": "Yo voy a estar fuera, sacando a otros. Si viene {desastre}, en mi casa están mis dos hijos. ¿Te ocupas tú?",
+        "reparar": "Mis hijos duermen con el gorro puesto. Yo no tengo tiempo de arreglar la casa, y me da vergüenza decirlo. ¿Puedes?"
+      },
+      "vuelveBien": "Contigo iría atado a la misma cuerda.",
+      "vuelveMal": "No debería pedírtelo otra vez. Pero no es para mí.",
+      "si": "Vale. Lo doy por hecho y me olvido.",
+      "no": "Recibido. Me organizo.",
+      "cumplido": "Esta noche no hemos tenido que sacar a nadie. Es la mejor noche que hay.",
+      "cumplidoGolpe": "Se ha venido abajo una pared, y los niños están bien. Con eso me vale para siempre.",
+      "roto": "Conté contigo. En la montaña, contar mal cuesta caro.",
+      "rotoGolpe": "Saqué a cuatro personas de la nieve. A mis hijos los sacó un vecino.",
+      "sorpresa": "Lo he visto al bajar. No sabía que lo ibais a hacer. Gracias.",
+      "negadoGolpe": "Los niños estaban con su tía. Porque me dijiste que no a tiempo.",
+      "seVa": "Pido el traslado. No puedo salir ahí arriba pensando en si aquí abajo cumplís.",
+      "voz": {
+        "bien": "Mi hija pequeña quiere ser alcaldesa. Le he dicho que duerma más que tú.",
+        "normal": "La nieve de arriba está blanda. Lo digo por decir.",
+        "mal": "Estoy de guardia."
+      },
+      "fin": {
+        "bien": "Xabier lleva una foto del pueblo en el casco. Dice que es para saber adónde volver.",
+        "normal": "Xabier sigue de guardia. El teléfono ha sonado menos este mes.",
+        "mal": "Xabier ya no avisa al ayuntamiento cuando sube. Avisa a los vecinos.",
+        "ido": "El equipo de rescate viene ahora de otro valle. Tarda cuarenta minutos."
+      }
+    },
+    "leire": {
+      "de": "Cantera, como su padre. Conoce la ladera.",
+      "pide": {
+        "cantera": "Pego la oreja a la roca, y suena a hueco. Mi padre la oyó sonar así una vez. No saquéis más piedra hasta que pase esto.",
+        "muro": "La ladera está cansada, se le nota en las grietas. Un muro la sujetaría. Yo te digo dónde.",
+        "casa": "Vivo donde vivía mi padre, y él siempre decía que era mal sitio. Si viene {desastre}, tendrá razón. ¿La protegemos?",
+        "reparar": "Tengo una grieta en la pared por la que cabe la mano. Y no paro de meter la mano. ¿La arreglamos?"
+      },
+      "vuelveBien": "Me escuchaste. Eso no lo hace todo el mundo.",
+      "vuelveMal": "La piedra por lo menos avisa antes de romperse.",
+      "si": "Gracias. Voy a decírselo a los de la cantera.",
+      "no": "Vale. Pero escúchala tú también, si pasas por allí.",
+      "cumplido": "He vuelto a pegar la oreja. Suena llena. Ven, escucha.",
+      "cumplidoGolpe": "La casa de mi padre ha perdido una pared. Las otras tres te las debo.",
+      "roto": "Te dije cómo sonaba. Me dijiste que sí con la cabeza y ya está.",
+      "rotoGolpe": "Mi padre tenía razón con la casa. Y yo no la tenía contigo.",
+      "sorpresa": "Pensaba que me tomabas por loca con lo de la roca. Y mira.",
+      "negadoGolpe": "Ha caído la pared de la grieta. La vacié el día que me dijiste que no.",
+      "seVa": "Me voy a una cantera del sur. La montaña y tú sonáis a hueco.",
+      "voz": {
+        "bien": "He encontrado un fósil. Una concha, aquí arriba. Te la guardo.",
+        "normal": "Con el frío, la piedra canta. Si te callas, se oye.",
+        "mal": "Cuidado con la cabeza, que caen piedras."
+      },
+      "fin": {
+        "bien": "Leire talló un banco en la plaza, de una sola pieza. Dice que es para que te sientes de una vez.",
+        "normal": "Leire sigue en la cantera, con la oreja pegada a la roca.",
+        "mal": "Leire avisa de las grietas a todos menos a ti.",
+        "ido": "Nadie ha vuelto a pegar la oreja a la roca."
+      }
+    },
+    "matilde": {
+      "de": "Barquera, 68 años. Cruza a la gente de una orilla a otra.",
+      "pide": {
+        "dique": "Llevo cincuenta años cruzando esta ría y nunca la he visto subir así. Ponle un dique, que yo remo, pero no hago milagros.",
+        "casa": "Mi casa tiene marcas en la pared, una por cada riada. Ya no me queda pared. Si viene {desastre}, ¿me la proteges?",
+        "recaudar": "Esta semana he cruzado a treinta personas y me han pagado dos. No es que no quieran. No cobres tú tampoco.",
+        "reparar": "En mi barca entra menos agua que en mi salón. ¿Me arregláis la casa?"
+      },
+      "vuelveBien": "Sube, que a ti no te cobro el viaje.",
+      "vuelveMal": "Te cruzo porque cruzo a todo el mundo.",
+      "si": "Buen remo. Así da gusto.",
+      "no": "Pues a remar cada uno por su lado.",
+      "cumplido": "Hoy he cruzado de vacío, sólo por ver la ría tranquila. Eso lo has hecho tú.",
+      "cumplidoGolpe": "Ha entrado agua, pero he hecho la marca más baja que la otra vez.",
+      "roto": "Me quedé en medio de la ría, mirando a las dos orillas. No había nadie en ninguna.",
+      "rotoGolpe": "He hecho la marca en el techo. En la pared ya no cabía.",
+      "sorpresa": "Mira quién llega remando cuando ya nadie le esperaba.",
+      "negadoGolpe": "Saqué los muebles en la barca, en cinco viajes. Me diste tiempo.",
+      "seVa": "Me voy con la corriente, como hacen las barcas cuando nadie las ata.",
+      "voz": {
+        "bien": "¿Sabes remar? Pues ya es hora. Mañana, a las siete.",
+        "normal": "En una orilla dicen una cosa y en la otra, la contraria. Y yo, en medio.",
+        "mal": "La barca va llena."
+      },
+      "fin": {
+        "bien": "Matilde te enseñó a remar. Los domingos cruzas tú a la gente, y ella critica desde la orilla.",
+        "normal": "Matilde sigue cruzando a la gente. Ha pintado la barca de azul.",
+        "mal": "Matilde cruza a todo el mundo gratis menos a ti.",
+        "ido": "Ahora, para ir a la otra orilla, hay que dar la vuelta entera."
+      }
+    },
+    "unai": {
+      "de": "Agricultor. Va a ser padre en otoño.",
+      "pide": {
+        "casa": "Hemos pintado la habitación de amarillo. Si llega {desastre}, no sé cómo se lo digo a Ane. ¿Nos ayudas a proteger la casa?",
+        "comida": "Ane tiene que comer por dos, y le estoy diciendo que ya he cenado. Necesitamos llegar al desastre con {n} de comida.",
+        "aljibe": "La huerta está seca, y en otoño seremos uno más. Con un aljibe me quedaría tranquilo. ¿Lo hacemos?",
+        "reparar": "La cuna está en la cocina, porque es donde no gotea. ¿Nos arregláis la casa antes de otoño?"
+      },
+      "vuelveBien": "Ane dice que vaya directo a hablar contigo. Que tú sí.",
+      "vuelveMal": "Ane no sabe que he venido. Está enfadada contigo.",
+      "si": "Uf. Gracias. No sabes el peso que me quitas.",
+      "no": "Ya. No, si lo entiendo. Ya se me ocurrirá algo.",
+      "cumplido": "Se ha movido. El bebé. Justo cuando se lo estaba contando a Ane.",
+      "cumplidoGolpe": "La casa está mal, pero la habitación amarilla está entera. Entera.",
+      "roto": "Le dije a Ane que estuviera tranquila. Se lo dije yo.",
+      "rotoGolpe": "La cuna ha aparecido en la otra orilla.",
+      "sorpresa": "¿Lo has hecho? ¡Ane! ¡Ane, ven a ver esto!",
+      "negadoGolpe": "Nos pilló en casa de mis suegros. Porque dijiste que no podías, que si no...",
+      "seVa": "Nos vamos antes de que nazca. Ane no quiere que crezca esperando.",
+      "voz": {
+        "bien": "Si es niña, Ane quiere ponerle el nombre del pueblo. Yo ya he dicho que sí.",
+        "normal": "He leído tres libros de bebés. Ahora tengo más miedo.",
+        "mal": "Me esperan en casa."
+      },
+      "fin": {
+        "bien": "Nació en octubre, un día sin lluvia. Te llevaron a verla antes que a nadie.",
+        "normal": "Nació en octubre. Unai duerme poco y sonríe mucho.",
+        "mal": "Nació en octubre. Te enteraste por otros.",
+        "ido": "La habitación amarilla está vacía. Nació lejos, y dicen que está bien."
+      }
+    },
+    "lucia": {
+      "de": "Médica. Vino para un mes y lleva seis años.",
+      "pide": {
+        "refugio": "La consulta está en una orilla, y la mitad de mis pacientes, en la otra. Cuando sube la ría, elijo a quién atiendo. No quiero elegir más: haz un refugio.",
+        "comida": "Hoy he recetado comer. En serio, lo he escrito en una receta. Necesito {n} de comida antes del desastre.",
+        "casa": "Tengo las vacunas en la nevera de casa. Si entra {desastre} y se va la luz, se pierden todas. ¿La proteges?",
+        "reparar": "Ayer cosí una ceja con un paraguas abierto encima. ¿Me arregláis la casa?"
+      },
+      "vuelveBien": "Le hablo de ti a los pacientes. Les baja la tensión.",
+      "vuelveMal": "Prefería no tener que venir.",
+      "si": "Perfecto. Tacho una cosa de la lista.",
+      "no": "De acuerdo. Pues plan B. Siempre tengo plan B.",
+      "cumplido": "Hoy sólo he visto un catarro. Uno. Casi le doy un abrazo.",
+      "cumplidoGolpe": "Hemos perdido la nevera y salvado las vacunas. Es un buen cambio.",
+      "roto": "No tenía plan B. Me habías dicho que no hacía falta.",
+      "rotoGolpe": "Las vacunas, perdidas. He tenido que llamar a los padres, uno a uno.",
+      "sorpresa": "No lo tenía apuntado. No sé ni dónde tacharlo.",
+      "negadoGolpe": "El plan B ha funcionado a medias. Pero lo tenía, gracias a que fuiste claro conmigo.",
+      "seVa": "Vine para un mes. Creo que ya ha pasado.",
+      "voz": {
+        "bien": "Me han preguntado cuándo me voy. He dicho que quién se va.",
+        "normal": "Lávate las manos. Siempre. Es gratis.",
+        "mal": "¿Estás enfermo? No. Pues otro día."
+      },
+      "fin": {
+        "bien": "Lucía ha comprado la casa. Seis años con la maleta hecha, y ayer la vació.",
+        "normal": "Lucía sigue diciendo que está de paso.",
+        "mal": "Lucía ha pedido el traslado. Todavía no le han contestado.",
+        "ido": "En la puerta de la consulta queda un cartel: «Vuelvo en un mes»."
+      }
+    }
+  },
+  "cronica": {
+    "casa": {
+      "cumplido": "{nombre} temía por su casa. Diste tu palabra, y quedó protegida de {desastre}.",
+      "cumplidoGolpe": "Protegiste la casa de {nombre} y no bastó. Pero estuviste ahí.",
+      "roto": "Prometiste proteger la casa de {nombre} y no lo hiciste. Esa vez hubo suerte.",
+      "rotoGolpe": "Prometiste proteger la casa de {nombre}. No fue nadie, y se dañó.",
+      "sorpresa": "A {nombre} le dijiste que no llegabas. Y aun así protegiste su casa.",
+      "no": "{nombre} pidió ayuda para su casa. No podías, y se lo dijiste.",
+      "negadoGolpe": "No pudiste ayudar a {nombre}, y su casa se dañó. Al menos lo sabía."
+    },
+    "reparar": {
+      "cumplido": "{nombre} volvió a tener un tejado, como le prometiste.",
+      "roto": "{nombre} siguió con la casa rota, esperando a que cumplieras.",
+      "sorpresa": "Arreglaste la casa de {nombre} sin haber prometido nada.",
+      "no": "{nombre} tuvo que esperar para ver su casa arreglada."
+    },
+    "bosque": {
+      "cumplido": "{nombre} pidió un respiro para el bosque, y se lo diste.",
+      "roto": "Prometiste a {nombre} no tocar el bosque. Se oyeron las hachas en todo el valle.",
+      "sorpresa": "Sin decir nada, dejaste en paz el bosque que defendía {nombre}.",
+      "no": "Hacía falta madera, y a {nombre} le tocó ver caer más árboles."
+    },
+    "recaudar": {
+      "cumplido": "No se cobró a nadie, como pidió {nombre}, y el pueblo respiró.",
+      "roto": "Prometiste a {nombre} no cobrar. El recibo llegó igual.",
+      "sorpresa": "{nombre} no se lo esperaba: al final no cobraste a nadie.",
+      "no": "{nombre} pidió un respiro, pero el pueblo necesitaba el dinero."
+    },
+    "comida": {
+      "cumplido": "Hubo comida para todos, como te pidió {nombre}.",
+      "roto": "{nombre} pidió comida, y prometiste que la habría. No la hubo.",
+      "sorpresa": "No prometiste nada, y al final hubo comida de sobra. {nombre} tomó nota.",
+      "no": "{nombre} avisó de que faltaba comida. Hubo que apretarse el cinturón."
+    },
+    "refugio": {
+      "cumplido": "Se levantó el refugio que pidió {nombre}.",
+      "roto": "El refugio que prometiste a {nombre} se quedó en palabras.",
+      "sorpresa": "{nombre} no contaba con el refugio, y ahí estaba.",
+      "no": "{nombre} se quedó sin el refugio que pedía."
+    },
+    "observatorio": {
+      "cumplido": "{nombre} fue la primera persona en subir al observatorio.",
+      "roto": "{nombre} esperó el observatorio que le prometiste.",
+      "sorpresa": "Le dijiste que no a {nombre}, y luego le hiciste el observatorio.",
+      "no": "{nombre} siguió mirando el cielo a ojo."
+    },
+    "aljibe": {
+      "cumplido": "{nombre} tuvo por fin su aljibe.",
+      "roto": "El aljibe que prometiste a {nombre} se quedó en una raya pintada en el suelo.",
+      "sorpresa": "{nombre} se encontró con el aljibe hecho.",
+      "no": "El aljibe de {nombre} tuvo que esperar."
+    },
+    "muro": {
+      "cumplido": "Se levantó el muro que pidió {nombre}.",
+      "roto": "El muro que prometiste a {nombre} no pasó del papel.",
+      "sorpresa": "{nombre} no contaba con el muro, y ahí estaba.",
+      "no": "{nombre} pidió un muro. No se podía con todo."
+    },
+    "dique": {
+      "cumplido": "Se puso una piedra más contra el agua, como pidió {nombre}.",
+      "roto": "{nombre} esperó el dique que le prometiste.",
+      "sorpresa": "Le dijiste que no a {nombre}, y luego hiciste el dique.",
+      "no": "{nombre} pidió un dique más, y hubo que elegir."
+    },
+    "cantera": {
+      "cumplido": "La cantera calló unos días, como pidió {nombre}.",
+      "roto": "Prometiste a {nombre} parar la cantera. No paró.",
+      "sorpresa": "{nombre} se encontró la cantera en silencio.",
+      "no": "{nombre} avisó de la ladera, pero hacía falta piedra."
+    },
+    "seFue": "Después de eso, {nombre} se fue del pueblo."
+  },
+
   "temas": {
     "papel": {"nombre": "Papel", "desc": "El de siempre, más cuidado: papel cálido, títulos con serifa y botones con relieve.", "desbloqueo": ""},
     "diorama": {"nombre": "Diorama", "desc": "Cielo pastel y colores suaves, como una maqueta.", "desbloqueo": ""},
@@ -478,6 +1032,40 @@
   },
 
   "ui": {
+    "vecinos": {
+      "cuesta": "Cuesta {coste}.",
+      "siCumples": "Si cumples, sube la moral ({n}).",
+      "siFallas": "Si fallas, baja ({n}).",
+      "seIra": "Si vuelves a fallarle, se irá del pueblo.",
+      "efecto": "{n} de moral",
+      "yVecino": "y un vecino menos",
+      "rinde": "Rinde 1 más en lo que produzca (o {dinero} más de dinero).",
+      "rindeMenos": "Rinde 1 menos en lo que produzca (o {dinero} menos de dinero).",
+      "llama": "Llaman a tu puerta",
+      "llamanDos": "Llaman dos a la vez",
+      "elige": "No llegas a todo: sólo puedes dar tu palabra a uno.",
+      "para": "Haría falta:",
+      "si": "Te doy mi palabra",
+      "no": "Esta vez no puedo",
+      "siA": "Dar mi palabra a {nombre}",
+      "ninguno": "No puedo prometer nada",
+      "promesa": "Tu palabra a {nombre}:",
+      "hecho": "hecho",
+      "pendiente": "pendiente",
+      "vasBien": "de momento, sí",
+      "cuidado": "¡hay gente en ello!",
+      "rota": "no la has cumplido",
+      "despues": "Lo que te dicen"
+    },
+    "cronica": {
+      "titulo": "La crónica de {pueblo}",
+      "gano": "Llegaron {total} desastres, uno detrás de otro. Y el pueblo sigue ahí.",
+      "perdio": "El pueblo aguantó hasta el desastre {n}. Esto es lo que se cuenta.",
+      "suceso": "Desastre {n} · {lista}",
+      "nada": "Se fue todo tan deprisa que nadie llegó a pedirte nada.",
+      "ahora": "Qué fue de ellos",
+      "datos": "Los datos de la temporada"
+    },
     "titulo": "Disaster",
     "vecino": "Vecino {n}",
     "unaPersona": "{n} persona",
@@ -527,6 +1115,7 @@
       "casas": "<b>Casas:</b> si una casa se daña con la familia dentro, <b>se marchan {vecinosCasa} vecinos</b> y baja la moral; si la familia está en el refugio, no se va nadie. Si no la reparas antes del siguiente desastre cae en <b>ruinas</b>: su familia se muda a otra casa (como mucho dos familias por casa) y, si no hay sitio, se va del pueblo. Las ruinas quedan luego en <b>solar</b>; reconstruirlo devuelve a la familia. Junto al agua puedes hacer un <b>terraplén</b>: ruinas y solares dejan pasar el agua a la casilla de detrás.",
     "refugio": "<b>Refugio:</b> sin refugio no se puede evacuar. Las familias evacuadas se quedan hasta que las mandes a casa, y cada desastre allí cuesta más comida que el anterior.",
     "entre": "<b>Heridos:</b> curar a cada herido cuesta {heridoDinero} de dinero tras el desastre; si no te llega, baja la moral.</li><li><b>Entre desastres:</b> eliges 1 mejora de 3 y a veces pasa algo en el pueblo que te obliga a decidir.",
+      "vecinos": "<b>Los vecinos:</b> a veces llaman a tu puerta y te piden algo. Puedes decir que no sin problema. Si das tu palabra y cumples, sube la moral, y quien confía en ti trabaja mejor. Si fallas, baja, y a la segunda se marcha del pueblo.",
       "tratos": "<b>Tratos:</b> alguna vez te ofrecen un trato antes de saber qué viene: el desastre llega con más fuerza (o con un turno menos) y, si cumples el objetivo, ganas una mejora rara. Si no lo cumples, no pierdes nada más.",
       "pierdes": "<b>Pierdes</b> si quedan menos de {n} vecinos (empiezas con {inicio}): es lo que más hunde pueblos. También, y pasa a menudo, si la moral llega a 0 o no queda nadie para trabajar. Toca el mapa para ver qué es cada casilla y usa el mapa de riesgo.",
     "medallas": "<b>Medallas:</b> bronce por aguantar los 8 desastres; plata si acabas con {plata} vecinos y {plataMoral}% de moral; oro con {oro} vecinos, {oroMoral}% de moral y ninguna casa en ruinas ni solar."
@@ -654,8 +1243,11 @@
       "pestana": {"obras": "Obras", "producir": "Producir", "gente": "Gente", "aviso": "Aviso"},
       "refugioUno": "Solo uno.",
       "refugioDos": "Puedes tener dos.",
-      "tocaCasilla": "Toca una casilla marcada en el mapa",
-      "cancelar": "Cancelar",
+      "tocaCasilla": "Toca una casilla marcada y se construye",
+      "verDatos": "Cómo está el pueblo",
+      "animo": {"alto": "con ánimo y con comida", "medio": "va aguantando", "bajo": "le falta ánimo, pero hay comida"},
+      "ocultarDatos": "Ocultar",
+      "volverObras": "Volver a las obras",
       "ayudaObras": "Elige una obra y tócala en el mapa. Si lo hace alguien albañil, ahorra 1 de material.",
       "ayudaProducir": "Toca la mitad derecha de una tarjeta para sumar y la izquierda para quitar."
     },

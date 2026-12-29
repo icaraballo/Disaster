@@ -1,9 +1,17 @@
 // La versión del juego y lo que cambia en cada una (lo que ve quien juega al abrir una versión nueva).
 // «+ » añadido, «~ » cambiado, «- » quitado; [] si no hay nada que contar. Al cerrar una versión se cambian
 // VERSION, su entrada aquí y version.json (lo comprueba tests/avisos.test.mjs).
-export const VERSION = '19';
+export const VERSION = '20';
 
 export const NOVEDADES = {
+  '20': [
+    '+ Los vecinos llaman a tu puerta: te piden cosas, se acuerdan de si cumples y, a la segunda que fallas, se van. En cada pueblo son distintos.',
+    '+ El pueblo se ve vivo: luces, humo y gente en la plaza según el ánimo, y anochece en el último turno.',
+    '+ Al acabar la temporada, la crónica de lo que pasó y qué fue de cada vecino.',
+    '~ Con una obra elegida ya no se puede terminar el turno sin querer, y las casillas donde se puede construir se ven bien, también en el río.',
+    '~ Cada turno dice cuál es y si es el último, y por qué tienes menos de los normales.',
+    '~ Vecinos, moral, comida y ladera van en un desplegable; lo que está en peligro se ve siempre.'
+  ],
   '19': [
     '~ Tres jefes más duros: el Verano negro extiende más el fuego, el Mar de fondo desborda también el río y el gran alud alcanza dos edificios por columna.',
     '~ Arrieta: más temporales, y el mar a veces entra más adentro. Altuzarra: más aludes, que a veces no se paran en el primer edificio.',

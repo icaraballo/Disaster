@@ -18,6 +18,7 @@ import { PERKS } from '../js/mejoras.js';
 import { PROG, setProg, defaultProg, empezarReto, retoSinGastar, mergeProg } from '../js/progreso.js';
 import { guardarPartida, continuarPartida, migrarGuardado, leerResumenGuardado, falloGuardado, limpiarFalloGuardado, CLAVE_PARTIDA } from '../js/guardado.js';
 import { render, UI } from '../js/ui/vista.js';
+import { AJUSTES } from '../js/ui/temas.js';
 
 cargarTextosDeDisco();
 const app = {_h: '', set innerHTML(v) { this._h = v; }, get innerHTML() { return this._h; }};
@@ -154,7 +155,8 @@ test('las obras dicen los números de esta partida', () => {
 // ---------- 2. decir por qué se pierde ----------
 test('el mínimo de vecinos está a la vista y se avisa antes de perder', () => {
   preparar('villarrio', ['riada'], 1); G.phase = 'prep'; UI.screen = 'game'; UI.tab = 'aviso';
-  let h = pinta(); assert.ok(h.includes('mín. ' + VECINOS_MINIMOS) && !h.includes('y se acabó'));
+  AJUSTES.datos = true;   // v20: en un desplegable; cuando peligra se ve también plegado
+  let h = pinta(); AJUSTES.datos = false; assert.ok(h.includes('mín. ' + VECINOS_MINIMOS) && !h.includes('y se acabó'));
   G.res.pop = 35; h = pinta(); assert.ok(h.includes('3 casas dañadas') && h.includes('<span class="neg">35</span>'));
   G.res.pop = 31; assert.ok(pinta().includes('una sola casa dañada'));
   const casa = G.tiles.findIndex(x => x.t === 'C');

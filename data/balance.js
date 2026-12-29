@@ -2,6 +2,7 @@
 // riesgo (js/riesgo.js): si cambia uno aquí, cambian los dos a la vez.
 import { clamp } from '../js/util.js';
 
+export const TURNOS_PREPARACION = 3; // turnos normales antes de cada desastre
 export const TEMPORADA = 8;          // desastres por temporada
 export const VECINOS_INICIO = 40;    // con los que empieza la temporada
 export const VECINOS_MINIMOS = 30;   // por debajo, el pueblo se vacía (22 en la v3; 30 desde T-12)

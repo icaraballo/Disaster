@@ -6,13 +6,16 @@ import { TOWNS } from '../../data/pueblos.js';
 import { OFICIOS } from '../../data/gente.js';
 import { BUILD, COLS, FILAS, N } from '../../data/casillas.js';
 import { ALTURA, AMBIENTE, FUERZA_AMBIENTE, EFECTOS, RIESGO, TIEMPOS, CAMARA } from '../../data/escena3d.js';
-import { G, T, W, contraVisto, availableWorkers, tratoActivo } from '../estado.js';
+import { G, T, W, contraVisto, availableWorkers, tratoActivo, aytoIdx } from '../estado.js';
 import { ACTIONS } from '../acciones.js';
 import { riskMap } from '../riesgo.js';
 import { t } from '../i18n.js';
 import { crearModelos } from './modelos3d.js';
 import { crearCamara } from './camara3d.js';
 import { crearEfectos } from './efectos3d.js';
+import { crearVida } from './vida3d.js';
+import { gesto, cara } from './caras.js';
+import { hora, casasConVida, plaza, enLaPlaza, hayBanderines, peticiones, persona, hayVecinos } from '../vecinos.js';
 import { C, entre, semillaCosmetica } from './cosmetico.js';
 import { familias, plazasUsadas } from '../casas.js';
 
@@ -62,7 +65,7 @@ export function iniciar() {
   const grupoCasillas = new THREE.Group(), grupoMunecos = new THREE.Group(), grupoEtiquetas = new THREE.Group(), grupoMarcas = new THREE.Group(), grupoFx = new THREE.Group();
   const peana = modelos.peana(ancho, alto);
   escena.add(peana, grupoCasillas, grupoMunecos, grupoEtiquetas, grupoMarcas, grupoFx);
-  const efectos = crearEfectos(THREE, escena);
+  const efectos = crearEfectos(THREE, escena), vida = crearVida(THREE, escena, modelos);
 
   const ray = new THREE.Raycaster(), p2 = new THREE.Vector2();
   const camCtl = crearCamara(THREE, camara, canvas, {
@@ -81,7 +84,8 @@ export function iniciar() {
   camCtl.alPedir(() => pedir());
 
   M = {
-    renderer, canvas, host, peana, ancho, alto, botonReset, calor, escena, camara, sol, amb, modelos, grupoCasillas, grupoMunecos, grupoEtiquetas, grupoMarcas, grupoFx, efectos, camCtl,
+    renderer, canvas, host, peana, ancho, alto, botonReset, calor, escena, camara, sol, amb, modelos, grupoCasillas, grupoMunecos, grupoEtiquetas, grupoMarcas, grupoFx, efectos, vida, camCtl,
+    hora: 0, luces: {}, resto: 0,
     tiles: [], fx: [], munecos: new Map(), marcas: [], etiquetas: [], anims: [], rocas: [], destinos: new Map(),
     amb_actual: { fondo: new THREE.Color(AMBIENTE.prep.fondo), nc: new THREE.Color(AMBIENTE.prep.niebla[0]), nn: AMBIENTE.prep.niebla[1], nf: AMBIENTE.prep.niebla[2], sc: new THREE.Color(AMBIENTE.prep.sol[0]), si: AMBIENTE.prep.sol[1], ac: new THREE.Color(AMBIENTE.prep.amb[0]), ai: AMBIENTE.prep.amb[1], sp: new THREE.Vector3(...AMBIENTE.prep.solPos) },
     objetivo: AMBIENTE.prep, tipoImpacto: null, modo: null, montado: false, sucio: true, ultimoT: 0, tiempo: 0, ultimoG: null, claveCasillas: [], impactoRef: null, procesados: 0,
@@ -192,6 +196,7 @@ function sincronizar(modo) {
   // 4. muñecos, marcas, riesgo
   sincronizarMunecos(modo);
   sincronizarMarcas(modo);
+  sincronizarVida(modo);
   M.heat = !!(G.heat && modo !== 'impact' && G.fc);
   sincronizarRiesgo();
   M.ventanas = 0;
@@ -200,6 +205,28 @@ function sincronizar(modo) {
 }
 
 // ---------------------------------------------------------------- ambiente
+// v20: la hora del día sale del turno (js/vecinos.js): el último antes del desastre cae la tarde y se ven las luces.
+const TARDE = { fondo: 0x2A2D47, sol: [0xFF9A5C, 1.15], amb: [0x8C90C4, 1.05], solPos: [9, 4.5, 6] };
+function conHora(a, h) {
+  if (!h) return a;
+  const m = (x, y, k) => new THREE.Color(x).lerp(new THREE.Color(y), k).getHex(), n = (x, y) => x + (y - x) * h, fondo = [16, 8, 0].reduce((s, d) => s + (Math.round(((a.fondo >> d) & 255) + (((TARDE.fondo >> d) & 255) - ((a.fondo >> d) & 255)) * h * 0.92) << d), 0);   // (a mano: la mezcla de three daba un gris)
+  return { ...a, fondo, niebla: [fondo, a.niebla[1], a.niebla[2]], sol: [m(a.sol[0], TARDE.sol[0], h), n(a.sol[1], TARDE.sol[1])], amb: [m(a.amb[0], TARDE.amb[0], h), n(a.amb[1], TARDE.amb[1])], solPos: a.solPos.map((v, k) => n(v, TARDE.solPos[k])) };
+}
+// Luces, humo y plaza, según lo que siente la gente.
+function sincronizarVida(modo) {
+  M.resto = 4;   // unos segundos más de dibujo, para que la luz llegue a su sitio
+  M.hora = modo === 'impact' ? 0 : hora(); M.luces = {};
+  if (modo === 'impact') return;
+  const v = casasConVida(), p = plaza(), gente = enLaPlaza();
+  const casas = Object.keys(v).map(Number).map(i => {
+    const c = centro(i), ch = M.tiles[i].chimenea; M.luces[i] = v[i].luz;
+    return { x: c.x, y: c.y, z: c.z, luz: v[i].luz, humo: v[i].humo && ch ? { x: c.x + ch[0], y: ch[1], z: c.z + ch[2] } : null };
+  });
+  const a = aytoIdx(); if (a >= 0 && !T(a).dmg) M.luces[a] = true;
+  const c = p != null ? centro(p) : null;
+  M.vida.sincronizar(casas, c && (gente.length || hayBanderines()) ? { x: c.x, y: c.y, z: c.z, hoguera: gente.length > 0, banderines: hayBanderines() } : null, M.hora);
+}
+
 function elegirAmbiente(modo) {
   let clave = 'prep', efectos = [];
   if (modo === 'impact' && M.tipoImpacto) {
@@ -207,7 +234,7 @@ function elegirAmbiente(modo) {
     M.tipoImpacto.forEach(k => EFECTOS[k].forEach(e => { if (!efectos.includes(e)) efectos.push(e); }));
     // en un impacto con lluvia la polvareda de la calima sobra si hay otra luz más fuerte
   }
-  M.objetivo = AMBIENTE[clave];
+  M.objetivo = clave === 'prep' ? conHora(AMBIENTE.prep, M.hora) : AMBIENTE[clave];
   M.efectos.encender(efectos);
   M.ventanas = efectos.includes('ventanas') || clave === 'incendio' ? 1 : 0;
   M.olas = efectos.includes('olas'); M.calorOn = efectos.includes('calor');
@@ -224,8 +251,8 @@ function actualizarAmbiente(dt) {
   a.sp.lerp(new THREE.Vector3(...o.solPos), k);
   M.escena.background.copy(a.fondo); M.escena.fog.color.copy(a.nc); M.escena.fog.near = a.nn; M.escena.fog.far = a.nf;
   M.sol.color.copy(a.sc); M.sol.intensity = a.si; M.amb.color.copy(a.ac); M.amb.intensity = a.ai; M.sol.position.copy(a.sp);
-  const v = M.ventanas, obj = v ? 1.3 : 0;
-  M.tiles.forEach(tt => tt.ventanas.forEach(m => { m.emissiveIntensity += (obj - m.emissiveIntensity) * Math.min(1, dt * 3); }));
+  const v = M.ventanas;
+  M.tiles.forEach(tt => { const obj = v ? 1.3 : (M.luces[tt.i] ? 0.2 + 1.8 * M.hora : 0); tt.ventanas.forEach(m => { m.emissiveIntensity += (obj - m.emissiveIntensity) * Math.min(1, dt * 3); }); });
 }
 
 // ---------------------------------------------------------------- impacto: a qué desastre pertenece cada suceso
@@ -363,6 +390,8 @@ function sincronizarMunecos(modo) {
   const ocupacion = new Map();
   // v15: un herido que trabaja (enfermera) va a su tarea, con su marca de herido
   const disponibles = new Set(modo === 'prep' ? availableWorkers().map(w => w.id) : []);
+  // v20: por la tarde, quien no trabaja sale a la plaza; tras el desastre nadie está trabajando
+  const enPlaza = modo === 'impact' ? [] : enLaPlaza(), sitio = plaza(), descansan = !['prep', 'forecast'].includes(G.phase);
   vivos.forEach(w => {
     let m = M.munecos.get(w.id);
     if (!m) {
@@ -378,7 +407,11 @@ function sincronizarMunecos(modo) {
       for (const k in G.alloc) if (G.alloc[k].includes(w.id)) { tarea = k; destino = G.WORK[k] >= 0 ? G.WORK[k] : w.home; }
       if (!tarea && G.busy.includes(w.id)) { tarea = 'obra'; destino = M.destinos.has(w.id) ? M.destinos.get(w.id) : w.home; }
       if ((w.inj || G.desanimados.includes(w.id)) && !disponibles.has(w.id)) { tarea = null; destino = w.home; }
+      if (descansan) { tarea = null; destino = w.home; }
     }
+    const cerco = enPlaza.indexOf(w.id); if (cerco >= 0) { tarea = null; destino = sitio; }
+    m.cerco = cerco >= 0 ? cerco / enPlaza.length * Math.PI * 2 : null;
+    m.triste = modo !== 'impact' && !tarea && gesto(w) === 'dolido';
     const n = ocupacion.get(destino) || 0; ocupacion.set(destino, n + 1);
     m.tarea = tarea; m.destino = destino; m.slot = n; m.herido = !!w.inj && modo !== 'impact';
     m.o.herida.visible = m.herido;
@@ -399,7 +432,7 @@ function actualizarMunecos(dt, t) {
     const cuerpo = m.o.cuerpoG;
     // andar: casilla a casilla
     const final = m.ruta.length === 0;
-    const off = OFFS[(m.slot || 0) % OFFS.length];
+    const off = m.cerco != null ? [Math.sin(m.cerco) * 0.34, Math.cos(m.cerco) * 0.34] : OFFS[(m.slot || 0) % OFFS.length];
     let objetivoX, objetivoZ, objetivoY;
     if (!final) {
       const i = m.ruta[0]; objetivoX = posX(i); objetivoZ = posZ(i); objetivoY = (M.tiles[i] ? M.tiles[i].altura : 0.24);
@@ -418,6 +451,10 @@ function actualizarMunecos(dt, t) {
     cuerpo.scale.y += ((sent ? 0.6 : 1) - cuerpo.scale.y) * Math.min(1, dt * 6);
     cuerpo.rotation.x = 0; b.rotation.x = 0; b.rotation.z = 0; cuerpo.position.y = 0;
     if (anda) { cuerpo.position.y = Math.abs(Math.sin(t * 14)) * 0.025; b.rotation.x = Math.sin(t * 14) * 0.5; }
+    else if (m.cerco != null) {   // charlando alrededor de la hoguera
+      m.o.raiz.rotation.y = m.cerco + Math.PI;
+      const w = t * 2.2 + m.cerco * 3; cuerpo.position.y = Math.max(0, Math.sin(w)) * 0.02; b.rotation.x = -0.5 + Math.sin(w * 1.3) * 0.5;
+    } else if (m.triste) cuerpo.rotation.x = 0.32;
     else if (m.tarea && !sent) {
       const w = t * (Math.PI * 2 / TIEMPOS.gestoPeriodo) + m.slot;
       if (m.tarea === 'talar') { b.rotation.z = -0.6 + Math.sin(w * 1.4) * 0.9; }
@@ -431,10 +468,12 @@ function actualizarMunecos(dt, t) {
 }
 
 // ---------------------------------------------------------------- marcas: selección, casillas válidas
-function marco(color, tam) {
+// v20: las marcas van sobre el agua (antes, en el río y el mar quedaban debajo y no se veían)
+const sobreAgua = (i) => { const c = centro(i); return { x: c.x, y: c.y + ((M.tiles[i] && M.tiles[i].nivelBase) || 0), z: c.z }; };
+function marco(color, tam, w = 0.05) {
   const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthWrite: false });
-  const e = tam / 2, w = 0.05;
-  [[0, e, tam, w], [0, -e, tam, w], [e, 0, w, tam], [-e, 0, w, tam]].forEach(([x, z, a, b]) => { const q = new THREE.Mesh(new THREE.BoxGeometry(a, 0.04, b), m); q.position.set(x, 0, z); g.add(q); });
+  const e = tam / 2;
+  [[0, e, tam, w], [0, -e, tam, w], [e, 0, w, tam], [-e, 0, w, tam]].forEach(([x, z, a, b]) => { const q = new THREE.Mesh(new THREE.BoxGeometry(a, 0.04, b), m); q.position.set(x, 0, z); q.renderOrder = 2; g.add(q); });
   g.userData.mat = m; return g;
 }
 function sincronizarMarcas(modo) {
@@ -449,13 +488,29 @@ function sincronizarMarcas(modo) {
   G.tiles.forEach((x, i) => { if (x.t === 'C' && x.solera && !(o && o.casa === i)) insignia(i, '♥', '#A8441A', 0); });
   if (modo === 'impact') return;
   if (G.insp != null && M.tiles[G.insp]) {
-    const m = marco(0x23262B, 0.99), c = centro(G.insp); m.position.set(c.x, c.y + 0.03, c.z); M.grupoMarcas.add(m);
+    const m = marco(0x23262B, 0.99), c = sobreAgua(G.insp); m.position.set(c.x, c.y + 0.03, c.z); M.grupoMarcas.add(m);
     const m2 = marco(0xFFFFFF, 0.92); m2.position.set(c.x, c.y + 0.032, c.z); M.grupoMarcas.add(m2);
+  }
+  // v20: la cara de cada protagonista sobre su casa, con el gesto de ahora; más grande y con marco si te pide algo o
+  // tiene tu palabra. Con una obra elegida o el mapa de riesgo se apartan, para no tapar.
+  if (hayVecinos() && !G.sel && !G.heat) {
+    const activas = modo === 'prep' ? peticiones().filter(p => p.estado !== 'no') : [], porCasa = {};
+    Object.keys(G.vecinos).forEach(id => {
+      const w = persona(id), p = activas.find(q => q.quien === id), i = p && p.casa != null ? p.casa : w.home;
+      if (w.gone || i == null || i < 0 || !M.tiles[i]) return;
+      const c = centro(i), n = porCasa[i] = (porCasa[i] || 0) + 1, s = M.modelos.retrato(cara(w, p && p.estado === 'espera' ? 'pide' : null), OFICIOS[w.of].color, pedir), tam = p ? 0.72 : 0.46;
+      s.scale.set(tam, tam, 1); s.position.set(c.x + (n - 1) * 0.55, c.y + (p ? 1.08 : 0.92), c.z); M.grupoMarcas.add(s);
+      if (p) { const m = marco(0xE8A317, 0.98, 0.07); m.position.set(c.x, c.y + 0.036, c.z); M.grupoMarcas.add(m); }
+    });
   }
   if (modo === 'prep' && G.sel && ACTIONS[G.sel]) {
     const a = ACTIONS[G.sel];
     for (let i = 0; i < N; i++) if (a.valid(T(i), i)) {
-      const m = marco(0x2F9E4F, 0.86), c = centro(i); m.position.set(c.x, c.y + 0.04, c.z); M.grupoMarcas.add(m); M.marcas.push(m);
+      // v20: borde blanco ancho sobre otro oscuro y la casilla aclarada (el verde fino no se veía sobre el río ni la hierba)
+      const c = sobreAgua(i), fuera = marco(0x23262B, 0.98, 0.05), m = marco(0xFFFFFF, 0.88, 0.1);
+      fuera.position.set(c.x, c.y + 0.04, c.z); m.position.set(c.x, c.y + 0.045, c.z);
+      const luz = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.01, 0.78), m.userData.mat.clone()); luz.material.opacity = 0.3; luz.renderOrder = 2; m.add(luz);
+      M.grupoMarcas.add(fuera, m); M.marcas.push(m);
     }
   }
 }
@@ -520,16 +575,17 @@ function bucle(ahora) {
   }
   const seco = M.modo === 'impact' ? Math.max(M.seco, M.secado * 0.7) : M.seco;
   const trabajando = [...M.munecos.values()].some(m => m.ruta.length || (m.tarea && m.ruta.length === 0));
-  const continuo = M.modo === 'impact' || hay || trabajando || M.calorOn;
+  const continuo = M.modo === 'impact' || hay || trabajando || M.calorOn || M.vida.viva() || M.resto > 0;
+  M.resto -= dt;
   const camMueve = M.camCtl.actualizar();
   actualizarAmbiente(dt);
-  M.efectos.actualizar(dt, t);
+  M.efectos.actualizar(dt, t); M.vida.actualizar(dt, t, M.modo === 'impact');
   actualizarMunecos(dt, t);
   // temblor
   if (M.sacudida > 0) { M.sacudida -= dt; const k = TIEMPOS.temblorFuerza * (M.sacudida / TIEMPOS.temblor); M.camara.position.x += (C() - 0.5) * k * 2; M.camara.position.y += (C() - 0.5) * k; }
   if (M.calorOn) { M.camara.position.y += Math.sin(t * 17) * 0.004; M.camara.position.x += Math.sin(t * 11) * 0.003; }
   // marcas pulsantes
-  M.marcas.forEach((m, k) => { m.userData.mat.opacity = 0.55 + 0.4 * Math.sin(t * 4 + k * 0.5); });
+  M.marcas.forEach((m, k) => { m.userData.mat.opacity = 0.85 + 0.15 * Math.sin(t * 4 + k * 0.5); });
   // casillas con estado transitorio
   M.fx.forEach((f, i) => { if (f.sucio || M.modo === 'impact' || seco > 0 || M.olas) aplicarFx(i, seco); });
   // las etiquetas miran siempre a la cámara (los sprites ya lo hacen)

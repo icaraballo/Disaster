@@ -11,6 +11,7 @@ import { G, setG, town, aytoDown, obsLevel, obsOk, intensity, newWorker, compute
 import { JEFES } from '../data/jefes.js';
 import { CAMPANA_MATERIALES } from '../data/tratos.js';
 import { planTratos } from './tratos.js';
+import { presentarVecinos } from './vecinos.js';
 
 // Desastres que ya han golpeado al pueblo esta temporada (memoria del pueblo, T-17).
 export function desastresVistos() {
@@ -110,6 +111,7 @@ export function newGame(opts) {
     const j = pick(jefes); G.jefe = j.id;
     const ult = G.schedule[TEMPORADA - 1]; ult.types = j.types.slice(); ult.decoy = j.types.slice(); ult.jefe = j.id;
   }
+  presentarVecinos();   // v20: quiénes de ellos tienen historia propia este año
   planTratos();   // v16: qué tratos habrá esta temporada (con su propio azar)
   newForecast();
 }
@@ -152,6 +154,8 @@ export function newForecast() {
   G.maxTurns = Math.max(1, (aytoDown() ? 2 : 3) - G.lostTurn + (tiene('largoPlazo') ? 1 : 0)
     + (tiene('campana') && G.idx === TEMPORADA - 1 ? 1 : 0)              // v16: la campana vieja, antes del jefe
     - ((tratoActivo() || {}).id === 'puesto' ? 1 : 0));                  // v16: trato «con lo puesto»
+  // v20: por qué hay turnos de menos (lo cuentan el parte y el aviso al empezar)
+  G.turnosMenos = [aytoDown() ? 'ayto' : '', G.lostTurn ? 'perdido' : '', (tratoActivo() || {}).id === 'puesto' ? 'trato' : ''].filter(Boolean);
   G.lostTurn = 0;
   if (tiene('campana') && G.idx === TEMPORADA - 1 && !G.campanaDada) { G.campanaDada = true; G.res.madera += CAMPANA_MATERIALES; G.res.piedra += CAMPANA_MATERIALES; }
   G.turn = 1; G.obraUrgente = false; G.alertaHecha = false; G.fondoUsado = 0; G.encargos = 0; G.verbenaHecha = false;

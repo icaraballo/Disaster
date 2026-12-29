@@ -32,11 +32,13 @@ quedan a cada contrafuerte, y el juego cuenta las novedades de cada versión y a
 La v16 (22-12) añade un **regalo inicial** (1 de 3, uno con precio) y **tratos**: retos en un desastre más
 fuerte a cambio de mejoras raras (`node tools/tratos.mjs` mide si están equilibrados).
 En la v17 (28-12) el **mapa de riesgo** calcula el fuego y la ladera con las mismas reglas que el desastre de
-verdad, el mínimo de vecinos está siempre a la vista y en el **reto diario** sólo cuenta el primer intento del día.
+verdad, se avisa al acercarse al mínimo de vecinos y en el **reto diario** sólo cuenta el primer intento del día.
 En la v18 (28-12) el **parte** puede cambiar de favorito y equivocarse igual (no se puede descifrar), el
 observatorio avisa al pueblo, se puede encargar piedra con dinero y la dificultad aprieta en la segunda mitad.
 En la v19 (28-12) tres **jefes** aprietan más (Verano negro, Mar de fondo y El gran alud), en Arrieta manda más el agua y en
 Altuzarra la nieve, y el tesorero puede pagar una verbena para subir la moral.
+En la v20 (29-12) los **vecinos** llaman a tu puerta: te piden cosas, se acuerdan de si cumples y se marchan si les fallas dos
+veces. El pueblo se ve vivo o apagado según el ánimo y al final queda la **crónica** (`node tools/vecinos.mjs` mide cuánto pesan).
 
 ## Cómo se juega
 

@@ -13,6 +13,7 @@ import { NO_SE_RINDE_MORAL } from '../data/tratos.js';
 import { PROG, saveProg, cumple } from './progreso.js';
 import { borrarPartidaGuardada } from './guardado.js';
 import { submitDaily } from './ranking.js';
+import { reaccionar } from './vecinos.js';
 import { t } from './i18n.js';
 
 // Tras el impacto: comprueba si el pueblo ha caído y ofrece 3 mejoras.
@@ -23,6 +24,7 @@ export function toResult() {
   if (r.pop < VECINOS_MINIMOS) G.lost = t('fin.vacio', {pueblo: townName(), n: Math.max(0, r.pop), minimo: VECINOS_MINIMOS});
   else if (r.moral <= 0) G.lost = t('fin.moral');
   else if (!aliveWorkers().length) G.lost = t('fin.nadie');
+  reaccionar();   // v20: qué piensan de lo que hiciste (mueve la moral, pero no hace perder)
   G.stats.hist.push({n:G.idx + 1, types:G.fc.real.slice(), pop:r.pop, moral:r.moral, dmg:G.lastDmg});
   if (!G.lost) darPremio();
   G.result = {offers: ofertaMejoras()};

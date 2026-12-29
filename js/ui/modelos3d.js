@@ -92,9 +92,15 @@ export function crearModelos(THREE) {
       if (dano) { tej.rotation.z = 0.28; tej.position.y -= 0.04; tej.position.x += 0.03; }
       casa.add(tej);
       casa.add(malla(caja(0.1, 0.17, 0.02), mat(0x6B5B45), 0.1, h + 0.085, 0.205, { sombra: false }));
+      // v20: la chimenea (T.chimenea: por dónde sale el humo, en la casilla)
+      casa.add(malla(caja(0.08, 0.2, 0.08), mat(0x8C6A55), -0.15, h + 0.46, -0.06));
+      T.chimenea = [-0.15 * Math.cos(rot) - 0.06 * Math.sin(rot), h + 0.6, 0.15 * Math.sin(rot) - 0.06 * Math.cos(rot)];
       const vent = new THREE.MeshStandardMaterial({ color: 0x3A3F4A, emissive: 0xFFD27A, emissiveIntensity: 0, flatShading: true });
       T.ventanas.push(vent);
-      casa.add(malla(caja(0.08, 0.08, 0.02), vent, -0.12, h + 0.18, 0.205, { sombra: false }));
+      casa.add(malla(caja(0.1, 0.1, 0.02), vent, -0.12, h + 0.17, 0.205, { sombra: false }));
+      // v20: ventanas por los cuatro lados, para que la luz se vea desde donde mires
+      [-0.12, 0.12].forEach(x => casa.add(malla(caja(0.1, 0.1, 0.02), vent, x, h + 0.17, -0.205, { sombra: false })));
+      [-0.255, 0.255].forEach(x => casa.add(malla(caja(0.02, 0.1, 0.12), vent, x, h + 0.17, 0, { sombra: false })));
       if (dano) {
         casa.add(malla(caja(0.16, 0.1, 0.02), mat(0x1F1B18), -0.05, h + 0.3, 0.205, { sombra: false }));
         for (let k = 0; k < 3; k++) add(malla(caja(0.07, 0.05, 0.07), mat(0x6E4A32), (r() - 0.5) * 0.8, h + 0.03, 0.3 + r() * 0.12, { ry: r() * 3 }));
@@ -273,5 +279,23 @@ export function crearModelos(THREE) {
     return s;
   }
 
-  return { casilla, peana, muneco, insignia, etiqueta, mat, matUnico, caja, cono, cil, esfera, roca, malla, geo };
+  // v20: la cara de un vecino, en redondo, para ponerla sobre su casa. El SVG tarda un momento en estar listo.
+  function retrato(svg, color, alListo) {
+    const k = 'cara' + color + svg;
+    if (!texturas.has(k)) {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const x = c.getContext('2d'), tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; texturas.set(k, tx);
+      const disco = () => { x.clearRect(0, 0, 128, 128); x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2); x.fillStyle = '#F3E9D6'; x.fill(); };
+      const borde = () => { x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2); x.lineWidth = 9; x.strokeStyle = color; x.stroke(); };
+      disco(); borde();
+      const im = new Image();
+      im.onload = () => { disco(); x.save(); x.beginPath(); x.arc(64, 64, 54, 0, Math.PI * 2); x.clip(); x.drawImage(im, 8, 8, 112, 112); x.restore(); borde(); tx.needsUpdate = true; alListo && alListo(); };
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg width="224" height="224" '));
+    }
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturas.get(k), depthTest: false, transparent: true }));
+    s.renderOrder = 11; s.raycast = () => {};
+    return s;
+  }
+
+  return { casilla, peana, muneco, retrato, insignia, etiqueta, mat, matUnico, caja, cono, cil, esfera, roca, malla, geo };
 }

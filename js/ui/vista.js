@@ -14,7 +14,7 @@ import { G, T, townName, ofName, aytoDown, obsOk, granjasOk, granjasReforzadasOk
 import { familias, costeRefugio, plazasUsadas, plazasRefugio, plazasUno, refugioOk, idxRefugio } from '../casas.js';
 import { aguantePararrayos, vecinosCasaDanada } from '../desastres.js';
 import { ACTIONS, costLabel, costLabelObra, planObra, construccion, nombreConstruccion } from '../acciones.js';
-import { production, moralRecaudar, puedeTrabajar, maderaTalar, comidaReforzada } from '../turnos.js';
+import { production, moralRecaudar, puedeTrabajar, maderaTalar, comidaReforzada, porQueMenosTurnos } from '../turnos.js';
 import { riskMap, tileRisks, tileState, riesgoLaderaParte } from '../riesgo.js';
 import { retoDelDia, desastresVistos } from '../partida.js';
 import { PROG, unlockedTown, unlockedAlc, unlockedTema, retoSinGastar } from '../progreso.js';
@@ -26,6 +26,9 @@ import { nombreTrato, objetivoTrato } from '../tratos.js';
 import { REGALO } from '../../data/tratos.js';
 import { VERSION } from '../../data/novedades.js';
 import { lineChart, barChart } from './graficos.js';
+import { peticiones, peticionPendiente, promesas, cumplida, evitaTrabajo, aPuntoDeFallar, textoPeticion, objetivoPeticion, comoPeticion, vozSuelta, persona, vecinoDe, confianza, cronica, ganas } from '../vecinos.js';
+import { PALABRA } from '../../data/vecinos.js';
+import { cara, gesto } from './caras.js';
 
 // Estado de la pantalla (no es de la partida): qué pantalla, reglas desplegadas, elección en «Nueva temporada».
 export const UI = {screen:'menu', howto:false, town:'villarrio', alc:'ingeniera', persona:null, mapa3d:false, velImpacto:1, tab:'obras', vistaTema:null, confirma:null};
@@ -187,6 +190,51 @@ const ICONO_TRABAJO = {
 };
 const iconoTrabajo = (k) => '<span class="wi" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONO_TRABAJO[k] + '</svg></span>';
 
+// v20: los vecinos con historia. Una persona que habla: su cara y lo que dice.
+const habla = (w, texto, g, extra) => '<div class="habla"><span class="av" style="border-color:' + OFICIOS[w.of].color + '">' + cara(w, g) + '</span><div class="bocadillo"><b>' + esc(w.name) + '</b>' + (extra ? '<span class="de">' + esc(extra) + '</span>' : '') + '<p>«' + esc(texto) + '»</p></div></div>';
+const quienEs = (id) => t('vecinos.' + id + '.de');
+const relacion = (id) => t('vecinos.relacion.' + confianza(id));
+// En la ficha de la persona: quién es, qué piensa de ti y lo que ha pasado entre los dos.
+function historiaDe(w) {
+  const id = vecinoDe(w); if (!id) return '';
+  const suyo = (G.diario || []).filter(d => d.quien === id);
+  return '<div class="historia"><div>' + esc(quienEs(id)) + '</div><div class="rel r-' + gesto(w) + '">' + relacion(id) + '</div>' + (ganas(w) ? '<div>' + u(ganas(w) > 0 ? 'vecinos.rinde' : 'vecinos.rindeMenos', {dinero: PALABRA.rindeDinero}) + '</div>' : '') + (confianza(id) < 0 ? '<div class="neg"><b>' + u('vecinos.seIra') + '</b></div>' : '')
+    + suyo.map(d => '<div class="muted">' + u('cronica.suceso', {n: d.n, lista: t('cronica.' + d.tipo + '.' + d.res, {nombre: esc(w.name), desastre: d.k ? t('vecinos.viene.' + d.k) : ''})}) + '</div>').join('') + '</div>';
+}
+// Alguien llama a la puerta: ocupa el panel hasta que contestas.
+function peticionHTML() {
+  const l = peticiones(), dos = l.length > 1;
+  let h = '<div class="label">' + u(dos ? 'vecinos.llamanDos' : 'vecinos.llama') + '</div>' + (dos ? '<div class="muted elige">' + u('vecinos.elige') + '</div>' : '');
+  l.forEach((p, i) => {
+    const w = persona(p.quien);
+    h += '<div class="card peticion' + (dos ? ' corta' : '') + '">' + habla(w, textoPeticion(p, dos), 'pide', quienEs(p.quien)) + '<div class="haria"><b>' + objetivoPeticion(p) + '.</b> ' + (ACTIONS[p.tipo] && p.tipo !== 'reparar' ? '<span class="muted">' + u('vecinos.cuesta', {coste: costLabelObra(p.tipo)}) + '</span>' : (dos ? '' : '<span class="muted">' + comoPeticion(p) + '</span>')) + (confianza(p.quien) < 0 ? '<div class="neg"><b>' + u('vecinos.seIra') + '</b></div>' : '') + '</div>'
+      + (dos ? '<button class="btn" data-pet="' + i + '">' + u('vecinos.siA', {nombre: esc(w.name)}) + '</button>' : '') + '</div>';
+  });
+  const m = PALABRA.moral;
+  return h + '<div class="muted pesa">' + u('vecinos.siCumples', {n: '+' + m.cumplido}) + ' ' + u('vecinos.siFallas', {n: '−' + -m.roto}) + '</div>';
+}
+const peticionBotones = () => peticiones().length > 1 ? '<button class="btn ghost" data-pet="-1">' + u('vecinos.ninguno') + '</button>'
+  : '<div class="dos-btn"><button class="btn ghost" data-pet="-1">' + u('vecinos.no') + '</button><button class="btn" data-pet="0">' + u('vecinos.si') + '</button></div>';
+// La palabra que has dado, a la vista hasta el desastre, y cómo va.
+function lineaPromesas() {
+  return promesas().map(p => {
+    const ok = cumplida(p), evita = !!evitaTrabajo(p), avisa = ok && G.phase === 'prep' && aPuntoDeFallar(p);
+    const est = avisa ? 'cuidado' : (ok ? (evita && G.phase === 'prep' ? 'vasBien' : 'hecho') : (p.fallado || G.phase !== 'prep' ? 'rota' : 'pendiente'));
+    return '<div class="promesa ' + est + '"><b>' + u('vecinos.promesa', {nombre: esc(persona(p.quien).name)}) + '</b> <span>' + objetivoPeticion(p) + '</span> · <i>' + u('vecinos.' + est) + '</i></div>';
+  }).join('');
+}
+const vozHTML = () => { const v = vozSuelta(); return v ? habla(persona(v.quien), v.texto) : ''; };
+const GESTO_RES = {cumplido: 'contento', cumplidoGolpe: 'normal', sorpresa: 'contento', roto: 'dolido', rotoGolpe: 'dolido', negadoGolpe: 'dolido'};
+const efectoRes = (r) => r.moral || r.seFue ? '<div class="efecto">' + [r.moral ? '<b class="' + (r.moral > 0 ? 'pos' : 'neg') + '">' + u('vecinos.efecto', {n: (r.moral > 0 ? '+' : '−') + Math.abs(r.moral)}) + '</b>' : '', r.seFue ? '<b class="neg">' + u('vecinos.yVecino') + '</b>' : ''].filter(Boolean).join(' ') + '</div>' : '';
+const reaccionesHTML = () => (G.reacciones || []).map(r => '<div class="card reaccion">' + habla(persona(r.quien), r.texto, GESTO_RES[r.res], r.seFue ? '' : relacion(r.quien)) + efectoRes(r) + '</div>').join('');
+function cronicaHTML() {
+  const c = cronica(); if (!c) return '';
+  let h = '<div class="card cronica"><h2>' + u('cronica.titulo', {pueblo: townName()}) + '</h2><p>' + u(G.lost ? 'cronica.perdio' : 'cronica.gano', {total: TEMPORADA, n: G.idx + 1}) + '</p>';
+  h += c.sucesos.length ? c.sucesos.map((d, i) => '<div class="suceso">' + (i && c.sucesos[i - 1].n === d.n ? '' : '<span class="label">' + u('cronica.suceso', {n: d.n, lista: nombreDesastres(d.types)}) + '</span>') + '<p>' + esc(d.texto) + '</p></div>').join('') : '<p>' + u('cronica.nada') + '</p>';
+  h += '<h3>' + u('cronica.ahora') + '</h3>' + c.finales.map(f => { const w = persona(f.quien); return '<div class="final e-' + f.estado + '"><span class="av" style="border-color:' + OFICIOS[w.of].color + '">' + cara(w, f.estado === 'bien' ? 'contento' : (f.estado === 'mal' ? 'dolido' : 'normal')) + '</span><p>' + esc(f.texto) + '</p></div>'; }).join('');
+  return h + '</div>';
+}
+
 // Franja de avatares: enseña quién está libre y en qué trabaja cada cual (no se asigna a mano).
 function peopleHTML() {
   const vivos = G.workers.filter(w => !w.gone);
@@ -195,11 +243,11 @@ function peopleHTML() {
     const job = st.code === 'trabaja' ? Object.keys(G.alloc).find(k => G.alloc[k].includes(w.id)) : (st.code === 'obra' ? 'obra' : null);
     const cls = 'person' + (st.code === 'fuera' ? ' out' : '') + (job ? ' busy' : '') + (UI.persona === w.id ? ' sel' : '');
     const aria = u('persona.aria', {nombre: w.name, oficio: ofName(w), estado: st.text});
-    return '<button class="' + cls + '" data-person="' + w.id + '" aria-label="' + esc(aria) + '" aria-pressed="' + (UI.persona === w.id) + '"><span class="av" style="background:' + OFICIOS[w.of].color + '">' + esc(w.name.charAt(0)) + (job ? iconoTrabajo(job) : '') + '</span><span class="nm">' + esc(w.name) + (w.temp ? '*' : '') + '</span></button>';
+    return '<button class="' + cls + '" data-person="' + w.id + '" aria-label="' + esc(aria) + '" aria-pressed="' + (UI.persona === w.id) + '"><span class="av" style="border-color:' + OFICIOS[w.of].color + '">' + cara(w) + (job ? iconoTrabajo(job) : '') + '</span><span class="nm">' + esc(w.name) + (w.temp ? '*' : '') + '</span></button>';
   }).join('') + '</div>';
   const sel = UI.persona ? vivos.find(w => w.id === UI.persona) : null;
   if (sel) {
-    h += '<div class="pcard"><div><b>' + esc(sel.name) + '</b> · ' + ofName(sel) + (sel.temp ? u('persona.temporal') : '') + '</div>'
+    h += '<div class="pcard">' + historiaDe(sel) + '<div><b>' + esc(sel.name) + '</b> · ' + ofName(sel) + (sel.temp ? u('persona.temporal') : '') + '</div>'
       + '<div>' + t('oficios.' + sel.of + '.desc') + '</div>'
       + '<div><b>' + personStatus(sel).text + '</b></div>'
       + '<div class="muted">' + u('persona.casa', {a: ao(sel)}) + '</div></div>';
@@ -249,7 +297,7 @@ function menuHTML() {
   h += ranking();
   h += '<button class="btn ghost" data-go="aspecto">' + u('temas.boton') + '<small>' + u('temas.botonSub', {tema: t('temas.' + temaVisible() + '.nombre'), n: TEMAS.filter(m => unlockedTema(m.id)).length, total: TEMAS.length}) + '</small></button>';
   h += '<button class="btn ghost" data-go="howto">' + u(UI.howto ? 'menu.ocultarReglas' : 'menu.comoSeJuega') + '</button>';
-  if (UI.howto) h += '<div class="card"><ul class="rules">' + ['aviso','prep','ojo','impacto','casas','refugio','entre','tratos','pierdes','medallas'].map(k => '<li>' + u('reglas.' + k, {n: VECINOS_MINIMOS, inicio: VECINOS_INICIO, vecinosCasa: VECINOS_CASA_DANADA, heridoDinero: HERIDO_DINERO, plata: MEDALLA_PLATA.vecinos, plataMoral: MEDALLA_PLATA.moral, oro: MEDALLA_ORO.vecinos, oroMoral: MEDALLA_ORO.moral}) + '</li>').join('') + '</ul></div>';
+  if (UI.howto) h += '<div class="card"><ul class="rules">' + ['aviso','prep','ojo','impacto','casas','refugio','entre','vecinos','tratos','pierdes','medallas'].map(k => '<li>' + u('reglas.' + k, {n: VECINOS_MINIMOS, inicio: VECINOS_INICIO, vecinosCasa: VECINOS_CASA_DANADA, heridoDinero: HERIDO_DINERO, plata: MEDALLA_PLATA.vecinos, plataMoral: MEDALLA_PLATA.moral, oro: MEDALLA_ORO.vecinos, oroMoral: MEDALLA_ORO.moral}) + '</li>').join('') + '</ul></div>';
   const nT = Object.keys(TOWNS).filter(unlockedTown).length, nA = ALCALDES.filter(unlockedAlc).length;
   h += '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="label">' + u('menu.progreso') + '</div><div style="font-size:14px;line-height:1.5">' + u('menu.progresoDatos', {pueblos: nT, pueblosTotal: Object.keys(TOWNS).length, alcaldes: nA, alcaldesTotal: ALCALDES.length, temporadas: PROG.seasons, mejor: PROG.best || 0}) + '</div>' +
     '<label class="toggle"><input type="checkbox" data-test="1"' + (PROG.test ? ' checked' : '') + '> ' + u('menu.modoPrueba') + '</label></div>';
@@ -317,14 +365,28 @@ function cabecera() {
   const jf = jefe() ? ' · <b class="hd-jefe">' + u('jefe.cabecera', {nombre: t('jefes.' + jefe().id + '.nombre')}) + '</b>' : '';
   return '<div class="hd"><div class="hd-t"><b>' + townName() + (G.daily ? u('suf.reto') : '') + '</b><span class="muted"> · ' + f_('desastre', {n: Math.min(G.idx + 1, TEMPORADA), total: TEMPORADA}) + turno + '</span><div class="muted hd-alc">' + tituloAlc(alc) + ' (' + nombreAlc(alc) + ')' + jf + '</div></div><button class="menubtn" data-go="menu">' + u('botonMenu') + '</button></div>' + s + '</div>';
 }
+const EN_PELIGRO = {
+  vecinos: () => casasHastaPerder() <= CASAS_AVISO, moral: () => G.res.moral <= MORAL_AVISO + 10,
+  comida: () => G.res.comida < Math.ceil(G.res.pop / 6), ladera: () => !!G.fc && riesgoLaderaParte() >= LADERA_AVISO
+};
 function recursos(proj) {
   const r = G.res, p = proj || {};
   const d = (k, bad) => { const v = p[k]; if (!v) return ''; const isBad = bad ? v > 0 : v < 0; return '<i class="' + (isBad ? 'neg' : 'pos') + '">' + (v > 0 ? '+' : '') + v + '</i>'; };
   // v17: el mínimo de vecinos, siempre a la vista; en rojo cuando ya no aguanta más que un par de casas dañadas
-  const cells = [['vecinos', (casasHastaPerder() <= CASAS_AVISO ? '<span class="neg">' + r.pop + '</span>' : r.pop) + '<i class="min">' + u('res.minimo', {n: VECINOS_MINIMOS}) + '</i>'], ['moral', (r.moral <= MORAL_AVISO ? '<span class="neg">' + r.moral + '%</span>' : r.moral + '%') + d('moral')], ['dinero', r.dinero + d('dinero')],
+  const todas = [['vecinos', (casasHastaPerder() <= CASAS_AVISO ? '<span class="neg">' + r.pop + '</span>' : r.pop) + '<i class="min">' + u('res.minimo', {n: VECINOS_MINIMOS}) + '</i>'], ['moral', (r.moral <= MORAL_AVISO ? '<span class="neg">' + r.moral + '%</span>' : r.moral + '%') + d('moral')], ['dinero', r.dinero + d('dinero')],
     ['libres', (G.phase === 'prep' ? freeWorkers().length + '/' : '') + availableWorkers().length], ['madera', r.madera + d('madera')], ['piedra', r.piedra + d('piedra')],
     ['comida', r.comida + d('comida')], ['ladera', r.riesgo + d('riesgo', true)]];
-  return '<div class="resmini">' + cells.map(c => '<div><span class="k">' + f_('res.' + c[0]) + '</span><span class="v">' + c[1] + '</span></div>').join('') + '</div>';
+  // v20: arriba, lo que gastas al decidir; cómo está el pueblo va en un desplegable. Lo que está en peligro se ve siempre,
+  // y al repartir el trabajo (Producir) se ve todo, porque ahí es donde cambia.
+  const celda = (k) => { const c = todas.find(x => x[0] === k); return '<div><span class="k">' + f_('res.' + k) + '</span><span class="v">' + c[1] + '</span></div>'; };
+  const estado = ['vecinos', 'moral', 'comida', 'ladera'], mal = estado.filter(k => EN_PELIGRO[k]());
+  const fila = '<div class="resmini">' + ['libres', 'madera', 'piedra', 'dinero'].map(celda).join('') + '</div>';
+  if (G.phase === 'prep' && UI.tab === 'producir' && !G.sel && !peticionPendiente()) return fila + '<div class="resmini estado">' + estado.map(celda).join('') + '</div>';
+  const abierto = AJUSTES.datos;
+  return fila + '<button class="estadobtn' + (abierto ? ' on' : '') + (mal.length && !abierto ? ' mal' : '') + '" data-datos="1" aria-expanded="' + abierto + '">'
+    + (abierto ? '<span class="resmini estado">' + estado.map(celda).join('') + '</span>'
+      : '<span class="tx">' + (mal.length ? mal.map(k => f_('res.' + k) + ' <b class="neg">' + todas.find(x => x[0] === k)[1] + '</b>').join(' · ') : f_('verDatos') + ': <span class="muted">' + f_('animo.' + (r.moral >= 70 ? 'alto' : (r.moral >= 50 ? 'medio' : 'bajo'))) + '</span>') + '</span>')
+    + '<span class="fl" aria-hidden="true">' + (abierto ? '▴' : '▾') + '</span></button>';
 }
 function lineaPrevision() {
   return '<div class="prevline"><span class="muted">' + u('prep.prevision') + '</span> ' + forecastOptions().map(([k, p, , , uT]) => optName(k, uT) + ' <b>' + p + '%</b>').join(' · ') + '</div>';
@@ -339,7 +401,7 @@ function zonaMapa(mode) {
   return '<div class="mapzone">' + mapHTML(mode) + riesgo + '</div>';
 }
 function barraObra() {
-  return '<div class="selbar"><div><b>' + t('acciones.' + G.sel + '.nombre') + '</b> <span class="muted">· ' + costLabelObra(G.sel) + '</span><div class="muted" style="font-size:11.5px">' + f_('tocaCasilla') + '</div></div><button class="cancel" data-cancel="1">' + f_('cancelar') + '</button></div>';
+  return '<div class="selbar"><div><b>' + t('acciones.' + G.sel + '.nombre') + '</b> <span class="muted">· ' + costLabelObra(G.sel) + '</span><div class="muted" style="font-size:11.5px">' + f_('tocaCasilla') + '</div></div></div>';
 }
 // v17: la descripción de cada obra lleva los números de esta partida (las mejoras los cambian).
 function descObra(k) {
@@ -386,6 +448,7 @@ function parteHTML() {
   let h = '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="row"><div class="label">' + u('parte.titulo') + '</div><div class="chip" style="background:#C2531F">' + (quedan === 1 && G.phase === 'prep' ? u('parte.llegaYa') : u('parte.llegaEn', {n: quedan, s: pl(quedan)})) + '</div></div>';
   const jf = jefe(), esJefe = jf && G.idx === TEMPORADA - 1;
   h += '<h2 style="font-size:19px">' + (esJefe ? u('jefe.llega', {nombre: t('jefes.' + jf.id + '.nombre')}) : u('parte.aviso.' + f.I)) + '</h2>' + forecastBars();
+  const menos = porQueMenosTurnos(); if (menos) h += '<div class="warnline">' + menos + '</div>';
   if (jf) h += '<div style="font-size:12.5px;line-height:1.45">' + u(esJefe ? 'jefe.esteEs' : 'jefe.aviso', {nombre: t('jefes.' + jf.id + '.nombre'), desc: t('jefes.' + jf.id + '.desc'), n: TEMPORADA - G.idx - 1}) + '</div>';
   h += '<div style="font-size:13px;line-height:1.45">' + comentarioParte() + '</div>';
   h += '<div class="muted" style="font-size:12.5px;line-height:1.45">' + (seguro ? u('parte.intensidadSola', {puntos: '●'.repeat(f.I) + '○'.repeat(3 - f.I)}) : u('parte.intensidad', {puntos: '●'.repeat(f.I) + '○'.repeat(3 - f.I), precision: u('parte.precision.' + f.lvl)})) + '</div>';
@@ -466,20 +529,25 @@ function tirador() {
 function partidaHTML() {
   const prep = G.phase === 'prep';
   const mode = prep ? 'prep' : (G.phase === 'impact' ? 'impact' : 'view');
-  const grande = (prep && G.sel) || G.phase === 'impact';
+  const llaman = prep && peticionPendiente();   // v20: alguien espera tu respuesta
+  const grande = (prep && G.sel && !llaman) || G.phase === 'impact';
   // Altura del panel (T-15): plegado (sólo pestañas y botón; el mapa crece), normal o grande. Plegado
   // sólo en la preparación: en el resto de fases el panel tiene que dejar elegir y leer.
-  const alt = grande ? 'normal' : (AJUSTES.panel === 'plegado' && !prep ? 'normal' : AJUSTES.panel);
-  let h = '<div class="shell p-' + alt + (grande ? ' big' : '') + (G.phase === 'impact' ? ' imp' : '') + '">' + cabecera() + recursos(prep ? production() : null) + (prep ? lineaPrevision() : '') + (prep || G.phase === 'impact' ? lineaTrato() : '') + (falloGuardado === 'guardar' ? '<div class="warnline singuardar">' + u('menu.falloGuardarJugando') + '</div>' : '') + zonaMapa(mode) + '<div class="panel">';
-  if (prep) {
+  const alt = grande ? 'normal' : llaman && peticiones().length > 1 ? 'grande' : (AJUSTES.panel === 'plegado' && (!prep || llaman) ? 'normal' : AJUSTES.panel);
+  let h = '<div class="shell p-' + alt + (grande ? ' big' : '') + (G.phase === 'impact' ? ' imp' : '') + '">' + cabecera() + recursos(prep ? production() : null) + (prep ? lineaPrevision() : '') + (prep || G.phase === 'impact' ? lineaTrato() + lineaPromesas() : '') + (falloGuardado === 'guardar' ? '<div class="warnline singuardar">' + u('menu.falloGuardarJugando') + '</div>' : '') + zonaMapa(mode) + '<div class="panel">';
+  if (llaman) h += '<div class="pbody" data-scroll="peticion">' + peticionHTML() + '</div><div class="foot">' + peticionBotones() + '</div>';
+  else if (prep) {
     if (G.sel) h += mensaje() + barraObra() + obrasHTML(true);
     else {
       const n = nAvisos();
       h += tirador();
       h += '<div class="tabs" role="tablist">' + PESTANAS.map(k => '<button class="tab' + (UI.tab === k && !fichaAbierta() ? ' on' : '') + '" role="tab" aria-selected="' + (UI.tab === k && !fichaAbierta()) + '" data-tab="' + k + '">' + f_('pestana.' + k) + (k === 'aviso' && n ? ' <span class="nb">' + n + '</span>' : '') + '</button>').join('') + '</div>';
-      h += '<div class="pbody" data-scroll="' + (fichaAbierta() ? 'ficha' : UI.tab) + '">' + mensaje() + (fichaAbierta() ? infoHTML() : seccion(UI.tab)) + '</div>';
+      h += mensaje();   // fuera de lo que se desliza: si no, al volver de una obra quedaba escondido arriba
+      h += '<div class="pbody" data-scroll="' + (fichaAbierta() ? 'ficha' : UI.tab) + '">' + (fichaAbierta() ? infoHTML() : vozHTML() + seccion(UI.tab)) + '</div>';
     }
-    h += '<div class="foot"><button class="btn" data-go="endturn">' + u(G.turn < G.maxTurns ? 'prep.terminarTurno' : 'prep.terminarEsperar') + '</button></div>';
+    // v20: con una obra elegida no se puede terminar el turno (se pasaba sin querer): el botón vuelve a las obras
+    if (G.sel) h += '<div class="foot"><button class="btn ghost" data-cancel="1">' + f_('volverObras') + '</button></div>';
+    else h += '<div class="foot"><button class="btn" data-go="endturn">' + u(G.turn < G.maxTurns ? 'prep.terminarTurno' : 'prep.terminarEsperar') + '</button></div>';
   } else {
     const p = panelFase();
     if (G.phase !== 'impact') h += tirador();
@@ -492,6 +560,7 @@ function resultHTML() {
   const r = G.res, s = G.snap;
   const dl = (a, b) => { const v = a - b; return v ? ' <span style="font-size:13px" class="' + (v > 0 ? 'pos' : 'neg') + '">' + (v > 0 ? '+' : '') + v + '</span>' : ''; };
   let h = '<div><div class="label" style="color:' + (G.lost ? 'var(--bad)' : 'var(--ok)') + '">' + u(G.lost ? 'resultado.cae' : 'resultado.superado', {n: G.idx + 1}) + '</div><h2 style="font-size:26px">' + u(G.lost ? 'resultado.caeTitulo' : 'resultado.aguantaTitulo', {pueblo: townName()}) + '</h2></div>';
+  h += reaccionesHTML();
   h += '<div class="grid2">' +
     '<div class="stat"><div class="k">' + u('res.vecinos') + ' · ' + u('res.minimo', {n: VECINOS_MINIMOS}) + '</div><div class="v">' + r.pop + dl(r.pop, s.pop) + '</div></div>' +
     '<div class="stat"><div class="k">' + u('res.moral') + '</div><div class="v">' + r.moral + '%' + dl(r.moral, s.moral) + '</div></div>' +
@@ -530,6 +599,7 @@ function endHTML() {
   h += '<div class="card row"><div><div class="label">' + u('fin.puntuacion') + '</div><div style="font-family:var(--f-t);font-weight:700;font-size:34px">' + G.final + '</div></div><div style="text-align:right;font-size:13px" class="muted">' + (G.record ? '<b style="color:var(--ok)">' + u('fin.record') + '</b>' : u('fin.recordActual', {n: PROG.best})) + '</div></div>';
   if (G.unlocked && G.unlocked.length) h += '<div class="goodline"><b>' + u('fin.desbloqueado') + '</b> ' + G.unlocked.join(' · ') + '</div>';
   if (G.daily) { h += G.submitted ? '<div class="goodline">' + u('fin.enRanking') + '</div>' : (G.submitFail ? '<div class="warnline">' + u('fin.rankingFallo') + '</div>' : ''); h += ranking(); }
+  const cr = cronicaHTML(), delante = h; h = '';
   const pops = [G.stats.startPop || 40].concat(hist.map(x => x.pop)), morals = [G.stats.startMoral || 70].concat(hist.map(x => x.moral));
   h += '<div class="card chart"><div class="label" style="margin-bottom:6px">' + u('fin.graficaVecinos') + '</div>' + lineChart(pops, '#2A62A0', u('res.vecinos'), Math.max(50, Math.ceil(Math.max(...pops) / 20) * 20)) + '</div>';
   h += '<div class="card chart"><div class="label" style="margin-bottom:6px">' + u('fin.graficaMoral') + '</div>' + lineChart(morals, '#7A5A9E', u('res.moral'), 100) + '</div>';
@@ -542,8 +612,9 @@ function endHTML() {
     '<div class="stat"><div class="k">' + u('fin.tuGente') + '</div><div style="font-weight:600;font-size:14px;margin-top:2px">' + u('fin.gente', {siguen: G.workers.filter(w => !w.gone).length, fueron: G.workers.filter(w => w.gone).length}) + '</div></div>' +
     '<div class="stat"><div class="k">' + u('fin.familias') + '</div><div style="font-weight:600;font-size:14px;margin-top:2px">' + (G.stats.familias || 0) + '</div></div>' +
     '<div class="stat"><div class="k">' + u('fin.ruinas') + '</div><div style="font-weight:600;font-size:14px;margin-top:2px">' + G.tiles.filter(x => x.t === 'U' || x.t === 'V').length + '</div></div></div>';
-  h += '<div class="mapwrap">' + mapHTML('view') + '</div>' + infoHTML();
+  const mapa = '<div class="mapwrap">' + mapHTML('view') + '</div>' + infoHTML();
   if (G.chosen.length) h += '<div class="card"><div class="label" style="margin-bottom:6px">' + u('fin.mejoras') + '</div><div style="font-size:14px;line-height:1.5">' + G.chosen.join(' · ') + '</div></div>';
+  h = delante + (cr ? cr + mapa + '<details class="datos"><summary class="btn ghost">' + u('cronica.datos') + '</summary><div>' + h + '</div></details>' : h + mapa);
   return h + '<button class="btn" data-go="menu">' + u('fin.volver') + '</button>';
 }
 

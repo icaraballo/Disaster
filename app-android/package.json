@@ -1,6 +1,6 @@
 {
   "name": "disaster-android",
-  "version": "19.0.0",
+  "version": "20.0.0",
   "private": true,
   "license": "UNLICENSED",
   "description": "Disaster como app de Android (Capacitor). La web de la carpeta de arriba es el original: aquí sólo se copia y se empaqueta.",

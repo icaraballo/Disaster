@@ -7,7 +7,7 @@ import { unlockedTema } from '../progreso.js';
 
 const CLAVE = 'disaster-ajustes';
 export const ALTURAS_PANEL = ['plegado', 'normal', 'grande'];
-export const AJUSTES = {tema: TEMA_POR_DEFECTO, nocheAuto: true, panel: 'normal'};
+export const AJUSTES = {tema: TEMA_POR_DEFECTO, nocheAuto: true, panel: 'normal', datos: false};   // datos: la segunda fila de números, desplegada
 
 export function cargarAjustes() {
   try {

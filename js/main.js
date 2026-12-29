@@ -11,8 +11,9 @@ import { newGame } from './partida.js';
 import { ACTIONS, doAction, planObra } from './acciones.js';
 import { TIEMPOS } from '../data/escena3d.js';
 import { animarNumeros } from './ui/numeros.js';
-import { changeJob, endTurn } from './turnos.js';
+import { changeJob, endTurn, avisoTurno } from './turnos.js';
 import { toResult, choosePerk, chooseEvent, finish } from './temporada.js';
+import { llamarALaPuerta, responderPeticion, peticionPendiente } from './vecinos.js';
 import { ofrecerRegalo, elegirRegalo, responderTrato } from './tratos.js';
 import { render, UI } from './ui/vista.js';
 import { escucharAtras } from './ui/atras.js';
@@ -57,6 +58,7 @@ function construir(i) {
 // Tocar una casilla (del mapa plano o del 3D): construir si hay una acción elegida, o abrir la ficha.
 function tocarCasilla(i) {
   UI.persona = null;
+  if (peticionPendiente()) return;   // v20: primero se contesta a quien ha llamado
   if (G.phase === 'prep' && G.sel) {
     if (ACTIONS[G.sel].valid(T(i), i)) { construir(i); return dibujar(); }
     G.msg = t('msg.aquiNo', {accion: t('acciones.' + G.sel + '.nombre').toLowerCase()}); G.sel = null; G.insp = i; return dibujar();
@@ -77,7 +79,7 @@ function irA(g, seguro) {
   if (g === 'howto') { UI.howto = !UI.howto; return dibujar(); }
   if (g === 'start') { limpiarFalloGuardado(); newGame({town: UI.town, alc: UI.alc}); ofrecerRegalo(); UI.screen = 'game'; guardarPartida(); top(); return dibujar(); }
   if (g === 'daily') { limpiarFalloGuardado(); const hoy = todayKey(); newGame({daily: hoy}); G.retoCuenta = empezarReto(hoy); ofrecerRegalo(); UI.screen = 'game'; guardarPartida(); top(); return dibujar(); }
-  if (g === 'prep') { G.phase = 'prep'; G.msg = ''; guardarPartida(); top(); return dibujar(); }
+  if (g === 'prep') { G.phase = 'prep'; G.msg = avisoTurno(); llamarALaPuerta(); guardarPartida(); top(); return dibujar(); }
   if (g === 'endturn') { endTurn(); guardarPartida(); return dibujar(); }
   if (g === 'result') { top(); toResult(); guardarPartida(); return dibujar(); }
   if (g === 'finish') { top(); finish(); return dibujar(); }
@@ -98,6 +100,7 @@ function clic(e) {
   if (d.tema) { AJUSTES.tema = d.tema; guardarAjustes(); UI.vistaTema = d.tema; return dibujar(); }
   if (d.vista) { UI.vistaTema = d.vista; return dibujar(); }
   if (d.cerrarvista) { UI.vistaTema = null; return dibujar(); }
+  if (d.datos) { AJUSTES.datos = !AJUSTES.datos; guardarAjustes(); return dibujar(); }
   if (d.panel) { AJUSTES.panel = ALTURAS_PANEL[(ALTURAS_PANEL.indexOf(AJUSTES.panel) + 1) % ALTURAS_PANEL.length]; guardarAjustes(); return dibujar(); }
   if (d.tab) { if (AJUSTES.panel === 'plegado') { AJUSTES.panel = 'normal'; guardarAjustes(); } UI.tab = d.tab; UI.persona = null; G.insp = null; return dibujar(); }
   if (d.cancel) { G.sel = null; G.msg = ''; return dibujar(); }
@@ -108,6 +111,7 @@ function clic(e) {
   if (d.perk) { top(); choosePerk(d.perk); guardarPartida(); return dibujar(); }
   if (d.regalo) { top(); elegirRegalo(+d.regalo); guardarPartida(); return dibujar(); }
   if (d.trato) { top(); responderTrato(d.trato === '1'); guardarPartida(); return dibujar(); }
+  if (d.pet) { responderPeticion(+d.pet); guardarPartida(); return dibujar(); }
   if (d.ev) { top(); chooseEvent(+d.ev); guardarPartida(); return dibujar(); }
 }
 

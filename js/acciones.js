@@ -214,6 +214,6 @@ export function doAction(i) {
   } else {
     G.msg = crew.length ? t('msg.hecho', {obra: nombreConstruccion(id), quien: crew.map(w => w.name).join(t('ui.y'))}) + note : t('msg.hechoSolo', {obra: nombreConstruccion(id)});
   }
-  if (freeWorkers().length < 1 && cuadDe(a, x) > 0) G.sel = null;
+  G.sel = null;   // v20: una obra por elección; se vuelve al menú de obras con el aviso de lo hecho
   return true;
 }
