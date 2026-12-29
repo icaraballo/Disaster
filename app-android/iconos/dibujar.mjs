@@ -1,5 +1,5 @@
 // Dibuja los originales del icono y la pantalla de arranque (una casa del pueblo entre el rayo y la riada) en
-// ../assets/, de donde `npx capacitor-assets generate --android` saca todos los tamaños.
+// ../assets/, de donde `npx -p @capacitor/assets@4.0.0 capacitor-assets generate --android` saca todos los tamaños.
 // Uso: node iconos/dibujar.mjs  (necesita Chrome; ruta en CHROME o la de Windows por defecto)
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
